@@ -275,9 +275,12 @@ export function AgentDetailsPanel({
   const tabsPending = permissionsLoading || (needsFeatures && featuresLoading === true);
   const showSkeleton = useDelayedFlag(tabsPending, SKELETON_DELAY_MS);
   const [activeTab, setActiveTab] = useState("tryIt");
+  // Tasks stays mounted after its first visit, so returning to it does not read again.
+  const [tasksMounted, setTasksMounted] = useState(false);
   // Another agent, or a closed panel, starts back on Try it.
   useEffect(() => {
     setActiveTab("tryIt");
+    setTasksMounted(false);
   }, [agentId, open]);
   const tab =
     (activeTab === "tryIt" && showTryIt) ||
@@ -285,6 +288,9 @@ export function AgentDetailsPanel({
     activeTab === "definition"
       ? activeTab
       : "definition";
+  useEffect(() => {
+    if (tab === "tasks") setTasksMounted(true);
+  }, [tab]);
   const skillsHeadingRef = useRef<HTMLHeadingElement>(null);
   const [focusSkills, setFocusSkills] = useState(false);
   const teamId = current?.teamId ?? null;
@@ -814,7 +820,11 @@ export function AgentDetailsPanel({
                 )}
 
                 {showTasks && agentId && open && (
-                  <TabsContent value="tasks">
+                  <TabsContent
+                    value="tasks"
+                    forceMount={tasksMounted || undefined}
+                    className="data-[state=inactive]:hidden"
+                  >
                     <AgentTasksTab agentId={agentId} canCancel={canInvoke} />
                   </TabsContent>
                 )}

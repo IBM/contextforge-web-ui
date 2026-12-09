@@ -1445,7 +1445,9 @@ test.describe("Virtual Servers page", () => {
         },
       ]);
       expect(unscopedRequests).toEqual([]);
-      await panel.getByRole("button", { name: "Back to components" }).click();
+      await panel
+        .getByRole("button", { name: "Clear selected resource and return to components" })
+        .click();
       await expect(panel.getByRole("tab", { name: "Resources" })).toHaveAttribute(
         "aria-selected",
         "true",

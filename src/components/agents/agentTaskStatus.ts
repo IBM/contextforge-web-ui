@@ -9,14 +9,17 @@ import { MessageSquareMoreIcon } from "lucide-react";
 import type { ComponentType } from "react";
 
 import { ACTIVITY_STATUS_STYLE } from "@/components/dashboard/activityStatus";
+import { AGENT_TASK_STATES } from "@/types/agentTask";
 import type { AgentTask, AgentTaskSeverity, AgentTaskState } from "@/types/agentTask";
 import { formatCompactDuration } from "@/utils/format";
+
+import { interpretTestResult } from "./agentTestOutcome";
 
 const ERROR_STATES: readonly AgentTaskState[] = ["failed", "rejected"];
 
 const WAITING_STATES: readonly AgentTaskState[] = ["input-required", "auth-required"];
 
-/** Waiting on the caller's answer: the Require input tab and the Reply action. */
+/** Waiting on the caller's answer: the Require input tab. */
 export function isInputRequiredTask(task: AgentTask): boolean {
   return task.status.state === "input-required";
 }
@@ -27,6 +30,11 @@ export function isInputRequiredTask(task: AgentTask): boolean {
  */
 export function isAwaitingCaller(task: AgentTask): boolean {
   return WAITING_STATES.includes(task.status.state);
+}
+
+/** Waiting on a credential or authorization: the answer field is masked. */
+export function isAuthRequiredTask(task: AgentTask): boolean {
+  return task.status.state === "auth-required";
 }
 
 /** The severity the response carries, or none. */
@@ -107,4 +115,26 @@ export function agentTaskDuration(task: AgentTask): string | null {
   const end = Date.parse(completedAt);
   if (Number.isNaN(start) || Number.isNaN(end)) return null;
   return formatCompactDuration(end - start);
+}
+
+/**
+ * The task as the agent's reply to a follow-up message leaves it. The reply is the agent's own
+ * document, so a reply that names no task state leaves the task as it was.
+ */
+export function taskAfterReply(task: AgentTask, reply: unknown): AgentTask {
+  const outcome = interpretTestResult(reply);
+  if (outcome.kind === "empty" || !outcome.task?.state) return task;
+  const state = outcome.task.state === "cancelled" ? "canceled" : outcome.task.state;
+  if (!AGENT_TASK_STATES.includes(state as AgentTaskState)) return task;
+  const text = "text" in outcome ? outcome.text : null;
+  return {
+    ...task,
+    status: {
+      state: state as AgentTaskState,
+      message: text ? { role: "agent", parts: [{ text }] } : undefined,
+      timestamp: new Date().toISOString(),
+    },
+    // The severity of the earlier state no longer applies.
+    metadata: undefined,
+  };
 }

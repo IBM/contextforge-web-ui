@@ -274,20 +274,17 @@ export function AgentDetailsPanel({
   // showing Definition and then swapping to Try it under the reader's focus.
   const tabsPending = permissionsLoading || (needsFeatures && featuresLoading === true);
   const showSkeleton = useDelayedFlag(tabsPending, SKELETON_DELAY_MS);
-  const [activeTab, setActiveTab] = useState("tryIt");
+  // The tabs that render, in strip order; the first is the one that opens.
+  const tabs = [...(showTryIt ? ["tryIt"] : []), "definition", ...(showTasks ? ["tasks"] : [])];
+  const [activeTab, setActiveTab] = useState<string | null>(null);
   // Tasks stays mounted after its first visit, so returning to it does not read again.
   const [tasksMounted, setTasksMounted] = useState(false);
-  // Another agent, or a closed panel, starts back on Try it.
+  // Another agent, or a closed panel, starts back on the first tab.
   useEffect(() => {
-    setActiveTab("tryIt");
+    setActiveTab(null);
     setTasksMounted(false);
   }, [agentId, open]);
-  const tab =
-    (activeTab === "tryIt" && showTryIt) ||
-    (activeTab === "tasks" && showTasks) ||
-    activeTab === "definition"
-      ? activeTab
-      : "definition";
+  const tab = activeTab && tabs.includes(activeTab) ? activeTab : tabs[0];
   useEffect(() => {
     if (tab === "tasks") setTasksMounted(true);
   }, [tab]);

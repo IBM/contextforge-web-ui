@@ -599,6 +599,19 @@ describe("AgentDetailsPanel", () => {
       expect(empty).toBeInTheDocument();
       expect(reads).toHaveBeenCalledTimes(1);
     });
+
+    it("opens on the first tab the caller can see, not on a hidden Try it", async () => {
+      mockHasPermission.mockImplementation((perm) => perm !== "a2a.invoke");
+      useGateway();
+      renderPanel();
+
+      expect(await screen.findByRole("tab", { name: "Definition" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      expect(screen.getByRole("tab", { name: "Tasks" })).toBeInTheDocument();
+      expect(screen.queryByRole("tab", { name: "Try it" })).not.toBeInTheDocument();
+    });
   });
 
   it("offers only the actions the caller may take", async () => {

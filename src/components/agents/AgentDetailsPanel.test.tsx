@@ -575,9 +575,7 @@ describe("AgentDetailsPanel", () => {
 
   describe("Tasks tab", () => {
     beforeEach(() => {
-      server.use(
-        http.get("/api/v1/auth/email/me", () => HttpResponse.json({ features: { a2a: true } })),
-      );
+      mockFeatures = { a2a: true };
     });
 
     it("reads the tasks once, not again on every return to the tab", async () => {

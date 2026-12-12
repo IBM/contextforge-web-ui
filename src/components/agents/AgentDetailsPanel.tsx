@@ -606,7 +606,7 @@ export function AgentDetailsPanel({
               >
                 {tabsPending && showSkeleton && (
                   <div aria-hidden="true" className={FADE_IN_CLASS}>
-                    <Skeleton className="mb-8 h-10 w-[248px] rounded-md" />
+                    <Skeleton className="mb-8 h-10 w-[248px] max-w-full rounded-md" />
                     <div className="space-y-3">
                       <Skeleton className="h-4 w-32" />
                       <Skeleton className="h-[86px] w-full rounded-xl" />
@@ -615,7 +615,7 @@ export function AgentDetailsPanel({
                   </div>
                 )}
                 {showTabs && (
-                  <TabsList className="mb-8 inline-flex h-10 max-w-full items-center gap-0 rounded-md bg-muted p-1">
+                  <TabsList className="mb-8 inline-flex h-auto min-h-10 max-w-full flex-wrap items-center gap-0 rounded-md bg-muted p-1">
                     {showTryIt && (
                       <TabsTrigger value="tryIt" className={SEGMENTED_TRIGGER_CLASS}>
                         {intl.formatMessage({ id: "agents.details.tab.tryIt" })}

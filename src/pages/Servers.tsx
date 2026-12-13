@@ -1,4 +1,3 @@
-import { getServerAvailability } from "@/lib/serverStatus";
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -31,7 +30,7 @@ import {
   oauthConfigurationKey,
   oauthAuthorizationErrorMessage,
 } from "@/lib/oauthConnectionValidation";
-import { isOAuthServer } from "@/lib/serverStatus";
+import { getServerAvailability, isOAuthServer } from "@/lib/serverStatus";
 
 // Pagination constants
 const DEFAULT_PAGE_SIZE = 10;
@@ -443,21 +442,27 @@ export function Servers() {
       setComponentRefreshErrors((prev) => ({ ...prev, [id]: undefined }));
       setRefreshingServerIds((prev) => new Set(prev).add(id));
 
-      const name = allServers.find((s) => s.id === id)?.name ?? id;
+      const server = allServers.find((entry) => entry.id === id);
+      const name = server?.name ?? id;
+      const codeGrant = server?.oauthConfig?.grant_type === "authorization_code";
+      const oauthStatus = oauthStatuses[id];
+      const statusUnknown =
+        codeGrant &&
+        (!oauthStatus || oauthStatus.state === "loading" || oauthStatus.state === "unavailable");
 
       try {
         const result = await serversApi.refreshTools(id);
 
         if (result && result.success === false) {
-          const server = allServers.find((entry) => entry.id === id);
           const authorizationRequired =
-            server?.oauthConfig?.grant_type === "authorization_code" &&
+            codeGrant &&
             ["authorization_required", "authorization_expired"].includes(
-              getServerAvailability(server, oauthStatuses[id]),
+              getServerAvailability(server, oauthStatus),
             );
-          const reason = authorizationRequired
-            ? intl.formatMessage({ id: "mcpServer.status.empty.authRequired" })
-            : (result.error ?? undefined);
+          let reason = statusUnknown ? undefined : (result.error ?? undefined);
+          if (authorizationRequired) {
+            reason = intl.formatMessage({ id: "mcpServer.status.empty.authRequired" });
+          }
           if (source === "panel") {
             setComponentRefreshErrors((prev) => ({
               ...prev,
@@ -549,15 +554,14 @@ export function Servers() {
           return;
         }
         const detail = err instanceof ApiError ? extractApiErrorDetail(err.body) : null;
-        const reason = detail ?? sanitizeError(err);
+        const reason = statusUnknown ? undefined : (detail ?? sanitizeError(err));
         if (source === "panel") {
           setComponentRefreshErrors((prev) => ({ ...prev, [id]: { reason } }));
         } else {
           toast.error(intl.formatMessage({ id: "mcpServer.refresh.errorTitle" }), {
-            description: intl.formatMessage(
-              { id: "mcpServer.refresh.error" },
-              { name, detail: reason },
-            ),
+            description: reason
+              ? intl.formatMessage({ id: "mcpServer.refresh.error" }, { name, detail: reason })
+              : undefined,
           });
         }
       } finally {

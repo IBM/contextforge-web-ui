@@ -2209,6 +2209,47 @@ describe("Servers", () => {
       },
     );
 
+    it.each([
+      { state: "loading", failure: "response" },
+      { state: "unavailable", failure: "response" },
+      { state: "loading", failure: "exception" },
+      { state: "unavailable", failure: "exception" },
+    ])(
+      "shows a generic refresh error for a $failure while OAuth status is $state",
+      async ({ state, failure }) => {
+        const user = userEvent.setup();
+        setupOAuth({ statusUnavailable: state === "unavailable" });
+        if (state === "loading") {
+          const get = vi.mocked(api.get).getMockImplementation()!;
+          vi.mocked(api.get).mockImplementation((...args) =>
+            args[0].startsWith("/oauth/status") ? new Promise(() => {}) : get(...args),
+          );
+        }
+        const detail = "Backend-only refresh detail";
+        const refresh = vi.spyOn(serversApi, "refreshTools");
+        if (failure === "exception") {
+          refresh.mockRejectedValue(new Error(detail));
+        } else {
+          refresh.mockResolvedValue({
+            gatewayId: "server-0",
+            mcpServerId: "server-0",
+            durationMs: 1,
+            refreshedAt: "2026-12-06T00:00:00Z",
+            success: false,
+            error: detail,
+          });
+        }
+        renderWithRouter(<Servers />, "/app/servers?selected=server-0");
+        await user.click(await screen.findByRole("tab", { name: "Components" }));
+        await user.click(screen.getByRole("button", { name: "Refresh components" }));
+        expect(
+          await screen.findByText("Components could not be refreshed.", { exact: true }),
+        ).toBeVisible();
+        expect(screen.queryByText(detail)).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Retry refresh" })).toBeVisible();
+      },
+    );
+
     it("offers authorization in the table toast without exposing backend details", async () => {
       const user = userEvent.setup();
       const { authorize } = setupOAuth();

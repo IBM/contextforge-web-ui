@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode, Ref } from "react";
 import { useIntl } from "react-intl";
-import { Activity, EllipsisVertical, PanelRightClose, Plus, X } from "lucide-react";
+import { Activity, EllipsisVertical, PanelRightClose, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/useAuth";
 import { agentsApi } from "@/api/agents";
 import { ApiError } from "@/api/client";
+import { useDelayedFlag } from "@/hooks/useDelayedFlag";
 import { useElementWidth } from "@/hooks/useElementWidth";
 import { useQuery } from "@/hooks/useQuery";
 import { cn } from "@/lib/utils";
+import { DRAWER_MOTION } from "@/lib/motion";
 import { extractApiErrorDetail } from "@/utils/errors";
 import { formatDateTime, formatLastSeen } from "@/utils/format";
 import { getTagLabels } from "@/utils/tags";
@@ -17,7 +19,6 @@ import type { RegisteredAgentCard, StoredAgentCard } from "@/types/agentCard";
 import type {
   A2AAgentPluginBindingListResponse,
   A2AAgentPluginBindingResponse,
-  CurrentUserResponse,
 } from "@/generated/types";
 import { AgentIcon } from "@/components/icons/AgentIcon";
 import {
@@ -87,6 +88,8 @@ const CAPABILITY_KEYS = ["streaming", "pushNotifications", "stateTransitionHisto
 const PLUGIN_MANAGE_PERMISSION = "tools.manage_plugins";
 const PLUGIN_READ_PERMISSION = "tools.read";
 const INVOKE_PERMISSION = "a2a.invoke";
+const SKELETON_DELAY_MS = 200;
+const FADE_IN_CLASS = "animate-in fade-in duration-200 motion-reduce:animate-none";
 
 // The shared focus ring keeps showing where keyboard focus is. Without its offset there is no
 // white gap between the ring and the pill.
@@ -113,18 +116,18 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="space-y-2 pb-2">
+    <section className="space-y-4">
       {title && (
         <h3
           ref={headingRef}
           tabIndex={headingRef ? -1 : undefined}
-          className="text-[13px] leading-4 font-medium text-foreground"
+          className="text-sm font-semibold text-secondary-foreground"
         >
           {title}
         </h3>
       )}
       {/* One label width for every section, so values line up between them. Wide enough for "Push notifications" and its translations. */}
-      <div className="grid grid-cols-[9rem_minmax(0,1fr)] gap-x-2 gap-y-2 text-[13px] leading-4 text-secondary-foreground">
+      <div className="grid grid-cols-[9rem_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm text-muted-foreground">
         {children}
       </div>
     </section>
@@ -158,6 +161,7 @@ interface AgentDetailsPanelProps {
   onClose: () => void;
   /** Omit to hide the action; the caller decides from the user's permissions. */
   onToggle?: (id: string, currentEnabled: boolean) => void;
+  onEdit?: (id: string) => void;
   onDelete?: (id: string) => void;
   /**
    * Saves the agent's full tag list after an inline add; receives the agent ID
@@ -184,12 +188,14 @@ export function AgentDetailsPanel({
   open,
   onClose,
   onToggle,
+  onEdit,
   onDelete,
   onAddTag,
   onAddSkill,
 }: AgentDetailsPanelProps) {
   const intl = useIntl();
-  const { hasPermission, permissionsLoading } = useAuth();
+  const { hasPermission, permissionsLoading, features, featuresLoading, refreshFeatures } =
+    useAuth();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const agentId = agent?.id ?? null;
@@ -248,14 +254,19 @@ export function AgentDetailsPanel({
   // The Try it tab calls the agent, so it needs a2a.invoke, and A2A switched on. The route
   // stays mounted when A2A is off, so only the deployment's feature flags say.
   const canInvoke = !permissionsLoading && hasPermission(INVOKE_PERMISSION);
-  const { data: me, isLoading: meLoading } = useQuery<CurrentUserResponse>(
-    open && agentId && canInvoke ? "/v1/auth/email/me" : null,
-  );
-  const showTryIt = canInvoke && me?.features?.a2a === true;
+  // A read that failed or hit its deadline leaves the flags unknown for the rest of the
+  // session, which would keep Try it hidden until a reload, so ask again on each open. The
+  // context ignores the call once the flags are known or while a read is in flight. Before
+  // paint, so the retry's pending state lands in the opening frame instead of showing
+  // Definition for one frame and then taking it away again.
+  useLayoutEffect(() => {
+    if (open && canInvoke) refreshFeatures?.();
+  }, [open, canInvoke, refreshFeatures]);
+  const showTryIt = canInvoke && features?.a2a === true;
   // Until both checks settle the tabs are not known, so the panel holds back rather than
-  // showing Definition and then swapping to Try it under the reader's focus. A failed or
-  // timed-out request also stops loading, so it settles on Definition instead of hanging.
-  const tabsPending = permissionsLoading || (canInvoke && meLoading);
+  // showing Definition and then swapping to Try it under the reader's focus.
+  const tabsPending = permissionsLoading || (canInvoke && featuresLoading === true);
+  const showSkeleton = useDelayedFlag(tabsPending, SKELETON_DELAY_MS);
   const [activeTab, setActiveTab] = useState("tryIt");
   // Another agent, or a closed panel, starts back on Try it.
   useEffect(() => {
@@ -453,7 +464,7 @@ export function AgentDetailsPanel({
 
   const tagLabels = getTagLabels(current?.tags ?? []);
   const lastUsed = formatLastSeen(current?.lastInteraction, { locale: intl.locale });
-  const hasActions = Boolean(agentId && (onToggle || onDelete));
+  const hasActions = Boolean(agentId && (onToggle || onEdit || onDelete));
 
   return (
     <>
@@ -462,7 +473,8 @@ export function AgentDetailsPanel({
         aria-hidden="true"
         onClick={onClose}
         className={cn(
-          "absolute inset-0 z-10 bg-black/50 transition-opacity duration-150 supports-backdrop-filter:backdrop-blur-xs",
+          "absolute inset-0 z-10 bg-black/50 transition-opacity supports-backdrop-filter:backdrop-blur-xs",
+          DRAWER_MOTION,
           "data-[state=open]:opacity-100 data-[state=closed]:opacity-0 data-[state=closed]:pointer-events-none",
         )}
       />
@@ -475,77 +487,92 @@ export function AgentDetailsPanel({
         data-state={open ? "open" : "closed"}
         className={cn(
           "absolute inset-y-0 right-0 z-20 flex w-[min(1236px,calc(100%-2rem))] border-l border-border bg-popover text-[13px] shadow-lg",
-          "transition-transform duration-200 ease-out",
+          "transition-transform",
+          DRAWER_MOTION,
           "data-[state=open]:translate-x-0 data-[state=closed]:translate-x-full",
           "data-[state=closed]:pointer-events-none",
         )}
       >
         {current && (
           <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="min-w-0 space-y-6 overflow-y-auto scrollbar-gutter-stable px-6 py-8 lg:px-12">
+            <div className="min-w-0 overflow-y-auto scrollbar-gutter-stable px-6 py-8 lg:px-12">
               <div className="flex items-center gap-3">
                 <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded bg-agent-icon-bg">
                   <AgentIcon className="h-4 w-4 text-black" aria-hidden="true" />
                 </div>
-                <h2
-                  id={headingId}
-                  className="min-w-0 flex-1 truncate text-lg font-semibold text-foreground"
-                  title={current.name}
-                >
-                  {current.name}
-                </h2>
+                <div className="flex min-w-0 items-center gap-2">
+                  <h2
+                    id={headingId}
+                    className="min-w-0 truncate text-xl font-semibold text-foreground"
+                    title={current.name}
+                  >
+                    {current.name}
+                  </h2>
+                  {hasActions && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon-xs"
+                          className="shrink-0 text-muted-foreground"
+                          aria-label={intl.formatMessage(
+                            { id: "agents.card.actions.label" },
+                            { name: current.name },
+                          )}
+                        >
+                          <EllipsisVertical className="size-4" aria-hidden="true" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {onToggle && (
+                          <DropdownMenuItem
+                            onClick={() => onToggle(agentId as string, current.enabled)}
+                          >
+                            {intl.formatMessage({
+                              id: current.enabled
+                                ? "agents.card.actions.disable"
+                                : "agents.card.actions.enable",
+                            })}
+                          </DropdownMenuItem>
+                        )}
+                        {onEdit && (
+                          <DropdownMenuItem onClick={() => onEdit(agentId as string)}>
+                            {intl.formatMessage({ id: "agents.card.actions.edit" })}
+                          </DropdownMenuItem>
+                        )}
+                        {onDelete && (
+                          <DropdownMenuItem
+                            onClick={() => onDelete(agentId as string)}
+                            className="text-destructive focus:text-destructive"
+                          >
+                            {intl.formatMessage({ id: "agents.card.actions.delete" })}
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                </div>
                 {canAddSkill && (
-                  <Button type="button" size="sm" onClick={() => setIsAddingSkill(true)}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="ml-auto shrink-0"
+                    onClick={() => setIsAddingSkill(true)}
+                  >
                     <Plus aria-hidden="true" />
                     {intl.formatMessage({ id: "agents.details.skills.add" })}
                   </Button>
                 )}
-                {hasActions && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        className="text-muted-foreground"
-                        aria-label={intl.formatMessage(
-                          { id: "agents.card.actions.label" },
-                          { name: current.name },
-                        )}
-                      >
-                        <EllipsisVertical className="size-4" aria-hidden="true" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      {onToggle && (
-                        <DropdownMenuItem
-                          onClick={() => onToggle(agentId as string, current.enabled)}
-                        >
-                          {intl.formatMessage({
-                            id: current.enabled
-                              ? "agents.card.actions.disable"
-                              : "agents.card.actions.enable",
-                          })}
-                        </DropdownMenuItem>
-                      )}
-                      {onDelete && (
-                        <DropdownMenuItem
-                          onClick={() => onDelete(agentId as string)}
-                          className="text-red-600 dark:text-red-400"
-                        >
-                          {intl.formatMessage({ id: "agents.card.actions.delete" })}
-                        </DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
               </div>
 
               {current.description && (
-                <p className="text-sm leading-5 text-muted-foreground">{current.description}</p>
+                <p className="mt-7 max-w-4xl text-base text-muted-foreground">
+                  {current.description}
+                </p>
               )}
 
               {loadError && (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="mt-7 text-sm text-destructive">
                   {intl.formatMessage({ id: "agents.details.error" })}
                 </p>
               )}
@@ -555,11 +582,22 @@ export function AgentDetailsPanel({
                 </p>
               )}
 
-              <hr className="border-border" />
+              <div className="my-8 h-px bg-border" />
 
-              <Tabs value={tab} onValueChange={setActiveTab}>
-                {tabsPending && (
-                  <Skeleton aria-hidden="true" className="mb-8 h-10 w-[248px] rounded-md" />
+              <Tabs
+                value={tab}
+                onValueChange={setActiveTab}
+                className={cn(!tabsPending && FADE_IN_CLASS)}
+              >
+                {tabsPending && showSkeleton && (
+                  <div aria-hidden="true" className={FADE_IN_CLASS}>
+                    <Skeleton className="mb-8 h-10 w-[248px] rounded-md" />
+                    <div className="space-y-3">
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="h-[86px] w-full rounded-xl" />
+                      <Skeleton className="h-4 w-64" />
+                    </div>
+                  </div>
                 )}
                 {showTryIt && (
                   <TabsList className="mb-8 inline-flex h-10 w-[248px] items-center gap-0 rounded-md bg-muted p-1">
@@ -573,7 +611,7 @@ export function AgentDetailsPanel({
                 )}
 
                 {!tabsPending && (
-                  <TabsContent value="definition" className="space-y-6">
+                  <TabsContent value="definition" className="space-y-8">
                     {storedCard && (
                       <Section>
                         <Row label={intl.formatMessage({ id: "agents.details.card.source" })}>
@@ -684,49 +722,66 @@ export function AgentDetailsPanel({
                     </Section>
 
                     {canReadPlugins && teamId && (bindings.length > 0 || bindingsError) && (
-                      <Section title={intl.formatMessage({ id: "agents.details.plugins" })}>
-                        {bindingsError && (
-                          <p role="alert" className="col-span-full text-destructive">
-                            {intl.formatMessage({ id: "agents.details.plugins.error" })}
-                          </p>
-                        )}
-                        <ul className="col-span-full space-y-2">
-                          {bindings.map((binding) => (
-                            <li key={binding.id} className="flex items-center gap-2">
-                              <span className="min-w-0 flex-1 truncate">
-                                {binding.pluginId}
-                                {binding.agentName === "*" && (
-                                  <span className="ml-2 text-muted-foreground">
-                                    {intl.formatMessage({ id: "agents.details.plugins.teamWide" })}
-                                  </span>
-                                )}
-                              </span>
-                              <span className="text-muted-foreground">
-                                {intl.formatMessage(
-                                  { id: "agents.details.plugins.meta" },
-                                  { mode: binding.mode, priority: binding.priority },
-                                )}
-                              </span>
-                              {canManagePlugins && (
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon-xs"
-                                  className="text-muted-foreground"
-                                  disabled={removingId !== null}
-                                  aria-label={intl.formatMessage(
-                                    { id: "agents.details.plugins.remove" },
-                                    { plugin: binding.pluginId },
-                                  )}
-                                  onClick={() => setBindingToRemove(binding)}
+                      <>
+                        <div className="my-8 h-px bg-border" />
+                        <Section title={intl.formatMessage({ id: "agents.details.plugins" })}>
+                          {bindingsError && (
+                            <p role="alert" className="col-span-full text-destructive">
+                              {intl.formatMessage({ id: "agents.details.plugins.error" })}
+                            </p>
+                          )}
+                          {bindings.length > 0 && (
+                            <ul className="col-span-full grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] gap-x-4">
+                              {bindings.map((binding) => (
+                                <li
+                                  key={binding.id}
+                                  className="col-span-full grid min-h-10 grid-cols-subgrid items-center py-1"
                                 >
-                                  <X className="size-3.5" aria-hidden="true" />
-                                </Button>
-                              )}
-                            </li>
-                          ))}
-                        </ul>
-                      </Section>
+                                  <span className="min-w-0 truncate">{binding.pluginId}</span>
+                                  <span className="min-w-0 truncate">{binding.mode}</span>
+                                  <span className="min-w-0 truncate">
+                                    {intl.formatMessage(
+                                      { id: "agents.details.plugins.priority" },
+                                      { priority: binding.priority },
+                                    )}
+                                  </span>
+                                  {canManagePlugins ? (
+                                    <DropdownMenu>
+                                      <DropdownMenuTrigger asChild>
+                                        <Button
+                                          type="button"
+                                          variant="ghost"
+                                          size="icon-xs"
+                                          className="justify-self-end text-muted-foreground"
+                                          disabled={removingId !== null}
+                                          aria-label={intl.formatMessage(
+                                            { id: "agents.details.plugins.actionsFor" },
+                                            { plugin: binding.pluginId },
+                                          )}
+                                        >
+                                          <EllipsisVertical className="size-4" aria-hidden="true" />
+                                        </Button>
+                                      </DropdownMenuTrigger>
+                                      <DropdownMenuContent align="end">
+                                        <DropdownMenuItem
+                                          className="text-destructive focus:text-destructive"
+                                          onSelect={() => setBindingToRemove(binding)}
+                                        >
+                                          {intl.formatMessage({
+                                            id: "agents.details.plugins.remove",
+                                          })}
+                                        </DropdownMenuItem>
+                                      </DropdownMenuContent>
+                                    </DropdownMenu>
+                                  ) : (
+                                    <span aria-hidden="true" />
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </Section>
+                      </>
                     )}
                   </TabsContent>
                 )}
@@ -876,10 +931,9 @@ export function AgentDetailsPanel({
                 ? "agents.details.plugins.confirm.teamWide"
                 : "agents.details.plugins.confirm.description",
           },
-          { plugin: bindingToRemove?.pluginId, agent: current?.name },
+          { plugin: bindingToRemove?.pluginId },
         )}
         confirmLabel={intl.formatMessage({ id: "agents.details.plugins.confirm.button" })}
-        variant="destructive"
         role="alertdialog"
         closeOnConfirm={false}
         isLoading={removingId !== null}

@@ -1,6 +1,6 @@
 import { TeamsProvider } from "@/hooks/TeamsProvider";
 import { describe, it, expect, vi, beforeEach, beforeAll, afterAll, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
@@ -8,6 +8,7 @@ import { MCPServerForm } from "./MCPServerForm";
 import { RouterProvider } from "@/router";
 import { I18nProvider } from "@/i18n";
 import { AuthProvider } from "@/auth/AuthContext";
+import { serversApi } from "@/api/servers";
 import { QUICK_ADD_CATALOG_IDS } from "@/config/quickAddServers";
 
 let mockHookActive = false;
@@ -138,6 +139,19 @@ describe("MCPServerForm", () => {
     mockHookReturnValue = null;
     // Set initial path for router
     window.history.pushState({}, "", "/app/servers");
+  });
+
+  it.each([
+    { isSubmitting: true, oauthPending: false },
+    { isSubmitting: false, oauthPending: true },
+  ])("prevents closing the form while busy: %j", async (busy) => {
+    mockHookActive = true;
+    mockHookReturnValue = busy;
+    renderWithRouter(<MCPServerForm {...defaultProps} />);
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    expect(cancel).toBeDisabled();
+    await userEvent.click(cancel);
+    expect(defaultProps.onToggle).not.toHaveBeenCalled();
   });
 
   describe("Rendering", () => {
@@ -425,7 +439,7 @@ describe("MCPServerForm", () => {
       expect(bearerRadio).toBeChecked();
 
       // Verify Bearer token field is displayed (use more specific selector)
-      const bearerInput = screen.getByPlaceholderText(/Paste bearer token/i);
+      const bearerInput = screen.getByPlaceholderText(/Add token/i);
       expect(bearerInput).toBeInTheDocument();
     });
 
@@ -466,11 +480,11 @@ describe("MCPServerForm", () => {
       expect(queryRadio).toBeChecked();
 
       // Verify Query parameter fields are displayed
-      expect(screen.getByLabelText(/Query parameter name/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/Parameter name/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/API key/i)).toBeInTheDocument();
 
       // Verify security warning is displayed
-      expect(screen.getByText(/Security Warning:/i)).toBeInTheDocument();
+      expect(screen.getByText(/API keys in URLs will be visible/i)).toBeInTheDocument();
     });
 
     it("should switch between authentication types correctly", async () => {
@@ -533,7 +547,7 @@ describe("MCPServerForm", () => {
       // Test Bearer - should show token field
       const bearerRadio = screen.getByRole("radio", { name: /Bearer token/i });
       await user.click(bearerRadio);
-      expect(screen.getByPlaceholderText(/Paste bearer token/i)).toBeInTheDocument();
+      expect(screen.getByPlaceholderText(/Add token/i)).toBeInTheDocument();
 
       // Test Custom - should show add header button
       const customRadio = screen.getByRole("radio", { name: /Custom headers/i });
@@ -550,7 +564,7 @@ describe("MCPServerForm", () => {
       // Test Query Parameter - should show parameter name and API key fields
       const queryRadio = screen.getByRole("radio", { name: /Query parameter/i });
       await user.click(queryRadio);
-      expect(screen.getByLabelText(/Query parameter name/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/Parameter name/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/API key/i)).toBeInTheDocument();
     });
 
@@ -769,23 +783,16 @@ describe("MCPServerForm", () => {
     });
 
     describe("Placeholder text", () => {
-      it("shows the descriptive placeholder for key when there is exactly one header", async () => {
-        const user = await renderWithCustomHeaders();
-        await addHeaders(user);
-        expect(screen.getByPlaceholderText("e.g. X-API-Key...")).toBeInTheDocument();
-      });
-
-      it("shows the generic key placeholder when there are multiple headers", async () => {
+      it("shows the key placeholder on every row", async () => {
         const user = await renderWithCustomHeaders();
         await addHeaders(user, 2);
-        expect(screen.getAllByPlaceholderText("Add header key...")).toHaveLength(2);
-        expect(screen.queryByPlaceholderText("e.g. X-API-Key...")).not.toBeInTheDocument();
+        expect(screen.getAllByPlaceholderText("Add key...")).toHaveLength(2);
       });
 
       it("shows the value placeholder on every row", async () => {
         const user = await renderWithCustomHeaders();
         await addHeaders(user, 2);
-        expect(screen.getAllByPlaceholderText("Add header value...")).toHaveLength(2);
+        expect(screen.getAllByPlaceholderText("Add value...")).toHaveLength(2);
       });
     });
 
@@ -956,6 +963,71 @@ describe("MCPServerForm", () => {
       });
       return user;
     }
+
+    it("mounts the expose step with fresh components only after OAuth discovery finishes", async () => {
+      let completeDiscovery!: (value: { success: boolean; message: string }) => void;
+      const authorize = vi
+        .spyOn(serversApi, "triggerOAuthAuthorization")
+        .mockResolvedValue({ type: "oauth_callback", status: "success" });
+      const activate = vi
+        .spyOn(serversApi, "toggleEnabled")
+        .mockResolvedValue({ status: "ok", message: "" });
+      const discover = vi.spyOn(serversApi, "fetchToolsAfterOAuth").mockReturnValue(
+        new Promise((resolve) => {
+          completeDiscovery = resolve;
+        }),
+      );
+      const requests = { tools: 0, resources: 0, prompts: 0 };
+      server.use(
+        ...(["tools", "resources", "prompts"] as const).map((kind) =>
+          http.get(`/api/${kind}`, () => {
+            requests[kind]++;
+            return HttpResponse.json([{ id: `${kind}-id`, name: `Discovered ${kind}` }]);
+          }),
+        ),
+      );
+      try {
+        await selectOAuthAuthorizationCode();
+        const submit = screen.getByRole("button", { name: /Connect server/i });
+        await waitFor(() => expect(submit).toBeEnabled());
+        fireEvent.submit(submit.closest("form")!);
+        await waitFor(() => expect(discover).toHaveBeenCalledWith("test-gateway-123"));
+        expect(
+          screen.queryByText("Expose MCP tools, resources, and prompts"),
+        ).not.toBeInTheDocument();
+        expect(requests).toEqual({ tools: 0, resources: 0, prompts: 0 });
+        expect(screen.getByRole("status")).toHaveTextContent(
+          "Discovering tools, resources, and prompts…",
+        );
+        expect(
+          screen.queryByText("Waiting for OAuth authorization in the popup window…"),
+        ).not.toBeInTheDocument();
+        const cancel = screen.getByRole("button", { name: "Cancel" });
+        expect(cancel).toBeDisabled();
+        await userEvent.click(cancel);
+        expect(defaultProps.onToggle).not.toHaveBeenCalled();
+        await act(async () => {
+          completeDiscovery({ success: true, message: "Untranslated backend success" });
+        });
+        expect(
+          await screen.findByRole("checkbox", { name: "Select Discovered tools" }),
+        ).toBeInTheDocument();
+        expect(
+          await screen.findByText("Tools, resources, and prompts refreshed."),
+        ).toBeInTheDocument();
+        await waitFor(() => {
+          expect(requests.tools).toBeGreaterThan(0);
+          expect(requests.resources).toBeGreaterThan(0);
+          expect(requests.prompts).toBeGreaterThan(0);
+        });
+        expect(screen.queryByText(/OAuth authorization successful/)).not.toBeInTheDocument();
+        expect(screen.queryByText("Untranslated backend success")).not.toBeInTheDocument();
+      } finally {
+        authorize.mockRestore();
+        activate.mockRestore();
+        discover.mockRestore();
+      }
+    });
 
     it("disables submit while the default redirect URI is still loading", async () => {
       server.use(
@@ -1144,17 +1216,17 @@ describe("MCPServerForm", () => {
         expect(submitButton).toBeInTheDocument();
       });
 
-      it("renders success OAuth notification and handles dismiss", async () => {
+      it("renders OAuth error notification and handles dismiss", async () => {
         const clearSpy = vi.fn();
         mockHookActive = true;
         mockHookReturnValue = {
-          oauthNotification: { type: "success", message: "OAuth authenticated!" },
+          oauthNotification: { type: "error", message: "OAuth failed!" },
           clearOAuthNotification: clearSpy,
         };
 
         try {
           renderWithRouter(<MCPServerForm {...defaultProps} />);
-          expect(screen.getByText("OAuth authenticated!")).toBeInTheDocument();
+          expect(screen.getByText("OAuth failed!")).toBeInTheDocument();
 
           const dismissButton = screen.getByRole("button", { name: /Dismiss OAuth notification/i });
           await userEvent.click(dismissButton);

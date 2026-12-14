@@ -1,11 +1,57 @@
 import { useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
-import { Loader2 } from "lucide-react";
+import { Info, Loader2 } from "lucide-react";
 import { AgentIcon } from "@/components/icons/AgentIcon";
 import { Button } from "@/components/ui/button";
 import { ExpandableSection } from "@/components/ui/expandable-section";
 import { Field } from "@/components/ui/field";
 import { FormInput } from "@/components/ui/form-input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+
+/** The marker a field carries when it must be filled in, as `Field` renders it. */
+export function RequiredMark() {
+  const intl = useIntl();
+  return (
+    <>
+      <span aria-hidden="true" className="text-destructive">
+        {" "}
+        *
+      </span>
+      <span className="sr-only"> {intl.formatMessage({ id: "common.field.required" })}</span>
+    </>
+  );
+}
+
+/**
+ * The "Protocol binding" legend, with a note on why HTTP+JSON cannot be chosen. A binding
+ * the form shows as read-only asks nothing of the user, so it carries no required marker.
+ */
+export function BindingLegend({ showNote, required }: { showNote: boolean; required: boolean }) {
+  const intl = useIntl();
+  const label = intl.formatMessage({ id: "agents.connect.manual.binding.label" });
+  return (
+    <legend className="mb-2.5 flex items-center gap-1.5 text-sm font-medium text-foreground">
+      <span>
+        {label}
+        {required && <RequiredMark />}
+      </span>
+      {showNote && (
+        <Popover>
+          <PopoverTrigger
+            type="button"
+            aria-label={intl.formatMessage({ id: "common.field.infoTrigger" }, { label })}
+            className="rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Info className="size-3.5" aria-hidden="true" />
+          </PopoverTrigger>
+          <PopoverContent side="right" className="w-auto max-w-xs p-3 text-sm">
+            {intl.formatMessage({ id: "agents.connect.manual.binding.httpUnavailable" })}
+          </PopoverContent>
+        </Popover>
+      )}
+    </legend>
+  );
+}
 
 export function StepHeader({ title, badge }: { title: string; badge?: ReactNode }) {
   return (

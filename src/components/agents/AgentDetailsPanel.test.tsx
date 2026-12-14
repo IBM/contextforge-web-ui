@@ -3,6 +3,9 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const mockHasPermission = vi.fn((_perm: string) => true);
+const mockRefreshFeatures = vi.fn();
+let mockFeatures: { a2a: boolean } | null = { a2a: false };
+let mockFeaturesLoading = false;
 
 vi.mock("@/auth/AuthContext", () => ({
   useAuthContext: () => ({
@@ -15,6 +18,9 @@ vi.mock("@/auth/AuthContext", () => ({
     setSelectedTeamId: vi.fn(),
     hasPermission: mockHasPermission,
     permissionsLoading: false,
+    features: mockFeatures,
+    featuresLoading: mockFeaturesLoading,
+    refreshFeatures: mockRefreshFeatures,
   }),
 }));
 
@@ -128,8 +134,8 @@ function useGateway({
   );
 }
 
-function renderPanel(props: Partial<React.ComponentProps<typeof AgentDetailsPanel>> = {}) {
-  return renderWithProviders(
+function panelUi(props: Partial<React.ComponentProps<typeof AgentDetailsPanel>> = {}) {
+  return (
     <AgentDetailsPanel
       agent={AGENT as AgentDetailsFields}
       open
@@ -137,8 +143,27 @@ function renderPanel(props: Partial<React.ComponentProps<typeof AgentDetailsPane
       onToggle={vi.fn()}
       onDelete={vi.fn()}
       {...props}
-    />,
+    />
   );
+}
+
+function renderPanel(props: Partial<React.ComponentProps<typeof AgentDetailsPanel>> = {}) {
+  return renderWithProviders(panelUi(props));
+}
+
+// Mirrors the panel's own delay before it shows a loading skeleton.
+const SKELETON_DELAY_MS = 200;
+
+// The panel reads the flags through the mocked context, so a re-render is what delivers a
+// settled read to it.
+function settleFeatures(rerender: (ui: React.ReactElement) => void) {
+  mockFeatures = { a2a: true };
+  mockFeaturesLoading = false;
+  rerender(panelUi());
+}
+
+function skeletons(container: HTMLElement) {
+  return container.querySelectorAll("[data-slot='skeleton']");
 }
 
 describe("AgentDetailsPanel", () => {
@@ -147,9 +172,8 @@ describe("AgentDetailsPanel", () => {
     mockHasPermission.mockImplementation(() => true);
     // Without Try it the panel shows the definition straight away; the tests below that
     // read the definition rely on that. The Try it tests turn A2A on.
-    server.use(
-      http.get("/api/v1/auth/email/me", () => HttpResponse.json({ features: { a2a: false } })),
-    );
+    mockFeatures = { a2a: false };
+    mockFeaturesLoading = false;
   });
 
   it("shows the configuration in the sidebar", async () => {
@@ -240,8 +264,10 @@ describe("AgentDetailsPanel", () => {
 
     expect(await screen.findByText("pii-filter")).toBeInTheDocument();
     expect(screen.getByText("rate-limit")).toBeInTheDocument();
-    expect(screen.getByText("team-wide")).toBeInTheDocument();
+    expect(screen.queryByText("team-wide")).not.toBeInTheDocument();
     expect(screen.queryByText("secret-scanner")).not.toBeInTheDocument();
+    expect(screen.getAllByText("enforce")).toHaveLength(2);
+    expect(screen.getAllByText("priority 10")).toHaveLength(2);
   });
 
   it("removes a binding", async () => {
@@ -253,9 +279,10 @@ describe("AgentDetailsPanel", () => {
     );
     renderPanel();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Remove pii-filter" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for pii-filter" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
     expect(
-      await screen.findByText("pii-filter will no longer apply to objekts router."),
+      await screen.findByText("Plugin binding pii-filter will no longer apply to this agent."),
     ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Remove" }));
 
@@ -276,20 +303,26 @@ describe("AgentDetailsPanel", () => {
     );
     renderPanel();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Remove pii-filter" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for pii-filter" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
     await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
 
     expect(deletes).toBe(0);
     expect(screen.getByText("pii-filter")).toBeInTheDocument();
   });
 
-  it("says a team-wide binding applies to every agent in the team", async () => {
+  it("says a team-wide binding applies to the whole team", async () => {
     useGateway({ list: bindings({ id: "b2", agentName: "*", pluginId: "rate-limit" }) });
     renderPanel();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Remove rate-limit" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for rate-limit" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
 
-    expect(await screen.findByText(/applies to every agent in this team/)).toBeVisible();
+    expect(
+      await screen.findByText(
+        "Plugin binding rate-limit applies to all agents on this team. Removing it affects every agent.",
+      ),
+    ).toBeVisible();
   });
 
   it("keeps the binding and reports a failed removal", async () => {
@@ -303,7 +336,8 @@ describe("AgentDetailsPanel", () => {
     );
     renderPanel();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Remove pii-filter" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for pii-filter" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
     await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
@@ -318,7 +352,9 @@ describe("AgentDetailsPanel", () => {
     renderPanel();
 
     expect(await screen.findByText("pii-filter")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Remove pii-filter" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Actions for pii-filter" }),
+    ).not.toBeInTheDocument();
   });
 
   it("hides the plugins without the read permission", async () => {
@@ -335,9 +371,7 @@ describe("AgentDetailsPanel", () => {
 
   describe("Try it tab", () => {
     beforeEach(() => {
-      server.use(
-        http.get("/api/v1/auth/email/me", () => HttpResponse.json({ features: { a2a: true } })),
-      );
+      mockFeatures = { a2a: true };
     });
 
     it("is offered to a caller with a2a.invoke when A2A is on, and is the tab shown first", async () => {
@@ -388,32 +422,75 @@ describe("AgentDetailsPanel", () => {
     });
 
     it("holds back the tabs until it knows whether Try it is offered", async () => {
-      let release: () => void = () => {};
-      const gate = new Promise<void>((resolve) => {
-        release = resolve;
-      });
-      server.use(
-        http.get("/api/v1/auth/email/me", async () => {
-          await gate;
-          return HttpResponse.json({ features: { a2a: true } });
-        }),
-      );
+      mockFeatures = null;
+      mockFeaturesLoading = true;
       useGateway();
       renderPanel();
 
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(screen.queryByText("Vendor-fit routing")).not.toBeInTheDocument();
       expect(screen.queryByRole("tab")).not.toBeInTheDocument();
-
-      release();
-      expect(await screen.findByRole("tab", { name: "Try it" })).toHaveAttribute(
-        "aria-selected",
-        "true",
-      );
     });
 
-    it("falls back to Definition when the feature check fails", async () => {
-      server.use(http.get("/api/v1/auth/email/me", () => HttpResponse.error()));
+    it("shows no skeleton when the read settles inside the delay", async () => {
+      mockFeatures = null;
+      mockFeaturesLoading = true;
+      useGateway();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const { container, rerender } = renderPanel();
+
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(SKELETON_DELAY_MS - 50);
+        });
+        expect(skeletons(container)).toHaveLength(0);
+        expect(screen.queryByText("Vendor-fit routing")).not.toBeInTheDocument();
+
+        settleFeatures(rerender);
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(SKELETON_DELAY_MS * 2);
+        });
+
+        expect(await screen.findByRole("tab", { name: "Try it" })).toHaveAttribute(
+          "aria-selected",
+          "true",
+        );
+        expect(skeletons(container)).toHaveLength(0);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("swaps the skeleton for Try it when the read is slow", async () => {
+      mockFeatures = null;
+      mockFeaturesLoading = true;
+      useGateway();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const { container, rerender } = renderPanel();
+
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(SKELETON_DELAY_MS + 50);
+        });
+        expect(skeletons(container).length).toBeGreaterThan(0);
+        // Definition must not stand in for the tabs while the read is outstanding.
+        expect(screen.queryByText("Vendor-fit routing")).not.toBeInTheDocument();
+        expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+
+        settleFeatures(rerender);
+
+        expect(await screen.findByRole("tab", { name: "Try it" })).toHaveAttribute(
+          "aria-selected",
+          "true",
+        );
+        expect(skeletons(container)).toHaveLength(0);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("falls back to Definition when the feature read fails", async () => {
+      mockFeatures = null;
       useGateway();
       renderPanel();
 
@@ -421,23 +498,16 @@ describe("AgentDetailsPanel", () => {
       expect(screen.queryByRole("tab", { name: "Try it" })).not.toBeInTheDocument();
     });
 
-    it("falls back to Definition when the feature check hangs until the request times out", async () => {
-      server.use(http.get("/api/v1/auth/email/me", () => new Promise<never>(() => {})));
+    it("asks for the flags again when the drawer opens, so a failed read is retried", async () => {
+      mockFeatures = null;
       useGateway();
-      vi.useFakeTimers({ shouldAdvanceTime: true });
-      try {
-        renderPanel();
-        expect(screen.queryByText("Vendor-fit routing")).not.toBeInTheDocument();
+      const { rerender } = renderPanel({ open: false });
 
-        await act(async () => {
-          await vi.advanceTimersByTimeAsync(30_000);
-        });
+      expect(mockRefreshFeatures).not.toHaveBeenCalled();
 
-        expect(await screen.findByText("Vendor-fit routing")).toBeInTheDocument();
-        expect(screen.queryByRole("tab", { name: "Try it" })).not.toBeInTheDocument();
-      } finally {
-        vi.useRealTimers();
-      }
+      rerender(panelUi({ open: true }));
+
+      await waitFor(() => expect(mockRefreshFeatures).toHaveBeenCalled());
     });
 
     it("hides the kept-mounted Try it panel while Definition is selected", async () => {
@@ -494,9 +564,7 @@ describe("AgentDetailsPanel", () => {
     });
 
     it("is hidden when A2A is off", async () => {
-      server.use(
-        http.get("/api/v1/auth/email/me", () => HttpResponse.json({ features: { a2a: false } })),
-      );
+      mockFeatures = { a2a: false };
       useGateway();
       renderPanel();
 
@@ -534,6 +602,24 @@ describe("AgentDetailsPanel", () => {
     await userEvent.click(screen.getByRole("button", { name: "Actions for objekts router" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     expect(onDelete).toHaveBeenCalledWith("agent-1");
+  });
+
+  it("offers Edit and calls the edit handler with the agent", async () => {
+    useGateway();
+    const onEdit = vi.fn();
+    renderPanel({ onEdit });
+
+    await userEvent.click(screen.getByRole("button", { name: "Actions for objekts router" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
+    expect(onEdit).toHaveBeenCalledWith("agent-1");
+  });
+
+  it("hides Edit when the caller may not edit", async () => {
+    useGateway();
+    renderPanel();
+
+    await userEvent.click(screen.getByRole("button", { name: "Actions for objekts router" }));
+    expect(screen.queryByRole("menuitem", { name: "Edit" })).not.toBeInTheDocument();
   });
 
   it("closes from the close button and Escape", async () => {

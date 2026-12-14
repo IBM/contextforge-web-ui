@@ -26,6 +26,51 @@ describe("CustomHeadersAuth", () => {
     expect(screen.getByRole("button", { name: /Add header/i })).toBeTruthy();
   });
 
+  it("offers Remove on a lone row by default, so the caller can get back to none", () => {
+    render(<CustomHeadersAuth headers={[makeHeader()]} onHeadersChange={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /Remove/i })).toBeTruthy();
+  });
+
+  it("withholds Remove at minHeaders, and offers it again above", () => {
+    const { rerender } = render(
+      <CustomHeadersAuth headers={[makeHeader()]} onHeadersChange={vi.fn()} minHeaders={1} />,
+    );
+    expect(screen.queryByRole("button", { name: /Remove/i })).toBeNull();
+
+    rerender(
+      <CustomHeadersAuth
+        headers={[makeHeader(), makeHeader()]}
+        onHeadersChange={vi.fn()}
+        minHeaders={1}
+      />,
+    );
+    expect(screen.getAllByRole("button", { name: /Remove/i })).toHaveLength(2);
+  });
+
+  it("sizes its buttons down when compact", () => {
+    const headers = [makeHeader(), makeHeader()];
+    const { rerender } = render(<CustomHeadersAuth headers={headers} onHeadersChange={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /Add header/i })).toHaveClass("h-8");
+
+    rerender(<CustomHeadersAuth headers={headers} onHeadersChange={vi.fn()} compact />);
+    expect(screen.getByRole("button", { name: /Add header/i })).toHaveClass("h-6");
+    expect(screen.getAllByRole("button", { name: /Remove/i })[0]).toHaveClass("h-6");
+  });
+
+  it("renders the action beside Add header", () => {
+    render(
+      <CustomHeadersAuth
+        headers={[makeHeader()]}
+        onHeadersChange={vi.fn()}
+        action={<button type="button">Cancel</button>}
+      />,
+    );
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    expect(cancel.parentElement).toContainElement(
+      screen.getByRole("button", { name: /Add header/i }),
+    );
+  });
+
   it("calls onHeadersChange with a new header when Add header is clicked", () => {
     const onHeadersChange = vi.fn();
     render(<CustomHeadersAuth headers={[]} onHeadersChange={onHeadersChange} />);
@@ -87,7 +132,7 @@ describe("CustomHeadersAuth", () => {
   it("shows default placeholder when single header", () => {
     const headers = [makeHeader({ id: "h1" })];
     render(<CustomHeadersAuth headers={headers} onHeadersChange={vi.fn()} />);
-    expect(screen.getByPlaceholderText(/e\.g\. X-API-Key/i)).toBeTruthy();
+    expect(screen.getByPlaceholderText(/Add key/i)).toBeTruthy();
   });
 
   it("shows generic placeholder when multiple headers", () => {
@@ -100,7 +145,7 @@ describe("CustomHeadersAuth", () => {
   it("value input is type password", () => {
     const headers = [makeHeader({ id: "h1" })];
     render(<CustomHeadersAuth headers={headers} onHeadersChange={vi.fn()} />);
-    const valueInput = screen.getByPlaceholderText(/Add header value/i) as HTMLInputElement;
+    const valueInput = screen.getByPlaceholderText(/Add value/i) as HTMLInputElement;
     expect(valueInput.type).toBe("password");
   });
 

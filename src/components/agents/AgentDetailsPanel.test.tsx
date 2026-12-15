@@ -573,6 +573,47 @@ describe("AgentDetailsPanel", () => {
     });
   });
 
+  describe("Tasks tab", () => {
+    beforeEach(() => {
+      mockFeatures = { a2a: true };
+    });
+
+    it("reads the tasks once, not again on every return to the tab", async () => {
+      const reads = vi.fn();
+      server.use(
+        http.get("/api/v1/a2a/agent-1/tasks", () => {
+          reads();
+          return HttpResponse.json({ tasks: [], nextPageToken: "" });
+        }),
+      );
+      useGateway();
+      renderPanel();
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByRole("tab", { name: "Tasks" }));
+      const empty = await screen.findByText(/This agent has no tasks yet/);
+      await user.click(screen.getByRole("tab", { name: "Definition" }));
+      await screen.findByText("Vendor-fit routing");
+      await user.click(screen.getByRole("tab", { name: "Tasks" }));
+
+      expect(empty).toBeInTheDocument();
+      expect(reads).toHaveBeenCalledTimes(1);
+    });
+
+    it("opens on the first tab the caller can see, not on a hidden Try it", async () => {
+      mockHasPermission.mockImplementation((perm) => perm !== "a2a.invoke");
+      useGateway();
+      renderPanel();
+
+      expect(await screen.findByRole("tab", { name: "Definition" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      expect(screen.getByRole("tab", { name: "Tasks" })).toBeInTheDocument();
+      expect(screen.queryByRole("tab", { name: "Try it" })).not.toBeInTheDocument();
+    });
+  });
+
   it("offers only the actions the caller may take", async () => {
     useGateway();
     renderPanel({ onToggle: undefined });

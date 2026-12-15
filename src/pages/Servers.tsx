@@ -449,20 +449,18 @@ export function Servers() {
       const statusUnknown =
         codeGrant &&
         (!oauthStatus || oauthStatus.state === "loading" || oauthStatus.state === "unavailable");
+      const availability = codeGrant ? getServerAvailability(server, oauthStatus) : undefined;
+      const authorizationRequired =
+        availability === "authorization_required" || availability === "authorization_expired";
+      const authReason = authorizationRequired
+        ? intl.formatMessage({ id: "mcpServer.status.empty.authRequired" })
+        : undefined;
 
       try {
         const result = await serversApi.refreshTools(id);
 
         if (result && result.success === false) {
-          const authorizationRequired =
-            codeGrant &&
-            ["authorization_required", "authorization_expired"].includes(
-              getServerAvailability(server, oauthStatus),
-            );
-          let reason = statusUnknown ? undefined : (result.error ?? undefined);
-          if (authorizationRequired) {
-            reason = intl.formatMessage({ id: "mcpServer.status.empty.authRequired" });
-          }
+          const reason = authReason ?? (statusUnknown ? undefined : (result.error ?? undefined));
           if (source === "panel") {
             setComponentRefreshErrors((prev) => ({
               ...prev,
@@ -554,14 +552,25 @@ export function Servers() {
           return;
         }
         const detail = err instanceof ApiError ? extractApiErrorDetail(err.body) : null;
-        const reason = statusUnknown ? undefined : (detail ?? sanitizeError(err));
+        const reason = authReason ?? (statusUnknown ? undefined : (detail ?? sanitizeError(err)));
         if (source === "panel") {
-          setComponentRefreshErrors((prev) => ({ ...prev, [id]: { reason } }));
+          setComponentRefreshErrors((prev) => ({
+            ...prev,
+            [id]: { reason, authorizationRequired },
+          }));
         } else {
           toast.error(intl.formatMessage({ id: "mcpServer.refresh.errorTitle" }), {
             description: reason
               ? intl.formatMessage({ id: "mcpServer.refresh.error" }, { name, detail: reason })
               : undefined,
+            ...(authorizationRequired
+              ? {
+                  action: {
+                    label: intl.formatMessage({ id: "mcpServer.status.auth.authorize" }),
+                    onClick: () => void handleAuthorize(id),
+                  },
+                }
+              : {}),
           });
         }
       } finally {

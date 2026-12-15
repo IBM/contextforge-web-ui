@@ -2210,6 +2210,66 @@ describe("Servers", () => {
     );
 
     it.each([
+      { token: "missing", failure: "api", source: "panel" },
+      { token: "expired", failure: "api", source: "panel" },
+      { token: "missing", failure: "exception", source: "panel" },
+      { token: "expired", failure: "exception", source: "panel" },
+      { token: "missing", failure: "api", source: "table" },
+      { token: "expired", failure: "api", source: "table" },
+      { token: "missing", failure: "exception", source: "table" },
+      { token: "expired", failure: "exception", source: "table" },
+    ])(
+      "masks rejected refresh details for a $token token in the $source ($failure)",
+      async ({ token, failure, source }) => {
+        const user = userEvent.setup();
+        const { authorize } = setupOAuth({ token });
+        const detail = "Token expired for private@example.com at /oauth/internal";
+        vi.spyOn(serversApi, "refreshTools").mockRejectedValue(
+          failure === "api"
+            ? new ApiError(401, { detail }, "Refresh request failed")
+            : new Error(detail),
+        );
+        renderWithRouter(
+          <Servers />,
+          source === "panel" ? "/app/servers?selected=server-0" : "/app/servers",
+        );
+        const guidance = "Authorize this server to see its tools, resources, and prompts.";
+        if (source === "panel") {
+          await user.click(await screen.findByRole("tab", { name: "Components" }));
+          await user.click(screen.getByRole("button", { name: "Refresh components" }));
+          const message = await screen.findByText(/^Components could not be refreshed\./);
+          expect(message).toHaveTextContent(guidance);
+          expect(screen.queryByText(detail)).not.toBeInTheDocument();
+          expect(screen.queryByRole("button", { name: "Retry refresh" })).not.toBeInTheDocument();
+          const notification = message.closest('[role="status"]');
+          if (!notification) throw new Error("Expected a refresh notification");
+          await user.click(
+            within(notification as HTMLElement).getByRole("button", { name: "Authorize" }),
+          );
+        } else {
+          await user.click(
+            await screen.findByRole("button", { name: "Actions for Test Server 0" }),
+          );
+          await user.click(await screen.findByRole("menuitem", { name: /^Refresh$/i }));
+          await waitFor(() => expect(mockToastError).toHaveBeenCalledOnce());
+          const options = mockToastError.mock.calls[0][1];
+          expect(options?.description).toContain(guidance);
+          expect(options?.description).not.toContain(detail);
+          if (
+            !options?.action ||
+            typeof options.action !== "object" ||
+            !("onClick" in options.action)
+          )
+            throw new Error("Expected an authorization action");
+          expect(options.action.label).toBe("Authorize");
+          const action = options.action;
+          await act(async () => action.onClick({} as never));
+        }
+        expect(authorize).toHaveBeenCalledWith("server-0");
+      },
+    );
+
+    it.each([
       { state: "loading", failure: "response" },
       { state: "unavailable", failure: "response" },
       { state: "loading", failure: "exception" },
@@ -2276,6 +2336,23 @@ describe("Servers", () => {
       await act(async () => action.onClick({} as never));
       expect(authorize).toHaveBeenCalledWith("server-0");
     });
+
+    it.each(["valid", "near_expiry"])(
+      "keeps rejected API refresh details for a %s token",
+      async (token) => {
+        const user = userEvent.setup();
+        setupOAuth({ token });
+        vi.spyOn(serversApi, "refreshTools").mockRejectedValue(
+          new ApiError(502, { detail: "Connection refused" }, "Refresh request failed"),
+        );
+        renderWithRouter(<Servers />, "/app/servers");
+        await user.click(await screen.findByRole("button", { name: "Actions for Test Server 0" }));
+        await user.click(await screen.findByRole("menuitem", { name: /^Refresh$/i }));
+        await waitFor(() => expect(mockToastError).toHaveBeenCalledOnce());
+        expect(mockToastError.mock.calls[0][1]?.description).toContain("Connection refused");
+        expect(mockToastError.mock.calls[0][1]?.action).toBeUndefined();
+      },
+    );
 
     it.each(["valid", "near_expiry"])(
       "keeps refresh failure details for a %s token",

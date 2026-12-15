@@ -274,17 +274,20 @@ export function AgentDetailsPanel({
   // showing Definition and then swapping to Try it under the reader's focus.
   const tabsPending = permissionsLoading || (needsFeatures && featuresLoading === true);
   const showSkeleton = useDelayedFlag(tabsPending, SKELETON_DELAY_MS);
-  const [activeTab, setActiveTab] = useState("tryIt");
-  // Another agent, or a closed panel, starts back on Try it.
+  // The tabs that render, in strip order; the first is the one that opens.
+  const tabs = [...(showTryIt ? ["tryIt"] : []), "definition", ...(showTasks ? ["tasks"] : [])];
+  const [activeTab, setActiveTab] = useState<string | null>(null);
+  // Tasks stays mounted after its first visit, so returning to it does not read again.
+  const [tasksMounted, setTasksMounted] = useState(false);
+  // Another agent, or a closed panel, starts back on the first tab.
   useEffect(() => {
-    setActiveTab("tryIt");
+    setActiveTab(null);
+    setTasksMounted(false);
   }, [agentId, open]);
-  const tab =
-    (activeTab === "tryIt" && showTryIt) ||
-    (activeTab === "tasks" && showTasks) ||
-    activeTab === "definition"
-      ? activeTab
-      : "definition";
+  const tab = activeTab && tabs.includes(activeTab) ? activeTab : tabs[0];
+  useEffect(() => {
+    if (tab === "tasks") setTasksMounted(true);
+  }, [tab]);
   const skillsHeadingRef = useRef<HTMLHeadingElement>(null);
   const [focusSkills, setFocusSkills] = useState(false);
   const teamId = current?.teamId ?? null;
@@ -603,7 +606,7 @@ export function AgentDetailsPanel({
               >
                 {tabsPending && showSkeleton && (
                   <div aria-hidden="true" className={FADE_IN_CLASS}>
-                    <Skeleton className="mb-8 h-10 w-[248px] rounded-md" />
+                    <Skeleton className="mb-8 h-10 w-[248px] max-w-full rounded-md" />
                     <div className="space-y-3">
                       <Skeleton className="h-4 w-32" />
                       <Skeleton className="h-[86px] w-full rounded-xl" />
@@ -612,7 +615,7 @@ export function AgentDetailsPanel({
                   </div>
                 )}
                 {showTabs && (
-                  <TabsList className="mb-8 inline-flex h-10 max-w-full items-center gap-0 rounded-md bg-muted p-1">
+                  <TabsList className="mb-8 inline-flex h-auto min-h-10 max-w-full flex-wrap items-center gap-0 rounded-md bg-muted p-1">
                     {showTryIt && (
                       <TabsTrigger value="tryIt" className={SEGMENTED_TRIGGER_CLASS}>
                         {intl.formatMessage({ id: "agents.details.tab.tryIt" })}
@@ -814,7 +817,11 @@ export function AgentDetailsPanel({
                 )}
 
                 {showTasks && agentId && open && (
-                  <TabsContent value="tasks">
+                  <TabsContent
+                    value="tasks"
+                    forceMount={tasksMounted || undefined}
+                    className="data-[state=inactive]:hidden"
+                  >
                     <AgentTasksTab agentId={agentId} canCancel={canInvoke} />
                   </TabsContent>
                 )}

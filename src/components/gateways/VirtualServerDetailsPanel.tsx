@@ -1058,7 +1058,7 @@ export function VirtualServerDetailsPanel({
                                                 ? `resource-read-reason-${component.id}`
                                                 : undefined
                                             }
-                                            disabled={Boolean(resourceReason)}
+                                            aria-disabled={Boolean(resourceReason)}
                                             title={resourceReason}
                                             onSelect={() => {
                                               if (!fetchedResource) return;

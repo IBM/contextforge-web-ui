@@ -97,42 +97,41 @@ const resourceReadResultSchema = z.object({
 let resourceReadRequestId = 0;
 
 export const resourcesApi = {
-  readThroughServer: (
+  readThroughServer: async (
     serverId: string,
     uri: string,
     options: { signal?: AbortSignal } = {},
   ): Promise<ResourceReadResult> => {
     if (!serverId.trim()) throw new Error("A virtual server ID is required");
     if (!uri.trim()) throw new Error("Invalid resource URI");
-    return api
-      .postWithMeta<{
-        result?: unknown;
-        error?: { code: number; message: string };
-      }>(
-        "/rpc",
-        {
-          jsonrpc: "2.0",
-          id: `resource-read-${++resourceReadRequestId}`,
-          method: "resources/read",
-          params: { uri, server_id: serverId },
-        },
-        { signal: options.signal },
-      )
-      .then(({ data, status }) => {
-        if (data?.error) {
-          throw new ApiError(status, { detail: data.error.message }, data.error.message);
-        }
-        const parsed = resourceReadResultSchema.safeParse(data?.result);
-        if (!parsed.success) {
-          throw new ApiError(
-            status,
-            { detail: "Malformed resource read response" },
-            "Malformed resource read response",
-          );
-        }
-        const { contents } = parsed.data;
-        return { content: contents[0], contents, status };
-      });
+    const { data, status } = await api.postWithMeta<{
+      result?: unknown;
+      error?: { code: number; message: string };
+    }>(
+      "/rpc",
+      {
+        jsonrpc: "2.0",
+        id: `resource-read-${++resourceReadRequestId}`,
+        method: "resources/read",
+        params: { uri, server_id: serverId },
+      },
+      { signal: options.signal },
+    );
+    if (data?.error) {
+      // HTTP status is 200 for RPC errors; the JSON-RPC code tells failures apart.
+      const { code, message } = data.error;
+      throw new ApiError(status, { detail: message, code }, message);
+    }
+    const parsed = resourceReadResultSchema.safeParse(data?.result);
+    if (!parsed.success) {
+      throw new ApiError(
+        status,
+        { detail: "Malformed resource read response" },
+        "Malformed resource read response",
+      );
+    }
+    const { contents } = parsed.data;
+    return { content: contents[0], contents, status };
   },
 
   /**

@@ -37,7 +37,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { TruncatedMiddleText, getTruncatedMiddle } from "@/components/ui/truncated-middle-text";
-import { ResourcePreviewPane } from "@/components/resources/ResourceTryItTab";
+import { ResourcePreviewPane } from "@/components/resources/ResourcePreviewPane";
 import { ToolTryItTab } from "@/components/tools/ToolTryItTab";
 import { ConfirmDialog } from "@/components/servers/ConfirmDialog";
 import { cn } from "@/lib/utils";
@@ -78,6 +78,19 @@ interface ComponentTool {
   gateway_id?: string;
   enabled?: boolean;
 }
+
+const READ_UNAVAILABLE_IDS = {
+  checking: "resources.details.read.unavailable.checking",
+  permissions: "resources.details.read.unavailable.permissions",
+  permission: "resources.details.read.unavailable.permission",
+  serverPermission: "resources.details.read.unavailable.serverPermission",
+  serverDisabled: "resources.details.read.unavailable.serverDisabled",
+  disabled: "resources.details.read.unavailable.disabled",
+  metadata: "resources.details.read.unavailable.metadata",
+  sourcesLoad: "resources.details.read.unavailable.sourcesLoad",
+  sourceDisabled: "resources.details.read.unavailable.sourceDisabled",
+  unreachable: "resources.details.read.unavailable.unreachable",
+} as const;
 
 interface Resource {
   id: string;
@@ -539,8 +552,8 @@ export function VirtualServerDetailsPanel({
     selectedTest?.type === "resources" ? fetchedResourcesById.get(selectedTest.id) : null;
   const selectedTestComponent = selectedTestTool ?? selectedTestResource;
   const getResourceReadUnavailableReason = (resource: Resource): string | undefined => {
-    const message = (reason: string) =>
-      intl.formatMessage({ id: `resources.details.read.unavailable.${reason}` });
+    const message = (reason: keyof typeof READ_UNAVAILABLE_IDS) =>
+      intl.formatMessage({ id: READ_UNAVAILABLE_IDS[reason] });
     if (permissionsLoading) return message("checking");
     if (permissionsError) return message("permissions");
     if (!hasPermission("resources.read")) return message("permission");
@@ -552,7 +565,8 @@ export function VirtualServerDetailsPanel({
     const gatewayId = resource.gatewayId ?? resource.gateway_id;
     if (gatewayId === undefined || gatewayId === null) return;
     if (!gatewayId.trim()) return message("metadata");
-    if (sourcesLoading) return message("checking");
+    // Refetches keep the last-known sources so an in-flight read isn't aborted.
+    if (sourcesLoading && !sourcesData) return message("checking");
     if (sourcesError) return message("sourcesLoad");
     const source = sourcesById.get(gatewayId);
     if (!source) return message("metadata");
@@ -1058,10 +1072,13 @@ export function VirtualServerDetailsPanel({
                                                 ? `resource-read-reason-${component.id}`
                                                 : undefined
                                             }
-                                            aria-disabled={Boolean(resourceReason)}
-                                            title={resourceReason}
-                                            onSelect={() => {
-                                              if (!fetchedResource) return;
+                                            aria-disabled={resourceReason ? true : undefined}
+                                            onSelect={(event) => {
+                                              // Focusable for the reason, but not actionable.
+                                              if (resourceReason || !fetchedResource) {
+                                                event.preventDefault();
+                                                return;
+                                              }
                                               openingTestRef.current = true;
                                               returnToActionsIdRef.current = `virtual-server-tool-actions-${server.id}-${component.id}`;
                                               setSelectedTest({
@@ -1302,7 +1319,6 @@ function VirtualServerResourceTestView({
       <ResourcePreviewPane
         resource={{ ...resource, uriTemplate: resource.uriTemplate ?? resource.uri_template }}
         serverId={serverId}
-        sourceName={sourceName}
         unavailableReason={unavailableReason}
       />
     </div>

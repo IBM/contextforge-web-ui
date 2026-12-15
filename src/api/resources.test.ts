@@ -110,9 +110,10 @@ describe("resourcesApi", () => {
       mockFetch.mockResolvedValueOnce(
         okJson({ error: { code: -32000, message: "Multiple resources matched URI" } }),
       );
-      await expect(resourcesApi.readThroughServer("server-1", "res://a")).rejects.toThrow(
-        "Multiple resources matched URI",
-      );
+      await expect(resourcesApi.readThroughServer("server-1", "res://a")).rejects.toMatchObject({
+        message: "Multiple resources matched URI",
+        body: { code: -32000 },
+      });
       expect(mockFetch).toHaveBeenCalledOnce();
     });
 
@@ -134,9 +135,13 @@ describe("resourcesApi", () => {
       expect(mockFetch).toHaveBeenCalledOnce();
     });
 
-    it("rejects empty scope and URI before sending any request", () => {
-      expect(() => resourcesApi.readThroughServer(" ", "res://a")).toThrow("server ID is required");
-      expect(() => resourcesApi.readThroughServer("server-1", " ")).toThrow("Invalid resource URI");
+    it("rejects empty scope and URI before sending any request", async () => {
+      await expect(resourcesApi.readThroughServer(" ", "res://a")).rejects.toThrow(
+        "server ID is required",
+      );
+      await expect(resourcesApi.readThroughServer("server-1", " ")).rejects.toThrow(
+        "Invalid resource URI",
+      );
       expect(mockFetch).not.toHaveBeenCalled();
     });
 

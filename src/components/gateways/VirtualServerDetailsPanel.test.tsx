@@ -1398,6 +1398,8 @@ describe("virtual server resource testing", () => {
     expect(screen.queryByRole("tab", { name: "Resources" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Read resource" }));
     expect(await screen.findByText("Project README content")).toBeInTheDocument();
+    expect(screen.getAllByText("Source: Project MCP")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Read resource" })).toBeEnabled();
     expect(requests).toEqual([
       {
         jsonrpc: "2.0",
@@ -1456,11 +1458,13 @@ describe("virtual server resource testing", () => {
       mockResources(overrides, sourceOverrides);
       const read = vi.spyOn(resourcesApi, "readThroughServer");
       render(panel());
-      const action = await openResourceMenu(userEvent.setup());
+      const user = userEvent.setup();
+      const action = await openResourceMenu(user);
       expect(action).toHaveAttribute("aria-disabled", "true");
       expect(screen.getByText(reason)).toBeInTheDocument();
       expect(action).toHaveAccessibleDescription(reason);
-      expect(action).toHaveAttribute("title", reason);
+      await user.click(action);
+      expect(screen.queryByRole("heading", { name: "Test resource" })).not.toBeInTheDocument();
       expect(read).not.toHaveBeenCalled();
     },
   );

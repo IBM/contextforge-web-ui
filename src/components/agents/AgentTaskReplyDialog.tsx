@@ -44,7 +44,7 @@ import { extractApiErrorDetail } from "@/utils/errors";
 import {
   agentTaskMessage,
   isAuthRequiredTask,
-  isReplyableTask,
+  isAwaitingCaller,
   taskAfterReply,
 } from "./agentTaskStatus";
 import { interpretTestResult } from "./agentTestOutcome";
@@ -184,7 +184,7 @@ function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
   // No answer in time. The agent may have taken it, so read the task before the user tries again.
   const handleTimedOut = async () => {
     const current = await readCurrent();
-    if (current && !isReplyableTask(current)) {
+    if (current && !isAwaitingCaller(current)) {
       toast.info(
         intl.formatMessage(
           { id: "agents.details.tasks.reply.movedOn" },

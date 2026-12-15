@@ -36,14 +36,14 @@ describe("useAgentTasks", () => {
         HttpResponse.json({ tasks: [task("t1", state)], nextPageToken: "" }),
       ),
     );
-    const { result, rerender } = renderHook(({ size }) => useAgentTasks("agent-1", size), {
-      initialProps: { size: 10 },
+    const { result, rerender } = renderHook(({ states }) => useAgentTasks("agent-1", states), {
+      initialProps: { states: [] as AgentTask["status"]["state"][] },
     });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     act(() => result.current.replaceTask(task("t1", "completed")));
 
     state = "working";
-    rerender({ size: 25 });
+    rerender({ states: ["working"] });
     await waitFor(() => expect(result.current.tasks[0]?.status.state).toBe("working"));
   });
 });

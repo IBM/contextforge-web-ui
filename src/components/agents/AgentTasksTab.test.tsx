@@ -57,8 +57,10 @@ describe("AgentTasksTab", () => {
     expect(
       screen.queryByRole("button", { name: /^Dismiss.*Task running/ }),
     ).not.toBeInTheDocument();
-        expect(screen.getAllByRole("button", { name: /^Reply/ })).toHaveLength(2);
-    screen.getAllByRole("button", { name: /^Reply/ }).forEach((button) => expect(button).toBeEnabled());
+    expect(screen.getAllByRole("button", { name: /^Reply/ })).toHaveLength(2);
+    screen
+      .getAllByRole("button", { name: /^Reply/ })
+      .forEach((button) => expect(button).toBeEnabled());
   });
 
   it("shows how long a finished task ran, and nothing for one still running", async () => {
@@ -77,7 +79,7 @@ describe("AgentTasksTab", () => {
         }),
       ),
     );
-    renderWithProviders(<AgentTasksTab agentId="agent-1" canCancel />);
+    renderWithProviders(<AgentTasksTab agentId="agent-1" canCancel canReply />);
 
     expect(await screen.findByText("38s")).toBeInTheDocument();
     expect(screen.getByText("1m 35s")).toBeInTheDocument();
@@ -294,7 +296,7 @@ describe("AgentTasksTab", () => {
         }),
       ),
     );
-    renderWithProviders(<AgentTasksTab agentId="agent-1" canCancel />);
+    renderWithProviders(<AgentTasksTab agentId="agent-1" canCancel canReply />);
     expect(await screen.findByText("Showing 3 tasks")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("tab", { name: /Errors/ }));
     expect(screen.getByText("Showing 1 task")).toBeInTheDocument();

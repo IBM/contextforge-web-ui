@@ -605,7 +605,7 @@ describe("AgentTasksTab reply", () => {
     expect(screen.getByRole("button", { name: /^Reply/ })).toBeInTheDocument();
   });
 
-  it("keeps the agent's explanation and the severity a failed reply carries, and shows no time", async () => {
+  it("treats a rejected reply as a failure: the row follows it and the dialog shows the explanation", async () => {
     server.use(
       serveTasks([waiting("t1", "input-required", "Which repo?")]),
       http.post(MESSAGES_URL("t1"), () =>
@@ -627,12 +627,60 @@ describe("AgentTasksTab reply", () => {
     await userEvent.type(within(dialog).getByRole("textbox"), "old-repo");
     await userEvent.click(within(dialog).getByRole("button", { name: "Send answer" }));
 
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(await screen.findByText("That repo is archived.")).toBeInTheDocument();
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("That repo is archived.");
+    expect(toast.success).not.toHaveBeenCalled();
     expect(document.querySelector("time")).toBeNull();
-    // The reply's own severity decides: a warning, not an error, though the state is rejected.
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    // The row is rejected now, with the explanation and the reply's own severity (a warning).
+    expect(screen.getByText("That repo is archived.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Reply/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("tab", { name: /Errors/ }));
     expect(screen.queryByText("That repo is archived.")).not.toBeInTheDocument();
+  });
+
+  it("shows a masked field with a visible required label and the notice above it", async () => {
+    server.use(serveTasks([waiting("t1", "auth-required", "Sign in to GitHub")]));
+    renderWithProviders(<AgentTasksTab agentId="agent-1" canCancel canReply />);
+    const dialog = await openReply();
+
+    const field = within(dialog).getByLabelText(/Your answer/);
+    expect(field).toHaveAttribute("type", "password");
+    expect(field).toBeRequired();
+    const label = dialog.querySelector(`label[for="${field.id}"]`);
+    expect(label).toHaveTextContent("Your answer (hidden)");
+    expect(label).toHaveTextContent("*");
+    const notice = within(dialog).getByText("The agent receives the value you enter.");
+    expect(notice.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("keeps a refused credential's explanation out of the dialog", async () => {
+    const secret = "FAKE-TOKEN-not-a-real-secret-0000"; // pragma: allowlist secret
+    server.use(
+      serveTasks([waiting("t1", "auth-required", "Sign in to GitHub")]),
+      http.post(MESSAGES_URL("t1"), () =>
+        HttpResponse.json({
+          result: {
+            kind: "task",
+            id: "t1",
+            status: {
+              state: "rejected",
+              message: { role: "agent", parts: [{ text: `Refused '${secret}'` }] },
+            },
+          },
+        }),
+      ),
+    );
+    renderWithProviders(<AgentTasksTab agentId="agent-1" canCancel canReply />);
+    const dialog = await openReply();
+    await userEvent.type(within(dialog).getByLabelText(/Your answer/), secret);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Send answer" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "The answer could not be sent.",
+    );
+    expect(screen.queryByText(new RegExp(secret))).not.toBeInTheDocument();
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it("does not put the agent's reply text in the row after an auth-required answer", async () => {

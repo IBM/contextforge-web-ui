@@ -4,10 +4,14 @@
  * The dialog is the agent's question and one answer field: the agent's icon and its
  * message above, the field below with its send button inside it. The state and the task id
  * are read out to a screen reader only. On an auth-required task the field is masked, because
- * the answer is a credential, and a notice says the agent receives it. The answer lives only in
+ * the answer is a credential: a notice above the field says the agent receives it, and a visible
+ * required label names the field. The answer lives only in
  * this component's state: it is never logged, stored or put in a toast.
  *
  * - Sent: the row takes the state the agent's reply names, and the dialog closes.
+ * - Sent, but the reply names a failed, rejected or cancelled task: the row takes that state and
+ *   the dialog stays open with the agent's explanation as the error, with no success toast. The
+ *   explanation is left out on an auth-required task, since it can repeat the credential.
  * - 409: the task finished first. The row takes the state the gateway holds now, and the dialog closes.
  * - Any other failure: the dialog stays open with the answer in the field.
  * - No answer in time: the task is read again, since the agent may have taken the answer, and the
@@ -18,7 +22,7 @@
  */
 
 import { ArrowUpIcon } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -35,6 +39,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Loading } from "@/components/ui/loading";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -131,6 +136,7 @@ function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
   const [isSending, setIsSending] = useState(false);
   // The send in flight, so closing the dialog can abandon it.
   const sending = useRef<ReturnType<typeof deadline> | null>(null);
+  const fieldId = useId();
 
   const isSecret = isAuthRequiredTask(task);
   const message = agentTaskMessage(task);
@@ -210,8 +216,10 @@ function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
       sending.current = null;
       // HTTP 200 does not mean the agent took the answer: its own error rides in the reply.
       const outcome = interpretTestResult(reply);
-      if (outcome.kind === "failure" && !outcome.task) {
-        setError(outcome.message || failed());
+      if (outcome.kind === "failure") {
+        // A task the reply names failed or was refused: the row shows where it ended up.
+        if (outcome.task) onTaskChange(taskAfterReply(task, reply));
+        setError((!isSecret && outcome.message) || failed());
         return;
       }
       onTaskChange(taskAfterReply(task, reply));
@@ -274,17 +282,35 @@ function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
         </p>
       </div>
 
+      {isSecret && (
+        <Callout severity="info">
+          {intl.formatMessage({ id: "agents.details.tasks.reply.secretNotice" })}
+        </Callout>
+      )}
+
+      {isSecret && (
+        <Label htmlFor={fieldId}>
+          {fieldLabel}
+          <span aria-hidden="true" className="text-destructive">
+            {" "}
+            *
+          </span>
+          <span className="sr-only"> {intl.formatMessage({ id: "common.field.required" })}</span>
+        </Label>
+      )}
+
       <div className="relative">
         {isSecret ? (
           <Input
+            id={fieldId}
             type="password"
+            required
             value={answer}
             onChange={(e) => setAnswer(e.target.value)}
             maxLength={MAX_ANSWER_LENGTH}
             autoComplete="new-password"
             spellCheck={false}
             disabled={isSending}
-            aria-label={fieldLabel}
             placeholder={placeholder}
             className="pr-11 focus-visible:ring-1 focus-visible:ring-ring"
           />
@@ -314,12 +340,6 @@ function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
           {isSending ? <Loading variant="inline" /> : <ArrowUpIcon aria-hidden />}
         </Button>
       </div>
-
-      {isSecret && (
-        <Callout severity="info">
-          {intl.formatMessage({ id: "agents.details.tasks.reply.secretNotice" })}
-        </Callout>
-      )}
 
       {error && (
         <p role="alert" className="text-sm text-destructive">

@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
+}));
 
 import { toast } from "sonner";
 import userEvent from "@testing-library/user-event";
@@ -288,21 +290,47 @@ describe("AgentTasksTab", () => {
     expect(screen.getByText("Showing 1 task")).toBeInTheDocument();
   });
 
-  it("cancels a task after confirming, and says the agent continues", async () => {
+  it("cancels a task after confirming, and says the agent confirmed", async () => {
     server.use(
       http.get(TASKS_URL, () =>
         HttpResponse.json({ tasks: [task("t1", "input-required")], nextPageToken: "" }),
       ),
-      http.post(`${TASKS_URL}/t1/cancel`, () => HttpResponse.json(task("t1", "canceled"))),
+      http.post(`${TASKS_URL}/t1/cancel`, () =>
+        HttpResponse.json(task("t1", "canceled", { metadata: { cancel: { outcome: "agent" } } })),
+      ),
     );
     renderWithProviders(<AgentTasksTab agentId="agent-1" canCancel />);
     await userEvent.click(await screen.findByRole("button", { name: /^Dismiss/ }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/The agent receives no notice/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/Some agents may not be able to receive cancel messages/),
+    ).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Dismiss task" }));
     await screen.findByText("Task canceled", { selector: "p" });
     expect(screen.queryByRole("button", { name: /^Dismiss/ })).not.toBeInTheDocument();
-    expect(toast.success).toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalledWith("Task canceled. The agent confirmed.");
+  });
+
+  it.each([
+    ["the agent did not confirm", { cancel: { outcome: "local", reason: "unreachable" } }],
+    ["the gateway reports no outcome", undefined],
+  ] as const)("warns the agent may still run when %s", async (_, metadata) => {
+    server.use(
+      http.get(TASKS_URL, () =>
+        HttpResponse.json({ tasks: [task("t1", "input-required")], nextPageToken: "" }),
+      ),
+      http.post(`${TASKS_URL}/t1/cancel`, () =>
+        HttpResponse.json(task("t1", "canceled", { metadata })),
+      ),
+    );
+    renderWithProviders(<AgentTasksTab agentId="agent-1" canCancel />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Dismiss/ }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Dismiss task" }));
+    await screen.findByText("Task canceled", { selector: "p" });
+    expect(toast.warning).toHaveBeenCalledWith(
+      "Task canceled. The agent did not confirm and may still be running.",
+    );
   });
 
   it("does not show a task as canceled when the response returns another state", async () => {

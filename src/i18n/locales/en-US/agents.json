@@ -296,10 +296,11 @@
   "agents.details.tasks.reply.unavailable": "Replying to a task is not available yet.",
   "agents.details.tasks.cancel.action": "Dismiss",
   "agents.details.tasks.cancel.title": "Dismiss agent task",
-  "agents.details.tasks.cancel.description": "Cancels the task in ContextForge only. The agent receives no notice and may still complete or update the task.",
+  "agents.details.tasks.cancel.description": "Some agents may not be able to receive cancel messages and may still complete or update the task.",
   "agents.details.tasks.cancel.confirm": "Dismiss task",
   "agents.details.tasks.cancel.keep": "Close",
-  "agents.details.tasks.cancel.success": "Task marked as canceled. The agent continues its work.",
+  "agents.details.tasks.cancel.success": "Task canceled. The agent confirmed.",
+  "agents.details.tasks.cancel.localOnly": "Task canceled. The agent did not confirm and may still be running.",
   "agents.details.tasks.cancel.unchanged": "The task was not canceled: it is already {state}.",
   "agents.details.tasks.cancel.error": "The task could not be canceled."
 }

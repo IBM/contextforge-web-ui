@@ -134,7 +134,12 @@ export function AgentTasksTab({ agentId, canCancel }: AgentTasksTabProps) {
       replaceTask(result);
       // A task that finished first comes back unchanged with 200; it was not canceled.
       if (result.status.state === "canceled") {
-        toast.success(intl.formatMessage({ id: "agents.details.tasks.cancel.success" }));
+        // No outcome means an older gateway, which never tells the agent.
+        if (result.metadata?.cancel?.outcome === "agent") {
+          toast.success(intl.formatMessage({ id: "agents.details.tasks.cancel.success" }));
+        } else {
+          toast.warning(intl.formatMessage({ id: "agents.details.tasks.cancel.localOnly" }));
+        }
       } else {
         toast.info(
           intl.formatMessage(

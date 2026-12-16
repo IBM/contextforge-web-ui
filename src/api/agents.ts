@@ -153,7 +153,8 @@ export const agentsApi = {
   },
 
   /**
-   * Cancel a task in the gateway's store. The agent is not told and keeps working. A task
+   * Cancel a task. The gateway asks the agent to cancel and `metadata.cancel.outcome` says
+   * whether it confirmed (`agent`) or the gateway canceled only its own copy (`local`). A task
    * already in a terminal state comes back unchanged with 200, so callers check the state
    * in the reply rather than the status code.
    */

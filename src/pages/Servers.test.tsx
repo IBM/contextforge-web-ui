@@ -2451,7 +2451,7 @@ describe("Servers", () => {
           const action = options.action;
           await act(async () => action.onClick({} as never));
         }
-        expect(authorize).toHaveBeenCalledWith("server-0");
+        expect(authorize).toHaveBeenCalledWith("server-0", undefined, expect.any(AbortSignal));
       },
     );
 
@@ -2520,7 +2520,7 @@ describe("Servers", () => {
       expect(options.action.label).toBe("Authorize");
       const action = options.action;
       await act(async () => action.onClick({} as never));
-      expect(authorize).toHaveBeenCalledWith("server-0");
+      expect(authorize).toHaveBeenCalledWith("server-0", undefined, expect.any(AbortSignal));
     });
 
     it.each(["valid", "near_expiry"])(

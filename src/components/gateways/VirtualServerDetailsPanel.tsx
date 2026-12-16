@@ -559,6 +559,9 @@ export function VirtualServerDetailsPanel({
     if (!hasPermission("resources.read")) return message("permission");
     if (!hasPermission("servers.use")) return message("serverPermission");
     if (!server?.enabled) return message("serverDisabled");
+    // Cached records from a previous open may be stale until the reload succeeds.
+    if (resourcesLoading) return message("checking");
+    if (resourcesError) return message("metadata");
     if (resource.enabled === false) return message("disabled");
     if (resource.enabled !== true) return message("metadata");
     if (!resource.uri?.trim()) return message("metadata");

@@ -96,6 +96,7 @@
   "resources.details.preview.statusError": "Falha ao buscar",
   "resources.details.preview.statusErrorWithCode": "{status} — falha ao buscar",
   "resources.details.preview.error": "Falha ao buscar o conteúdo do recurso",
+  "resources.details.preview.empty": "O recurso não retornou conteúdo.",
   "resources.details.preview.collapsed": "{mimeType} · {size} — o conteúdo é grande e está oculto por padrão",
   "resources.details.preview.viewAll": "Ver tudo",
   "resources.details.preview.openInNewTab": "Abrir em nova aba",

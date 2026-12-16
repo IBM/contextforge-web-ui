@@ -29,22 +29,19 @@ function normalizeMimeType(content: ResourceTestContent, fallbackMimeType?: stri
   return raw.split(";")[0].trim().toLowerCase();
 }
 
-function classify(mimeType: string): RenderKind {
+// Text payloads always render as code; blobs pick a viewer by MIME and fall back to download.
+function classify(content: ResourceTestContent, mimeType: string): RenderKind {
+  if (typeof content.text === "string") return "code";
   if (mimeType === "application/pdf") return "pdf";
   if (mimeType.startsWith("image/")) return "image";
-  if (
-    mimeType.startsWith("text/") ||
-    mimeType === "application/json" ||
-    mimeType === "application/xml"
-  ) {
-    return "code";
-  }
   return "binary";
 }
 
 function codeLanguageFor(mimeType: string): CodeBlockLanguage {
-  if (mimeType === "application/json") return "json";
-  if (mimeType === "application/xml" || mimeType === "text/xml") return "xml";
+  if (mimeType === "application/json" || mimeType.endsWith("+json")) return "json";
+  if (mimeType === "application/xml" || mimeType === "text/xml" || mimeType.endsWith("+xml")) {
+    return "xml";
+  }
   // Markdown stays raw (unrendered) in v1 — shown as plain text, not
   // formatted markdown.
   if (mimeType === "text/markdown") return "markdown";
@@ -57,11 +54,11 @@ function base64ByteLength(base64: string): number {
   return Math.floor((trimmed.length * 3) / 4);
 }
 
+// Measure the payload itself; the server-reported `size` can't be trusted for the guard.
 function computeSize(content: ResourceTestContent): number {
-  if (typeof content.size === "number") return content.size;
   if (typeof content.text === "string") return new Blob([content.text]).size;
   if (typeof content.blob === "string") return base64ByteLength(content.blob);
-  return 0;
+  return content.size ?? 0;
 }
 
 /**
@@ -113,6 +110,11 @@ export function ResourcePreviewResult({ preview }: ResourcePreviewResultProps) {
         </span>
       </div>
 
+      {result?.contents?.length === 0 && (
+        <p className="text-[13px] text-muted-foreground">
+          {intl.formatMessage({ id: "resources.details.preview.empty" })}
+        </p>
+      )}
       {result &&
         (result.contents ?? [result.content]).map((content, index) => (
           <ResourceContentPreview key={index} content={content} />
@@ -133,7 +135,7 @@ function ResourceContentPreview({ content }: { content: ResourceTestContent }) {
   const [expandedContent, setExpandedContent] = useState<ResourceTestContent | null>(null);
   const expanded = expandedContent === content;
   const mimeType = normalizeMimeType(content);
-  const kind = classify(mimeType);
+  const kind = classify(content, mimeType);
   const size = computeSize(content);
   const sizeLabel = formatBytes(size);
   const oversized = size > SIZE_GUARD_BYTES;

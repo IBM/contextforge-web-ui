@@ -96,6 +96,7 @@
   "resources.details.preview.statusError": "Fetch failed",
   "resources.details.preview.statusErrorWithCode": "{status} — fetch failed",
   "resources.details.preview.error": "Failed to fetch resource content",
+  "resources.details.preview.empty": "The resource returned no content.",
   "resources.details.preview.collapsed": "{mimeType} · {size} — content is large and hidden by default",
   "resources.details.preview.viewAll": "View all",
   "resources.details.preview.openInNewTab": "Open in new tab",

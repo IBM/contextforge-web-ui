@@ -1503,6 +1503,26 @@ describe("virtual server resource testing", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("blocks reads from cached resources when the reload on reopen fails", async () => {
+    mockResources();
+    const user = userEvent.setup();
+    const { rerender } = render(panel());
+    expect(await openResourceMenu(user)).not.toHaveAttribute("aria-disabled");
+    await user.keyboard("{Escape}");
+    rerender(panel(false));
+    mswServer.use(
+      http.get("*/v1/virtual-servers/:id/resources", () =>
+        HttpResponse.json({ detail: "boom" }, { status: 500 }),
+      ),
+    );
+    rerender(panel(true));
+    const action = await openResourceMenu(user);
+    await waitFor(() =>
+      expect(action).toHaveAccessibleDescription("Resource or source details are unavailable."),
+    );
+    expect(action).toHaveAttribute("aria-disabled", "true");
+  });
+
   it("keeps metadata errors for a source absent from a successful response", async () => {
     mockResources({}, { id: "other-source" });
     render(panel());

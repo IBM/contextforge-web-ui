@@ -49,6 +49,51 @@ describe("ResourcePreviewResult", () => {
     expect(document.querySelector("pre")?.textContent).toBe("Document without a MIME type");
   });
 
+  it.each(["image/svg+xml", "application/yaml"])("renders %s text as code", (mimeType) => {
+    render(
+      <ResourcePreviewResult
+        preview={preview({ result: { ...BASE_SUCCESS, content: { mimeType, text: "a: 1" } } })}
+      />,
+    );
+    expect(document.querySelector("pre")?.textContent).toBe("a: 1");
+  });
+
+  it("offers a download for a text/plain blob instead of an empty code block", () => {
+    render(
+      <ResourcePreviewResult
+        preview={preview({
+          result: { ...BASE_SUCCESS, content: { mimeType: "text/plain", blob: "Zm9v" } },
+        })}
+      />,
+    );
+    expect(document.querySelector("pre")).toBeNull();
+    expect(screen.getByRole("link", { name: /download/i })).toHaveAttribute(
+      "href",
+      "data:text/plain;base64,Zm9v",
+    );
+  });
+
+  it("guards oversized payloads even when the reported size is tiny", () => {
+    render(
+      <ResourcePreviewResult
+        preview={preview({
+          result: { ...BASE_SUCCESS, content: { text: "x".repeat(300 * 1024), size: 1 } },
+        })}
+      />,
+    );
+    expect(document.querySelector("pre")).toBeNull();
+    expect(screen.getByRole("button", { name: /view all/i })).toBeInTheDocument();
+  });
+
+  it("reports a successful read with no contents", () => {
+    render(
+      <ResourcePreviewResult
+        preview={preview({ result: { ...BASE_SUCCESS, content: {}, contents: [] } })}
+      />,
+    );
+    expect(screen.getByText("The resource returned no content.")).toBeInTheDocument();
+  });
+
   it("renders an inline image for image/* content with descriptive alt text", () => {
     render(
       <ResourcePreviewResult

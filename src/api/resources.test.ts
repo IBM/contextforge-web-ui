@@ -62,13 +62,18 @@ describe("resourcesApi", () => {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
+  // Answers with a valid envelope that echoes the request's ID.
+  const rpcReply = (body: Record<string, unknown>) => (_url: string, options: RequestInit) =>
+    Promise.resolve(okJson({ jsonrpc: "2.0", id: JSON.parse(options.body as string).id, ...body }));
 
   describe("readThroughServer", () => {
     it("uses distinct request IDs for reads started in the same millisecond", async () => {
       const now = vi.spyOn(Date, "now").mockReturnValue(1234567890);
       try {
         const response = { result: { contents: [{ uri: "res://a", text: "hello" }] } };
-        mockFetch.mockResolvedValueOnce(okJson(response)).mockResolvedValueOnce(okJson(response));
+        mockFetch
+          .mockImplementationOnce(rpcReply(response))
+          .mockImplementationOnce(rpcReply(response));
 
         await Promise.all([
           resourcesApi.readThroughServer("server-1", "res://a"),
@@ -87,7 +92,7 @@ describe("resourcesApi", () => {
         { uri: "res://a", text: "hello", mimeType: "text/plain" },
         { uri: "res://b", blob: "Zm9v", mimeType: "image/png" },
       ];
-      mockFetch.mockResolvedValueOnce(okJson({ jsonrpc: "2.0", id: 1, result: { contents } }));
+      mockFetch.mockImplementationOnce(rpcReply({ result: { contents } }));
       const controller = new AbortController();
       const result = await resourcesApi.readThroughServer("server-1", "res://a", {
         signal: controller.signal,
@@ -107,8 +112,8 @@ describe("resourcesApi", () => {
     });
 
     it("rejects an ambiguous URI from an HTTP 200 response without an unscoped retry", async () => {
-      mockFetch.mockResolvedValueOnce(
-        okJson({ error: { code: -32000, message: "Multiple resources matched URI" } }),
+      mockFetch.mockImplementationOnce(
+        rpcReply({ error: { code: -32000, message: "Multiple resources matched URI" } }),
       );
       const err = await resourcesApi.readThroughServer("server-1", "res://a").catch((e) => e);
       expect(err).toBeInstanceOf(ResourceReadJsonRpcError);
@@ -124,7 +129,6 @@ describe("resourcesApi", () => {
     it.each([
       {},
       { result: {} },
-      { result: { contents: [] } },
       { result: { contents: [null] } },
       { result: { contents: [{}] } },
       { result: { contents: [{ text: "hello", mimeType: 123 }] } },
@@ -132,7 +136,7 @@ describe("resourcesApi", () => {
       { result: { contents: [{ blob: "Zm9v", size: "large" }] } },
       { result: { contents: [{ text: "hello", size: -1 }] } },
     ])("rejects malformed responses: %j", async (body) => {
-      mockFetch.mockResolvedValueOnce(okJson(body));
+      mockFetch.mockImplementationOnce(rpcReply(body));
       await expect(resourcesApi.readThroughServer("server-1", "res://a")).rejects.toThrow(
         new ResourceReadJsonRpcError(
           { code: -32603, message: "Malformed resource read response" },
@@ -140,6 +144,35 @@ describe("resourcesApi", () => {
         ),
       );
       expect(mockFetch).toHaveBeenCalledOnce();
+    });
+
+    it("accepts a successful read with no contents", async () => {
+      mockFetch.mockImplementationOnce(rpcReply({ result: { contents: [] } }));
+      await expect(resourcesApi.readThroughServer("server-1", "res://a")).resolves.toEqual({
+        content: {},
+        contents: [],
+        status: 200,
+      });
+    });
+
+    it.each([
+      { jsonrpc: "2.0", id: "someone-else", result: { contents: [{ text: "x" }] } },
+      { jsonrpc: "2.0", id: "someone-else", error: { code: -32000, message: "nope" } },
+      { jsonrpc: "1.0", result: { contents: [{ text: "x" }] } },
+      { result: { contents: [{ text: "x" }] } },
+    ])("rejects envelopes that don't answer this request: %j", async (envelope) => {
+      mockFetch.mockImplementationOnce((_url: string, options: RequestInit) =>
+        Promise.resolve(
+          okJson(
+            "id" in envelope
+              ? envelope
+              : { ...envelope, id: JSON.parse(options.body as string).id },
+          ),
+        ),
+      );
+      await expect(resourcesApi.readThroughServer("server-1", "res://a")).rejects.toThrow(
+        "Malformed resource read response",
+      );
     });
 
     it("rejects empty scope and URI before sending any request", async () => {

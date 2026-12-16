@@ -4,9 +4,11 @@
  * The dialog is the agent's question and one answer field: the agent's icon and its
  * message above, the field below with its send button inside it. The state and the task id
  * are read out to a screen reader only. On an auth-required task the field is masked, because
- * the answer is a credential: a notice above the field says the agent receives it, and a visible
- * required label names the field. The answer lives only in
- * this component's state: it is never logged, stored or put in a toast.
+ * the answer is a credential, and a visible required label names the field. The answer lives only
+ * in this component's state: it is never logged, stored or put in a toast.
+ *
+ * While a send is in flight the controls stay focusable: the fields are read-only and the send
+ * button is aria-disabled, so focus is not thrown to the page when the request starts.
  *
  * - Sent: the row takes the state the agent's reply names, and the dialog closes.
  * - Sent, but the reply names a failed, rejected or cancelled task: the row takes that state and
@@ -30,7 +32,6 @@ import { agentsApi } from "@/api/agents";
 import { ApiError } from "@/api/client";
 import { AgentIcon } from "@/components/icons/AgentIcon";
 import { Button } from "@/components/ui/button";
-import { Callout } from "@/components/ui/callout";
 import {
   Dialog,
   DialogContent,
@@ -142,7 +143,10 @@ function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
   const message = agentTaskMessage(task);
   const stateLabel = (state: string) =>
     intl.formatMessage({ id: `agents.details.tasks.state.${state}` });
+  // The answer never reached the agent.
   const failed = () => intl.formatMessage({ id: "agents.details.tasks.reply.error" });
+  // The agent got the answer and the failure is its own.
+  const agentError = () => intl.formatMessage({ id: "agents.details.tasks.reply.agentError" });
 
   // The task as the gateway holds it now, for the row. Null when it cannot be read in time.
   const readCurrent = async (): Promise<AgentTask | null> => {
@@ -219,7 +223,7 @@ function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
       if (outcome.kind === "failure") {
         // A task the reply names failed or was refused: the row shows where it ended up.
         if (outcome.task) onTaskChange(taskAfterReply(task, reply));
-        setError((!isSecret && outcome.message) || failed());
+        setError((!isSecret && outcome.message) || agentError());
         return;
       }
       onTaskChange(taskAfterReply(task, reply));
@@ -283,12 +287,6 @@ function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
       </div>
 
       {isSecret && (
-        <Callout severity="info">
-          {intl.formatMessage({ id: "agents.details.tasks.reply.secretNotice" })}
-        </Callout>
-      )}
-
-      {isSecret && (
         <Label htmlFor={fieldId}>
           {fieldLabel}
           <span aria-hidden="true" className="text-destructive">
@@ -310,7 +308,7 @@ function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
             maxLength={MAX_ANSWER_LENGTH}
             autoComplete="new-password"
             spellCheck={false}
-            disabled={isSending}
+            readOnly={isSending}
             placeholder={placeholder}
             className="pr-11 focus-visible:ring-1 focus-visible:ring-ring"
           />
@@ -320,7 +318,7 @@ function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
             onChange={(e) => setAnswer(e.target.value)}
             onKeyDown={sendOnEnter}
             maxLength={MAX_ANSWER_LENGTH}
-            disabled={isSending}
+            readOnly={isSending}
             aria-label={fieldLabel}
             placeholder={placeholder}
             className="min-h-[76px] resize-none pr-11 focus-visible:ring-1 focus-visible:ring-offset-0"
@@ -329,7 +327,10 @@ function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
         <Button
           type="submit"
           size="icon-xs"
-          disabled={!canSend}
+          aria-disabled={!canSend}
+          onClick={(event) => {
+            if (!canSend) event.preventDefault();
+          }}
           aria-busy={isSending}
           aria-label={sendLabel}
           className={cn(

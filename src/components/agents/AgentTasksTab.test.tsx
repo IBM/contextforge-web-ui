@@ -401,7 +401,11 @@ describe("AgentTasksTab reply", () => {
     const field = within(dialog).getByRole("textbox", { name: /Your answer/ });
     expect(field).not.toHaveAttribute("type", "password");
     expect(within(dialog).queryByText(/agent receives the value/)).not.toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Send answer" })).toBeDisabled();
+    // Not disabled, so it can hold focus; it just does nothing until there is an answer.
+    expect(within(dialog).getByRole("button", { name: "Send answer" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
 
     await userEvent.type(field, "mcp-context-forge");
     await userEvent.click(within(dialog).getByRole("button", { name: "Send answer" }));
@@ -414,7 +418,7 @@ describe("AgentTasksTab reply", () => {
     expect(screen.queryByRole("button", { name: /^Reply/ })).not.toBeInTheDocument();
   });
 
-  it("masks the answer on an auth-required task and says the agent receives it", async () => {
+  it("masks the answer on an auth-required task", async () => {
     server.use(serveTasks([waiting("t1", "auth-required", "Sign in to GitHub")]));
     renderWithProviders(<AgentTasksTab agentId="agent-1" canCancel canReply />);
     const dialog = await openReply();
@@ -422,7 +426,7 @@ describe("AgentTasksTab reply", () => {
     expect(within(dialog).getByText("Sign in to GitHub")).toBeInTheDocument();
     const field = within(dialog).getByLabelText(/Your answer \(hidden\)/);
     expect(field).toHaveAttribute("type", "password");
-    expect(within(dialog).getByText("The agent receives the value you enter.")).toBeInTheDocument();
+    expect(within(dialog).queryByText(/agent receives the value/)).not.toBeInTheDocument();
   });
 
   it("treats a 409 as a finished task: the row takes the current state and the dialog closes", async () => {
@@ -466,7 +470,10 @@ describe("AgentTasksTab reply", () => {
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Agent unreachable");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(within(dialog).getByRole("textbox")).toHaveValue("my answer");
-    expect(within(dialog).getByRole("button", { name: "Send answer" })).toBeEnabled();
+    expect(within(dialog).getByRole("button", { name: "Send answer" })).toHaveAttribute(
+      "aria-disabled",
+      "false",
+    );
   });
 
   it("keeps the dialog open when the agent reports an error in a 200 reply", async () => {
@@ -639,7 +646,7 @@ describe("AgentTasksTab reply", () => {
     expect(screen.queryByText("That repo is archived.")).not.toBeInTheDocument();
   });
 
-  it("shows a masked field with a visible required label and the notice above it", async () => {
+  it("shows a masked field with a visible required label", async () => {
     server.use(serveTasks([waiting("t1", "auth-required", "Sign in to GitHub")]));
     renderWithProviders(<AgentTasksTab agentId="agent-1" canCancel canReply />);
     const dialog = await openReply();
@@ -650,8 +657,22 @@ describe("AgentTasksTab reply", () => {
     const label = dialog.querySelector(`label[for="${field.id}"]`);
     expect(label).toHaveTextContent("Your answer (hidden)");
     expect(label).toHaveTextContent("*");
-    const notice = within(dialog).getByText("The agent receives the value you enter.");
-    expect(notice.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("keeps focus in the answer field while the answer is sent, and when the send fails", async () => {
+    server.use(
+      serveTasks([waiting("t1", "input-required", "Which repo?")]),
+      http.post(MESSAGES_URL("t1"), () => HttpResponse.json({ detail: "nope" }, { status: 400 })),
+    );
+    renderWithProviders(<AgentTasksTab agentId="agent-1" canCancel canReply />);
+    const dialog = await openReply();
+    const field = within(dialog).getByRole("textbox");
+    await userEvent.type(field, "x");
+    await userEvent.keyboard("{Enter}");
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("nope");
+    expect(field).toHaveFocus();
+    expect(field).not.toBeDisabled();
   });
 
   it("keeps a refused credential's explanation out of the dialog", async () => {
@@ -676,8 +697,9 @@ describe("AgentTasksTab reply", () => {
     await userEvent.type(within(dialog).getByLabelText(/Your answer/), secret);
     await userEvent.click(within(dialog).getByRole("button", { name: "Send answer" }));
 
+    // The agent did get the answer, so the copy must not read as a failed send.
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "The answer could not be sent.",
+      "The agent received your answer and reported an error.",
     );
     expect(screen.queryByText(new RegExp(secret))).not.toBeInTheDocument();
     expect(toast.success).not.toHaveBeenCalled();

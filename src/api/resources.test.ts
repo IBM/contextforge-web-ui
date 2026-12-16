@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { resourcesApi } from "./resources";
-import { setCsrfToken } from "./client";
+import { ResourceReadJsonRpcError, resourcesApi } from "./resources";
+import { ApiError, setCsrfToken } from "./client";
 
 describe("resourcesApi", () => {
   const mockFetch = vi.fn();
@@ -110,9 +110,13 @@ describe("resourcesApi", () => {
       mockFetch.mockResolvedValueOnce(
         okJson({ error: { code: -32000, message: "Multiple resources matched URI" } }),
       );
-      await expect(resourcesApi.readThroughServer("server-1", "res://a")).rejects.toMatchObject({
+      const err = await resourcesApi.readThroughServer("server-1", "res://a").catch((e) => e);
+      expect(err).toBeInstanceOf(ResourceReadJsonRpcError);
+      expect(err).not.toBeInstanceOf(ApiError);
+      expect(err).toMatchObject({
         message: "Multiple resources matched URI",
-        body: { code: -32000 },
+        rpcError: { code: -32000 },
+        status: 200,
       });
       expect(mockFetch).toHaveBeenCalledOnce();
     });
@@ -130,7 +134,10 @@ describe("resourcesApi", () => {
     ])("rejects malformed responses: %j", async (body) => {
       mockFetch.mockResolvedValueOnce(okJson(body));
       await expect(resourcesApi.readThroughServer("server-1", "res://a")).rejects.toThrow(
-        "Malformed resource read response",
+        new ResourceReadJsonRpcError(
+          { code: -32603, message: "Malformed resource read response" },
+          200,
+        ),
       );
       expect(mockFetch).toHaveBeenCalledOnce();
     });

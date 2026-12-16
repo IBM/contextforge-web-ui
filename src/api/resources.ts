@@ -2,7 +2,7 @@
  * Resources API service
  */
 
-import { api, ApiError } from "./client";
+import { api } from "./client";
 import { z } from "zod";
 import type { ResourceCreate, ResourceRead, ResourceUpdate } from "@/generated/types";
 
@@ -94,6 +94,17 @@ const resourceReadResultSchema = z.object({
     .nonempty(),
 });
 
+// Not an ApiError: /rpc reports failures at HTTP 200, so the status is meaningless to the UI.
+export class ResourceReadJsonRpcError extends Error {
+  constructor(
+    public readonly rpcError: { code: number; message: string },
+    public readonly status: number,
+  ) {
+    super(rpcError.message);
+    this.name = "ResourceReadJsonRpcError";
+  }
+}
+
 let resourceReadRequestId = 0;
 
 export const resourcesApi = {
@@ -117,17 +128,12 @@ export const resourcesApi = {
       },
       { signal: options.signal },
     );
-    if (data?.error) {
-      // HTTP status is 200 for RPC errors; the JSON-RPC code tells failures apart.
-      const { code, message } = data.error;
-      throw new ApiError(status, { detail: message, code }, message);
-    }
+    if (data?.error) throw new ResourceReadJsonRpcError(data.error, status);
     const parsed = resourceReadResultSchema.safeParse(data?.result);
     if (!parsed.success) {
-      throw new ApiError(
+      throw new ResourceReadJsonRpcError(
+        { code: -32603, message: "Malformed resource read response" },
         status,
-        { detail: "Malformed resource read response" },
-        "Malformed resource read response",
       );
     }
     const { contents } = parsed.data;

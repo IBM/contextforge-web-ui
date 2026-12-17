@@ -52,9 +52,7 @@ export function TokenCreatedDialog({ token, onClose, returnFocusRef }: TokenCrea
         }}
       >
         <DialogHeader>
-          <DialogTitle className="text-xl leading-snug">
-            {intl.formatMessage({ id: "tokens.created.title" })}
-          </DialogTitle>
+          <DialogTitle>{intl.formatMessage({ id: "tokens.created.title" })}</DialogTitle>
         </DialogHeader>
         <div className="min-w-0 space-y-2">
           <p className="text-sm font-medium text-foreground">

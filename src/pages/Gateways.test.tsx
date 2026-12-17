@@ -15,7 +15,7 @@ import {
 import type { VirtualServer } from "@/types/server";
 import type { Dispatch, SetStateAction } from "react";
 import type { VirtualServersResponse } from "@/types/server";
-import { ApiError } from "@/api/client";
+import { api, ApiError } from "@/api/client";
 
 // Mock the router
 const mockNavigate = vi.fn();
@@ -30,6 +30,11 @@ vi.mock("@/router", () => ({
 vi.mock("@/hooks/useQuery", () => ({
   useQuery: vi.fn(),
 }));
+
+vi.mock("@/api/client", async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>;
+  return { ...actual, api: { ...(actual.api as object), get: vi.fn() } };
+});
 
 vi.mock("@/api/virtualServers", () => ({
   deleteVirtualServer: vi.fn(),
@@ -52,6 +57,7 @@ vi.mock("@/auth/useAuth", () => ({
   useAuth: () => ({ hasPermission: mockHasPermission, permissionsLoading: mockPermissionsLoading }),
 }));
 
+const mockApiGet = vi.mocked(api.get);
 const mockUseQuery = vi.mocked(useQuery);
 const mockDeleteVirtualServer = vi.mocked(deleteVirtualServer);
 const mockSetVirtualServerState = vi.mocked(setVirtualServerState);
@@ -1431,6 +1437,96 @@ describe("Gateways", () => {
     await waitFor(() =>
       expect(mockUpdateVirtualServerTags).toHaveBeenCalledWith("gateway-1", ["alerts"]),
     );
+  });
+});
+
+describe("Gateways – list affordances", () => {
+  beforeEach(() => {
+    mockNavigate.mockClear();
+    mockApiGet.mockReset();
+    mockHasPermission.mockReturnValue(true);
+    mockPermissionsLoading = false;
+    mockUseQuery.mockReturnValue({
+      data: { servers: [] },
+      error: null,
+      isLoading: false,
+      execute: vi.fn(),
+      refetch: vi.fn(),
+      setData: vi.fn(),
+    });
+  });
+
+  it("filters the grid by name and reports when nothing matches", async () => {
+    const user = userEvent.setup();
+    mockUseQuery.mockReturnValue({
+      data: {
+        servers: [makeServer({ id: "a", name: "alpha" }), makeServer({ id: "b", name: "beta" })],
+      },
+      error: null,
+      isLoading: false,
+      execute: vi.fn(),
+      refetch: vi.fn(),
+      setData: vi.fn(),
+    });
+
+    renderWithProviders(<Gateways />);
+    expect(screen.getAllByTestId("virtual-server-card")).toHaveLength(2);
+
+    await user.type(screen.getByRole("searchbox", { name: "Search Virtual servers" }), "alpha");
+
+    await waitFor(() => expect(screen.getAllByTestId("virtual-server-card")).toHaveLength(1));
+    expect(screen.getByText("alpha")).toBeInTheDocument();
+
+    await user.clear(screen.getByRole("searchbox", { name: "Search Virtual servers" }));
+    await user.type(screen.getByRole("searchbox", { name: "Search Virtual servers" }), "zzz");
+
+    expect(await screen.findByText("No matching results.")).toBeInTheDocument();
+  });
+
+  it("loads the next page when the list is cursor-paginated", async () => {
+    const user = userEvent.setup();
+    mockUseQuery.mockReturnValue({
+      data: { servers: [makeServer({ id: "a", name: "alpha" })], nextCursor: "page-2" },
+      error: null,
+      isLoading: false,
+      execute: vi.fn(),
+      refetch: vi.fn(),
+      setData: vi.fn(),
+    });
+    mockApiGet.mockResolvedValue({
+      servers: [makeServer({ id: "b", name: "beta" })],
+      nextCursor: null,
+    });
+
+    renderWithProviders(<Gateways />);
+    await user.click(screen.getByRole("button", { name: "Load more virtual servers" }));
+
+    expect(await screen.findByText("beta")).toBeInTheDocument();
+    expect(mockApiGet).toHaveBeenCalledWith(expect.stringContaining("cursor=page-2"));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Load more virtual servers" }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it("explains an empty list to a caller who cannot create one", () => {
+    mockHasPermission.mockReturnValue(false);
+    renderWithProviders(<Gateways />);
+
+    expect(screen.getByText("No virtual servers yet")).toBeInTheDocument();
+  });
+
+  it("opens the details panel from the keyboard", async () => {
+    const user = userEvent.setup();
+    setupWithServer(makeServer());
+
+    renderWithProviders(<Gateways />);
+    const card = screen.getByTestId("virtual-server-card");
+    card.focus();
+    await user.keyboard("{Enter}");
+
+    expect(await screen.findByRole("region", { name: /GH repo tasks/ })).toBeInTheDocument();
   });
 });
 

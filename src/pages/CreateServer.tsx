@@ -752,6 +752,9 @@ function RestToolsSection({
 export function CreateServer() {
   const intl = useIntl();
   const { navigate, path } = useRouter();
+  const { hasPermission, permissionsLoading } = useAuth();
+  const canConnectMCPServer = !permissionsLoading && hasPermission("gateways.create");
+  const canConnectAgent = !permissionsLoading && hasPermission("a2a.create");
   const editServerId = useMemo(() => readEditServerIdFromPath(path), [path]);
   const [step, setStep] = useState<CreateServerStep>("details");
   const [connectingSource, setConnectingSource] = useState<ConnectingSource | null>(null);
@@ -820,6 +823,8 @@ export function CreateServer() {
         title: intl.formatMessage({ id: "gateways.action.mcpServer.title" }),
         description: intl.formatMessage({ id: "gateways.action.mcpServer.description" }),
         buttonText: intl.formatMessage({ id: "gateways.action.connect" }),
+        disabled: !canConnectMCPServer,
+        disabledReason: intl.formatMessage({ id: "gateways.action.noPermission" }),
         onAction: () => setConnectingSource("mcpServer"),
       },
       {
@@ -827,6 +832,8 @@ export function CreateServer() {
         title: intl.formatMessage({ id: "gateways.action.aiAgent.title" }),
         description: intl.formatMessage({ id: "gateways.action.aiAgent.description" }),
         buttonText: intl.formatMessage({ id: "gateways.action.connect" }),
+        disabled: !canConnectAgent,
+        disabledReason: intl.formatMessage({ id: "gateways.action.noPermission" }),
         onAction: () => setConnectingSource("agent"),
       },
       {
@@ -848,7 +855,7 @@ export function CreateServer() {
         onAction: () => undefined,
       },
     ],
-    [intl],
+    [intl, canConnectAgent, canConnectMCPServer],
   );
 
   const handleSkipForNow = async () => {

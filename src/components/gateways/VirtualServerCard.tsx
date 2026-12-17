@@ -56,10 +56,24 @@ export function VirtualServerCard({
   return (
     <Card
       size="sm"
-      className={cn("cursor-pointer transition-colors hover:bg-accent/50", className)}
+      role="button"
+      tabIndex={0}
+      aria-label={intl.formatMessage({ id: "gateways.card.viewDetailsFor" }, { name: server.name })}
+      className={cn(
+        "cursor-pointer transition-colors hover:bg-accent/50",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        className,
+      )}
       data-testid="virtual-server-card"
       data-server-name={server.name}
       onClick={() => onViewDetails(server)}
+      onKeyDown={(event) => {
+        // Enter and Space activate a role=button element; the card has to do it itself.
+        if (event.target !== event.currentTarget) return;
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        onViewDetails(server);
+      }}
     >
       <CardHeader className="gap-3">
         <div className="flex items-center gap-3">
@@ -151,7 +165,7 @@ export function VirtualServerCard({
           <Button
             type="button"
             variant="secondary"
-            className="h-10 w-full justify-start rounded-sm px-3 text-left text-[13px] text-muted-foreground"
+            className="h-10 w-full justify-start rounded-sm px-3 text-left text-xsm text-muted-foreground"
             onClick={() => onAddComponents?.(server)}
           >
             <Plus className="size-4" />
@@ -160,7 +174,7 @@ export function VirtualServerCard({
         </CardContent>
       ) : (
         <CardContent className="space-y-3">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-medium text-secondary-foreground">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xsm font-medium text-secondary-foreground">
             <span className="flex items-center gap-2 whitespace-nowrap" data-testid="tool-count">
               <Wrench className="size-4 text-muted-foreground" />
               {intl.formatMessage({ id: "gateways.card.toolCount" }, { count: toolCount })}
@@ -204,7 +218,7 @@ export function VirtualServerCard({
               ))}
             </div>
             <TruncatedText
-              className="shrink-0 text-[13px] text-muted-foreground"
+              className="shrink-0 text-xsm text-muted-foreground"
               data-testid="last-updated"
             >
               {formatServerTimestamp(

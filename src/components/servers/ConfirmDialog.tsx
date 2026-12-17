@@ -18,7 +18,6 @@ interface ConfirmDialogProps {
   description: ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
-  variant?: "default" | "destructive";
   onConfirm: () => void | Promise<void>;
   isLoading?: boolean;
   loadingLabel?: string;
@@ -36,7 +35,6 @@ export function ConfirmDialog({
   description,
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
-  variant = "default",
   onConfirm,
   isLoading = false,
   loadingLabel,
@@ -77,12 +75,7 @@ export function ConfirmDialog({
           <Button variant="outline" onClick={handleCancel} disabled={isLoading}>
             {cancelLabel}
           </Button>
-          <Button
-            variant={variant}
-            onClick={handleConfirm}
-            disabled={isLoading}
-            aria-busy={isLoading}
-          >
+          <Button onClick={handleConfirm} disabled={isLoading} aria-busy={isLoading}>
             {isLoading && <Loading variant="inline" />}
             {isLoading ? (loadingLabel ?? confirmLabel) : confirmLabel}
           </Button>

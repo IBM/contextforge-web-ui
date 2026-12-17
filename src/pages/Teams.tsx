@@ -353,7 +353,6 @@ export function Teams() {
           )}
           confirmLabel={intl.formatMessage({ id: "common.button.delete" })}
           cancelLabel={intl.formatMessage({ id: "common.button.cancel" })}
-          variant="destructive"
           onConfirm={handleDeleteConfirm}
         />
       )}

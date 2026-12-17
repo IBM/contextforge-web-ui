@@ -656,7 +656,6 @@ export function Resources() {
               { name: deleteResourceName },
             )}
             confirmLabel={intl.formatMessage({ id: "resources.delete.confirm.button" })}
-            variant="destructive"
             closeOnConfirm={false}
             onCloseAutoFocus={(event) => {
               if (!shouldRedirectDeleteCloseFocus) return;

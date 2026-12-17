@@ -117,12 +117,6 @@ describe("ConfirmDialog", () => {
     expect(confirmBtn).toBeDisabled();
   });
 
-  it("renders with destructive variant", () => {
-    renderWithProviders(<ConfirmDialog {...defaultProps} variant="destructive" />);
-    // Dialog still renders; variant mainly affects button styling
-    expect(screen.getByText("Confirm")).toBeTruthy();
-  });
-
   it("renders with role=dialog by default", () => {
     renderWithProviders(<ConfirmDialog {...defaultProps} />);
     expect(screen.getByRole("dialog")).toBeTruthy();

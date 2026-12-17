@@ -42,7 +42,16 @@ export interface AgentTask {
     createdAt?: string;
     /** ISO 8601 finish time; absent while the task is not terminal. */
     completedAt?: string;
+    /** On the cancel reply only: whether the agent confirmed or the gateway canceled locally. */
+    cancel?: AgentTaskCancelOutcome;
   };
+}
+
+export interface AgentTaskCancelOutcome {
+  outcome: "agent" | "local";
+  reason?: "refused" | "unreachable" | "unsupported";
+  /** JSON-RPC error code or HTTP status when the agent refused. */
+  code?: number;
 }
 
 export interface AgentTaskListResponse {

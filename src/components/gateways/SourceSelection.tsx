@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 import {
-  Activity,
   ArrowLeft,
   Bot,
   Building2,
@@ -23,7 +22,12 @@ import type { ActionCard } from "@/components/gateways/types";
 import { ServerStatusIndicator } from "@/components/servers/ServerStatusIndicator";
 import { useOAuthStatuses } from "@/hooks/useOAuthStatuses";
 import { useQuery } from "@/hooks/useQuery";
-import { isOAuthServer } from "@/lib/serverStatus";
+import {
+  getAvailabilityPresentation,
+  getServerAvailability,
+  isOAuthServer,
+  type ServerAvailability,
+} from "@/lib/serverStatus";
 import { cn } from "@/lib/utils";
 import type { A2AAgentRead } from "@/generated/types";
 import type { MCPServer } from "@/types/server";
@@ -50,7 +54,7 @@ function getMCPServers(data: MCPServersResponse | ListedMCPServer[] | undefined)
 // Narrowed to what the list renders; the full agent record carries credentials.
 type ListedAgent = Pick<
   NonNullable<A2AAgentRead>,
-  "name" | "enabled" | "reachable" | "skills" | "toolId" | "visibility"
+  "name" | "enabled" | "reachable" | "lastInteraction" | "skills" | "toolId" | "visibility"
 > & { id: string };
 
 function getAgents(data: A2AAgentRead[] | undefined): ListedAgent[] {
@@ -62,6 +66,7 @@ function getAgents(data: A2AAgentRead[] | undefined): ListedAgent[] {
             name: agent.name,
             enabled: agent.enabled,
             reachable: agent.reachable,
+            lastInteraction: agent.lastInteraction,
             skills: agent.skills,
             toolId: agent.toolId,
             visibility: agent.visibility,
@@ -69,6 +74,19 @@ function getAgents(data: A2AAgentRead[] | undefined): ListedAgent[] {
         ]
       : [],
   );
+}
+
+/**
+ * The MCP server mapping, except that nothing probes an agent on a schedule, so an
+ * agent with no observation at all stays inactive rather than reading as connecting.
+ */
+function getAgentAvailability(agent: ListedAgent): ServerAvailability {
+  if (!agent.reachable && !agent.lastInteraction) return "inactive";
+  return getServerAvailability({
+    enabled: agent.enabled,
+    reachable: agent.reachable,
+    lastSeen: agent.lastInteraction,
+  });
 }
 
 function getMCPServerKeys(server: ListedMCPServer) {
@@ -545,7 +563,9 @@ export function SourceSelection({
                         ))}
                         {availableAgents.map((agent) => {
                           const skillCount = agent.skills?.length ?? 0;
-                          const isActive = agent.enabled && agent.reachable;
+                          const presentation = getAvailabilityPresentation(
+                            getAgentAvailability(agent),
+                          );
 
                           return (
                             <SourceRow
@@ -582,17 +602,9 @@ export function SourceSelection({
                               }
                               status={
                                 <StatusIndicator
-                                  Icon={Activity}
-                                  iconClassName={
-                                    isActive
-                                      ? "text-tool-status-active"
-                                      : "text-tool-status-inactive"
-                                  }
-                                  label={intl.formatMessage({
-                                    id: isActive
-                                      ? "gateways.details.status.active"
-                                      : "gateways.details.status.inactive",
-                                  })}
+                                  Icon={presentation.Icon}
+                                  iconClassName={presentation.iconClassName}
+                                  label={intl.formatMessage({ id: presentation.shortLabelId })}
                                   className="justify-self-start text-xsm font-normal"
                                 />
                               }

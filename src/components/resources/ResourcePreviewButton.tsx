@@ -12,7 +12,15 @@ export interface ResourcePreviewButtonProps {
    * `{repo}`). Blocks the click in addition to the `isLoading` guard.
    */
   disabled?: boolean;
+  /** i18n IDs overriding the default Preview labels. */
+  labels?: { run: string; running: string; rerun: string };
 }
+
+const DEFAULT_LABELS = {
+  run: "resources.details.preview.run",
+  running: "resources.details.preview.running",
+  rerun: "resources.details.preview.rerun",
+};
 
 /**
  * The Preview / Re-run / Rendering trigger. Kept separate from the response
@@ -20,7 +28,11 @@ export interface ResourcePreviewButtonProps {
  * rendered content render below. Near-verbatim copy of `PromptPreviewButton`
  * — domain-neutral already, duplicated rather than shared.
  */
-export function ResourcePreviewButton({ preview, disabled = false }: ResourcePreviewButtonProps) {
+export function ResourcePreviewButton({
+  preview,
+  disabled = false,
+  labels = DEFAULT_LABELS,
+}: ResourcePreviewButtonProps) {
   const intl = useIntl();
   const { run, isLoading, hasRun } = preview;
 
@@ -35,14 +47,14 @@ export function ResourcePreviewButton({ preview, disabled = false }: ResourcePre
       {isLoading ? (
         <>
           <Loader2 className="size-3.5 animate-spin" />
-          {intl.formatMessage({ id: "resources.details.preview.running" })}
+          {intl.formatMessage({ id: labels.running })}
         </>
       ) : hasRun ? (
-        intl.formatMessage({ id: "resources.details.preview.rerun" })
+        intl.formatMessage({ id: labels.rerun })
       ) : (
         <>
           <Play className="size-3.5" />
-          {intl.formatMessage({ id: "resources.details.preview.run" })}
+          {intl.formatMessage({ id: labels.run })}
         </>
       )}
     </Button>

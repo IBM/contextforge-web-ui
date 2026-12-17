@@ -1,14 +1,46 @@
 /**
- * RFC 6570-lite placeholder handling for resource URI templates (e.g.
- * `github://repos/{owner}/{repo}/contents/{path}`). Only plain
- * `{name}` expressions are supported — level-1 simple string expansion.
- * Reserved/fragment/query operators (`{+x}`, `{#x}`, `{?x}`, `{&x}`, `{;x}`,
- * `{.x}`, `{/x}`) and the explode modifier (`{x*}`) are recognized just
- * enough to extract the variable name; the operator/modifier themselves are
- * not honored during expansion. Sufficient for the placeholder shapes the
- * gateway's resource templates actually use.
+ * RFC 6570 handling for resource URI templates (e.g.
+ * `github://repos/{owner}/{repo}/contents/{path}`). Expands every operator
+ * (`+ # . / ; ? &`), comma-separated variable lists and the `:n` prefix
+ * modifier for string values. Explode (`*`) only matters for list/map values,
+ * which the args form never produces, so it is parsed and ignored.
  */
-const PLACEHOLDER_PATTERN = /\{([+#./;?&]?)([a-zA-Z_][a-zA-Z0-9_]*)(\*)?\}/g;
+const EXPRESSION_PATTERN = /\{([+#./;?&]?)([^{}]+)\}/g;
+const VARSPEC_PATTERN = /^([A-Za-z0-9_][A-Za-z0-9_.]*)(?::(\d{1,4})|\*)?$/;
+
+// [first, separator, named, ifEmpty, allowReserved] per RFC 6570 Appendix A.
+const OPERATORS: Record<string, [string, string, boolean, string, boolean]> = {
+  "": ["", ",", false, "", false],
+  "+": ["", ",", false, "", true],
+  "#": ["#", ",", false, "", true],
+  ".": [".", ".", false, "", false],
+  "/": ["/", "/", false, "", false],
+  ";": [";", ";", true, "", false],
+  "?": ["?", "&", true, "=", false],
+  "&": ["&", "&", true, "=", false],
+};
+
+function encodeUnreserved(value: string): string {
+  return encodeURIComponent(value).replace(
+    /[!'()*]/g,
+    (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+}
+
+// Keep reserved chars and existing pct-encoded triplets; encode the rest.
+function encodeReserved(value: string): string {
+  return value.replace(/%[0-9A-Fa-f]{2}|[^A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=]/gu, (m) =>
+    m.length === 3 && m[0] === "%" ? m : encodeURIComponent(m),
+  );
+}
+
+function parseVarspecs(list: string): { name: string; prefix?: number }[] {
+  return list.split(",").flatMap((spec) => {
+    const match = VARSPEC_PATTERN.exec(spec.trim());
+    if (!match) return [];
+    return [{ name: match[1], prefix: match[2] ? Number(match[2]) : undefined }];
+  });
+}
 
 /**
  * Extracts the ordered, de-duplicated list of placeholder names from a URI
@@ -17,28 +49,34 @@ const PLACEHOLDER_PATTERN = /\{([+#./;?&]?)([a-zA-Z_][a-zA-Z0-9_]*)(\*)?\}/g;
  */
 export function parseUriTemplatePlaceholders(uriTemplate?: string | null): string[] {
   if (!uriTemplate) return [];
-  const names: string[] = [];
-  const seen = new Set<string>();
-  for (const match of uriTemplate.matchAll(PLACEHOLDER_PATTERN)) {
-    const name = match[2];
-    if (!seen.has(name)) {
-      seen.add(name);
-      names.push(name);
-    }
+  const names = new Set<string>();
+  for (const match of uriTemplate.matchAll(EXPRESSION_PATTERN)) {
+    for (const { name } of parseVarspecs(match[2])) names.add(name);
   }
-  return names;
+  return [...names];
 }
 
 /**
- * Substitutes each `{name}` placeholder with the corresponding value,
- * producing the concrete URI to send to `resources/read` /
- * `GET /v1/resources/test/{uri}`. Missing values substitute as an empty
- * string — the caller (`ResourceArgsForm`) marks every placeholder required
- * so the Preview button stays disabled until all are filled.
+ * Expands the template into the concrete URI to send to `resources/read` /
+ * `GET /v1/resources/test/{uri}`. Missing values are undefined per RFC 6570
+ * and dropped — the caller (`ResourceArgsForm`) marks every placeholder
+ * required so the Preview button stays disabled until all are filled.
  */
 export function resolveUriTemplate(uriTemplate: string, values: Record<string, string>): string {
-  return uriTemplate.replace(
-    PLACEHOLDER_PATTERN,
-    (_match, _operator, name: string) => values[name] ?? "",
-  );
+  return uriTemplate.replace(EXPRESSION_PATTERN, (expression, operator: string, list: string) => {
+    const [first, separator, named, ifEmpty, allowReserved] = OPERATORS[operator];
+    const encode = allowReserved ? encodeReserved : encodeUnreserved;
+    const specs = parseVarspecs(list);
+    // Not a valid expression: leave it untouched.
+    if (specs.length === 0) return expression;
+    const parts = specs.flatMap(({ name, prefix }) => {
+      const raw = values[name];
+      if (raw === undefined) return [];
+      // Truncate by code point so a prefix never splits a surrogate pair.
+      const value = encode(prefix === undefined ? raw : [...raw].slice(0, prefix).join(""));
+      if (!named) return [value];
+      return [value === "" ? `${name}${ifEmpty}` : `${name}=${value}`];
+    });
+    return parts.length === 0 ? "" : first + parts.join(separator);
+  });
 }

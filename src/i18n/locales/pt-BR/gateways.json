@@ -39,6 +39,7 @@
   "gateways.createServer.name": "Nome",
   "gateways.createServer.required": "(obrigatório)",
   "gateways.createServer.namePlaceholder": "Nome do servidor",
+  "gateways.createServer.nameInUse": "Já existe um servidor com este nome.",
   "gateways.createServer.oauthLabel": "Exigir OAuth para clientes de entrada",
   "gateways.createServer.oauthDescription": "Rejeite solicitações não autenticadas e exponha metadados RFC 9728 para clientes compatíveis com OAuth",
   "gateways.createServer.optionalConfiguration": "Configuração opcional",

@@ -768,6 +768,7 @@ export function CreateServer() {
   const [isCreating, setIsCreating] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
   const [updateError, setUpdateError] = useState<string | null>(null);
   const isEditMode = Boolean(editServerId);
   const editServerPath = editServerId
@@ -892,12 +893,16 @@ export function CreateServer() {
       await createVirtualServer(detailsWithSources);
       navigate("/app/gateways");
     } catch (error) {
-      setCreateError(
-        getCreateServerError(
-          error,
-          intl.formatMessage({ id: "gateways.createServer.errorFallback" }),
-        ),
+      const message = getCreateServerError(
+        error,
+        intl.formatMessage({ id: "gateways.createServer.errorFallback" }),
       );
+      if (error instanceof ApiError && error.status === 409) {
+        setNameError(message);
+        setStep("details");
+        return;
+      }
+      setCreateError(message);
     } finally {
       setIsCreating(false);
     }
@@ -1032,6 +1037,8 @@ export function CreateServer() {
           }
           isSubmitting={isEditMode ? isUpdating : false}
           submitError={isEditMode ? updateError : undefined}
+          nameError={isEditMode ? undefined : nameError}
+          checkNameInUse={!isEditMode}
           onCancel={() => navigate("/app/gateways")}
           onSuccess={(details) => {
             if (isEditMode) {
@@ -1040,6 +1047,7 @@ export function CreateServer() {
             }
             setServerDetails(details);
             setCreateError(null);
+            setNameError(null);
             setStep("sources");
           }}
         >

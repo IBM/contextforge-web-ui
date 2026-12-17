@@ -83,6 +83,7 @@ const routerMock = vi.hoisted(() => ({
 const authState = vi.hoisted(() => ({
   hasPermission: vi.fn<(permission: string) => boolean>(() => true),
   permissionsLoading: false,
+  user: { email: "admin@example.com" },
 }));
 
 vi.mock("@/auth/useAuth", () => ({
@@ -570,6 +571,59 @@ describe("CreateServer", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Create failed");
     expect(mockNavigate).not.toHaveBeenCalledWith("/app/gateways");
+  });
+
+  it("flags a name the caller already used before leaving the details step", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/v1/virtual-servers", () =>
+        HttpResponse.json({
+          servers: [
+            {
+              id: "existing-1",
+              name: "test",
+              ownerEmail: "admin@example.com",
+              teamId: null,
+              visibility: "public",
+            },
+          ],
+        }),
+      ),
+    );
+    renderForm(<CreateServer />);
+
+    await user.type(screen.getByLabelText(/Name/), "test");
+    await user.click(screen.getByRole("button", { name: /Continue/ }));
+
+    expect(await screen.findByText("A server with this name already exists.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Connect a source" })).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/Name/), "-2");
+    await user.click(screen.getByRole("button", { name: /Continue/ }));
+    expect(await screen.findByRole("heading", { name: "Connect a source" })).toBeInTheDocument();
+  });
+
+  it("returns a rejected name to the details step as field validation", async () => {
+    const user = userEvent.setup();
+    mockCreateVirtualServer.mockRejectedValueOnce(
+      new ApiError(409, { detail: "Public Server already exists with name: test" }, "HTTP 409"),
+    );
+    renderForm(<CreateServer />);
+
+    await user.type(screen.getByLabelText(/Name/), "test");
+    await user.click(screen.getByRole("button", { name: /Continue/ }));
+    await screen.findByRole("heading", { name: "Connect a source" });
+    await user.click(screen.getByRole("button", { name: "Skip for now" }));
+
+    expect(await screen.findByRole("heading", { name: "Create server" })).toBeInTheDocument();
+    const nameField = screen.getByLabelText(/Name/);
+    expect(nameField).toHaveValue("test");
+    expect(nameField).toHaveAccessibleDescription("Public Server already exists with name: test");
+
+    await user.type(nameField, "-2");
+    expect(
+      screen.queryByText("Public Server already exists with name: test"),
+    ).not.toBeInTheDocument();
   });
 
   it("names every source whose components could not be loaded", async () => {

@@ -1,6 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 import { ChevronRight, Server } from "lucide-react";
+import { useAuth } from "@/auth/useAuth";
+import { useQuery } from "@/hooks/useQuery";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -15,10 +17,12 @@ import { useTeamScope } from "@/hooks/useTeams";
 import { useTagSuggestions } from "@/hooks/useTagSuggestions";
 import { MAX_TAGS } from "@/utils/tags";
 import type { CreateServerDetails } from "@/components/gateways/types";
-import type { Visibility } from "@/types/server";
+import type { Visibility, VirtualServersResponse } from "@/types/server";
 import { TeamSelect } from "@/components/common/TeamSelect";
 import { VisibilityInfoPopover } from "@/components/common/VisibilityInfoPopover";
 import { STATUS_ICON } from "@/lib/status";
+
+const EXISTING_SERVERS_PATH = "/v1/virtual-servers?limit=1000&include_inactive=true";
 
 const visibilityOptions: Array<{
   value: Visibility;
@@ -47,6 +51,8 @@ export function CreateServerForm({
   submitLabel,
   isSubmitting = false,
   submitError,
+  nameError,
+  checkNameInUse = false,
   children,
 }: {
   initialValues?: CreateServerFormInitialValues;
@@ -57,9 +63,18 @@ export function CreateServerForm({
   submitLabel?: string;
   isSubmitting?: boolean;
   submitError?: string | null;
+  nameError?: string | null;
+  /** Checks the name against the servers the caller already owns before submitting. */
+  checkNameInUse?: boolean;
   children?: ReactNode;
 }) {
   const intl = useIntl();
+  const { user } = useAuth();
+  const [dismissedNameError, setDismissedNameError] = useState<string | null>(null);
+  const [nameInUse, setNameInUse] = useState(false);
+  const { data: existingServers } = useQuery<VirtualServersResponse>(EXISTING_SERVERS_PATH, {
+    enabled: checkNameInUse,
+  });
   const [optionalOpen, setOptionalOpen] = useState(
     Boolean(initialValues?.tags?.length || initialValues?.description),
   );
@@ -93,9 +108,37 @@ export function CreateServerForm({
   const resolvedSubmitLabel =
     submitLabel ?? intl.formatMessage({ id: "gateways.createServer.continue" });
   const displayedSubmitError = submitError ?? errors.submit;
+  const activeNameError = nameError && nameError !== dismissedNameError ? nameError : undefined;
+  const displayedNameError =
+    errors.name ??
+    activeNameError ??
+    (nameInUse ? intl.formatMessage({ id: "gateways.createServer.nameInUse" }) : undefined);
+
+  // Mirrors the backend's uniqueness rule: name, owner and team together.
+  const isNameInUse = useCallback(
+    (candidate: string) => {
+      if (!checkNameInUse) return false;
+      const ownerEmail = user?.email;
+      if (!ownerEmail) return false;
+      const scopedTeamId = visibility === "team" && teamId ? teamId : null;
+      return (existingServers?.servers ?? []).some(
+        (server) =>
+          server.name === candidate.trim() &&
+          server.ownerEmail === ownerEmail &&
+          (server.teamId ?? null) === scopedTeamId,
+      );
+    },
+    [checkNameInUse, existingServers?.servers, teamId, user?.email, visibility],
+  );
 
   const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    handleSubmit(event, onSuccess);
+    handleSubmit(event, (details) => {
+      if (isNameInUse(details.name)) {
+        setNameInUse(true);
+        return;
+      }
+      onSuccess(details);
+    });
   };
 
   return (
@@ -165,7 +208,7 @@ export function CreateServerForm({
         <Field
           id="server-name"
           required
-          error={errors.name}
+          error={displayedNameError}
           label={intl.formatMessage({ id: "gateways.createServer.name" })}
           labelProps={{ className: "text-xsm" }}
         >
@@ -175,9 +218,14 @@ export function CreateServerForm({
               value={name}
               onChange={(event) => {
                 setName(event.target.value);
+                setDismissedNameError(nameError ?? null);
+                setNameInUse(false);
                 if (errors.name) validateField("name", event.target.value);
               }}
-              onBlur={(event) => validateField("name", event.target.value)}
+              onBlur={(event) => {
+                validateField("name", event.target.value);
+                setNameInUse(isNameInUse(event.target.value));
+              }}
               placeholder={intl.formatMessage({ id: "gateways.createServer.namePlaceholder" })}
               maxLength={100}
               className="shadow-none"

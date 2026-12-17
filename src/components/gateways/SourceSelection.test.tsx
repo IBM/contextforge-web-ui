@@ -659,6 +659,72 @@ describe("SourceSelection", () => {
     expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
   });
 
+  it("gives agents the same status icons and labels as MCP servers", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/v1/mcp-servers", () => HttpResponse.json({ gateways: [] })),
+      http.get("*/v1/a2a", () =>
+        HttpResponse.json([
+          {
+            id: "a-active",
+            name: "reachable agent",
+            endpointUrl: "https://a.example.com",
+            enabled: true,
+            reachable: true,
+            visibility: "public",
+          },
+          {
+            id: "a-offline",
+            name: "seen before agent",
+            endpointUrl: "https://b.example.com",
+            enabled: true,
+            reachable: false,
+            lastInteraction: "2026-01-01T00:00:00Z",
+            visibility: "public",
+          },
+          {
+            id: "a-new",
+            name: "never observed agent",
+            endpointUrl: "https://c.example.com",
+            enabled: true,
+            reachable: false,
+            lastInteraction: null,
+            visibility: "public",
+          },
+          {
+            id: "a-disabled",
+            name: "disabled agent",
+            endpointUrl: "https://d.example.com",
+            enabled: false,
+            reachable: false,
+            visibility: "public",
+          },
+        ]),
+      ),
+    );
+
+    renderWithProviders(
+      <SourceSelection
+        actionCards={actionCards}
+        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Add tools, resources, prompts, or agents.",
+      }),
+    );
+
+    expect(await screen.findByText("reachable agent")).toBeInTheDocument();
+    expect(screen.getByText("Active")).toBeInTheDocument();
+    expect(screen.getByText("Offline")).toBeInTheDocument();
+    // Nothing probes an agent on a schedule, so one never observed reads inactive
+    // rather than the "Connecting" an unseen MCP server would show.
+    expect(screen.getAllByText("Inactive")).toHaveLength(2);
+    expect(screen.queryByText("Connecting")).not.toBeInTheDocument();
+  });
+
   it("keeps MCP servers selectable when the agent list fails to load", async () => {
     const user = userEvent.setup();
     server.use(

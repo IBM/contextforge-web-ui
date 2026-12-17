@@ -57,7 +57,7 @@ export function ManageTeamMembersDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+          <DialogTitle className="gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded bg-team-icon-bg">
               <Users className="h-4 w-4 text-black" />
             </div>

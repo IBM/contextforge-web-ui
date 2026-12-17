@@ -184,7 +184,7 @@ export function PendingInvitationsDialog({
         onPointerMove={cancelDwell}
         onKeyDown={cancelDwell}
         onCloseAutoFocus={onCloseAutoFocus}
-        className={cn("gap-6 scrollbar-gutter-stable p-6 sm:rounded-[12px]", className)}
+        className={cn("scrollbar-gutter-stable sm:rounded-[12px]", className)}
       >
         <DialogHeader>
           <DialogTitle className="gap-2">

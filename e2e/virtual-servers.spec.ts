@@ -445,7 +445,7 @@ test.describe("Virtual Servers page", () => {
       })
       .click();
     await page.getByRole("checkbox", { name: "Select github-mcp" }).check();
-    await page.getByRole("button", { name: "Submit" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
 
     await expect(page.getByRole("alert")).toHaveText("github-mcp: Unable to load tools");
     await expect(page).toHaveURL(/\/app\/gateways\/create-server$/);
@@ -1851,8 +1851,8 @@ test.describe("Virtual Servers page", () => {
       })
       .click();
     await page.getByRole("checkbox", { name: "Select github-mcp" }).check();
-    await expect(page.getByRole("button", { name: "Submit" })).toBeVisible();
-    await page.getByRole("button", { name: "Submit" }).click();
+    await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
+    await page.getByRole("button", { name: "Continue" }).click();
 
     await expect.poll(() => createPayload).not.toBeNull();
     expect(createPayload).toMatchObject({
@@ -1942,7 +1942,7 @@ test.describe("Virtual Servers page", () => {
       .click();
     await page.getByRole("checkbox", { name: "Select github-mcp" }).check();
     await page.getByRole("checkbox", { name: "Select slack-mcp" }).check();
-    await page.getByRole("button", { name: "Submit" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
 
     await expect.poll(() => createPayload).not.toBeNull();
     expect(createPayload).toMatchObject({
@@ -2034,7 +2034,7 @@ test.describe("Virtual Servers page", () => {
     await page.getByRole("button", { name: /github-mcp/ }).click();
     await page.getByRole("checkbox", { name: "Select Existing Tool" }).uncheck();
     await page.getByRole("checkbox", { name: "Select New Tool" }).check();
-    await page.getByRole("button", { name: "Submit" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
 
     await expect.poll(() => updatePayload).not.toBeNull();
     expect(updatePayload).toMatchObject({
@@ -2090,7 +2090,7 @@ test.describe("Virtual Servers page", () => {
     await page.goto(`/app/gateways/create-server?editServerId=${MOCK_VIRTUAL_SERVER.id}`);
     await expect(page.getByRole("heading", { name: "Edit server" })).toBeVisible();
     await page.getByLabel("Name").fill("Rejected update");
-    await page.getByRole("button", { name: "Submit" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
 
     await expect(page.getByRole("alert")).toHaveText("Update rejected");
     await expect(page).toHaveURL(

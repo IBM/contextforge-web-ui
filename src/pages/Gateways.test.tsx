@@ -210,7 +210,7 @@ describe("Gateways", () => {
     expect(screen.queryByRole("heading", { name: "Connect a source" })).not.toBeInTheDocument();
     expect(screen.queryByText("Virtual Server")).not.toBeInTheDocument();
     expect(screen.queryByText("MCP server")).not.toBeInTheDocument();
-    expect(screen.queryByText("AI agent")).not.toBeInTheDocument();
+    expect(screen.queryByText("Agent")).not.toBeInTheDocument();
     expect(screen.queryByText("REST API")).not.toBeInTheDocument();
     expect(screen.queryByText("gRPC")).not.toBeInTheDocument();
     expect(

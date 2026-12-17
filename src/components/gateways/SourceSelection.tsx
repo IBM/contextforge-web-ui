@@ -87,10 +87,6 @@ function getPromptCount(server: ListedMCPServer) {
   return server.promptCount ?? server.prompt_count ?? 0;
 }
 
-function getComponentTotal(server: ListedMCPServer) {
-  return getToolCount(server) + getResourceCount(server) + getPromptCount(server);
-}
-
 function getVisibilityConfig(
   visibility: ListedMCPServer["visibility"] | ListedAgent["visibility"],
 ) {
@@ -251,16 +247,6 @@ export function SourceSelection({
   const hasAvailableSources = availableMCPServers.length > 0 || availableAgents.length > 0;
   const panelId = "connected-sources-panel";
 
-  // Selecting an offline source still works: its components stay in the catalog.
-  // Only a source with nothing to contribute leaves the virtual server empty.
-  const emptySelectedSources = useMemo(
-    () =>
-      availableMCPServers.filter(
-        (server) => selectedMCPServerIds.has(server.id) && getComponentTotal(server) === 0,
-      ),
-    [availableMCPServers, selectedMCPServerIds],
-  );
-
   const handleToggleComponentsPanel = () => {
     setIsComponentsPanelOpen((open) => !open);
     setHasRequestedMCPServers(true);
@@ -409,225 +395,225 @@ export function SourceSelection({
         </div>
 
         {createServerActions && (
-          <div className="mx-auto w-full max-w-[796px] space-y-7">
-            <div className="rounded-2xl border border-border">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={handleToggleComponentsPanel}
-                aria-expanded={isComponentsPanelOpen}
-                aria-controls={panelId}
-                className="flex h-auto w-full items-center gap-3 rounded-2xl p-5 text-left hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-              >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
-                  <Plus className="size-4" aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1 text-xsm font-semibold text-muted-foreground">
-                  {intl.formatMessage({ id: "gateways.source.addComponents" })}
-                </span>
-                {isComponentsPanelOpen ? (
-                  <ChevronDown
-                    className="size-4 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <ChevronRight
-                    className="size-4 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                )}
-              </Button>
-
-              {isComponentsPanelOpen && (
-                <section
-                  id={panelId}
-                  aria-labelledby="connected-sources-heading"
-                  className="px-5 pb-5"
+          <div className="mx-auto w-full max-w-[796px] space-y-4">
+            <div className="space-y-2">
+              <div className="rounded-2xl border border-border">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={handleToggleComponentsPanel}
+                  aria-expanded={isComponentsPanelOpen}
+                  aria-controls={panelId}
+                  className="flex h-auto w-full items-center gap-3 rounded-2xl p-5 text-left hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
-                  <div className="flex items-center justify-between gap-4">
-                    <h2
-                      id="connected-sources-heading"
-                      className="text-xsm font-medium text-foreground"
-                    >
-                      {intl.formatMessage({ id: "gateways.source.sources" })}
-                    </h2>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="xs"
-                      className="rounded-sm shadow-none"
-                      onClick={() => {
-                        const firstEnabledCard = actionCards.find((card) => !card.disabled);
-                        firstEnabledCard?.onAction();
-                      }}
-                    >
-                      <Plus className="size-3" />
-                      {intl.formatMessage({ id: "gateways.source.addSource" })}
-                    </Button>
-                  </div>
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
+                    <Plus className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1 text-xsm font-semibold text-muted-foreground">
+                    {intl.formatMessage({ id: "gateways.source.addComponents" })}
+                  </span>
+                  {isComponentsPanelOpen ? (
+                    <ChevronDown
+                      className="size-4 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <ChevronRight
+                      className="size-4 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                  )}
+                </Button>
 
-                  {sourcesLoading && (
-                    <div
-                      role="status"
-                      aria-live="polite"
-                      className="flex items-center justify-center gap-2 py-10 text-xsm text-muted-foreground"
-                    >
-                      <Loading />
-                      <span>{intl.formatMessage({ id: "gateways.source.loadingSources" })}</span>
+                {isComponentsPanelOpen && (
+                  <section
+                    id={panelId}
+                    aria-labelledby="connected-sources-heading"
+                    className="px-5 pb-5"
+                  >
+                    <div className="flex items-center justify-between gap-4">
+                      <h2
+                        id="connected-sources-heading"
+                        className="text-xsm font-medium text-foreground"
+                      >
+                        {intl.formatMessage({ id: "gateways.source.sources" })}
+                      </h2>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        className="rounded-sm shadow-none"
+                        onClick={() => {
+                          const firstEnabledCard = actionCards.find((card) => !card.disabled);
+                          firstEnabledCard?.onAction();
+                        }}
+                      >
+                        <Plus className="size-3" />
+                        {intl.formatMessage({ id: "gateways.source.addSource" })}
+                      </Button>
                     </div>
-                  )}
 
-                  {!sourcesLoading && mcpServersError && (
-                    <p
-                      role="alert"
-                      className="mt-5 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xsm text-destructive"
-                    >
-                      {mcpServersError.message}
-                    </p>
-                  )}
+                    {sourcesLoading && (
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className="flex items-center justify-center gap-2 py-10 text-xsm text-muted-foreground"
+                      >
+                        <Loading />
+                        <span>{intl.formatMessage({ id: "gateways.source.loadingSources" })}</span>
+                      </div>
+                    )}
 
-                  {!agentsLoading && agentsError && (
-                    <p role="status" className="mt-5 text-xsm text-muted-foreground">
-                      {intl.formatMessage(
-                        { id: "gateways.source.agentsLoadFailed" },
-                        { detail: agentsError.message },
-                      )}
-                    </p>
-                  )}
+                    {!sourcesLoading && mcpServersError && (
+                      <p
+                        role="alert"
+                        className="mt-5 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xsm text-destructive"
+                      >
+                        {mcpServersError.message}
+                      </p>
+                    )}
 
-                  {!sourcesLoading && !mcpServersError && !hasAvailableSources && (
-                    <p className="py-10 text-center text-xsm text-muted-foreground">
-                      {intl.formatMessage({ id: "gateways.source.emptySources" })}
-                    </p>
-                  )}
+                    {!agentsLoading && agentsError && (
+                      <p role="status" className="mt-5 text-xsm text-muted-foreground">
+                        {intl.formatMessage(
+                          { id: "gateways.source.agentsLoadFailed" },
+                          { detail: agentsError.message },
+                        )}
+                      </p>
+                    )}
 
-                  {!sourcesLoading && hasAvailableSources && (
-                    <div className="mt-4">
-                      <div className={SOURCE_LIST_CLASS}>
-                        {availableMCPServers.map((server) => (
-                          <SourceRow
-                            key={server.id}
-                            checked={selectedMCPServerIds.has(server.id)}
-                            onCheckedChange={(checked) =>
-                              toggleMCPServerSelection(server.id, checked)
-                            }
-                            selectLabel={intl.formatMessage(
-                              { id: "gateways.source.selectSource" },
-                              { name: server.name },
-                            )}
-                            name={server.name}
-                            icon={<MCPIcon className="size-4 [&_path]:fill-current" />}
-                            visibility={server.visibility}
-                            counts={
-                              <>
-                                <span className="whitespace-nowrap">
-                                  {intl.formatMessage(
-                                    { id: "gateways.card.toolCount" },
-                                    { count: getToolCount(server) },
-                                  )}
-                                </span>
-                                <span className="text-border">•</span>
-                                <span className="whitespace-nowrap">
-                                  {intl.formatMessage(
-                                    { id: "gateways.card.resourceCount" },
-                                    { count: getResourceCount(server) },
-                                  )}
-                                </span>
-                                <span className="text-border">•</span>
-                                <span className="whitespace-nowrap">
-                                  {intl.formatMessage(
-                                    { id: "gateways.card.promptCount" },
-                                    { count: getPromptCount(server) },
-                                  )}
-                                </span>
-                              </>
-                            }
-                            status={
-                              <ServerStatusIndicator
-                                server={server}
-                                oauthStatus={oauthStatuses[server.id]}
-                                onRetry={() => void retryOAuthStatus(server.id)}
-                                authorizationManagementHint
-                                compact
-                                className="justify-self-start text-xsm font-normal"
-                              />
-                            }
-                          />
-                        ))}
-                        {availableAgents.map((agent) => {
-                          const skillCount = agent.skills?.length ?? 0;
-                          const isActive = agent.enabled && agent.reachable;
+                    {!sourcesLoading && !mcpServersError && !hasAvailableSources && (
+                      <p className="py-10 text-center text-xsm text-muted-foreground">
+                        {intl.formatMessage({ id: "gateways.source.emptySources" })}
+                      </p>
+                    )}
 
-                          return (
+                    {!sourcesLoading && hasAvailableSources && (
+                      <div className="mt-4">
+                        <div className={SOURCE_LIST_CLASS}>
+                          {availableMCPServers.map((server) => (
                             <SourceRow
-                              key={`agent-${agent.id}`}
-                              checked={selectedAgentIds.has(agent.id)}
-                              onCheckedChange={(checked) => toggleAgentSelection(agent.id, checked)}
+                              key={server.id}
+                              checked={selectedMCPServerIds.has(server.id)}
+                              onCheckedChange={(checked) =>
+                                toggleMCPServerSelection(server.id, checked)
+                              }
                               selectLabel={intl.formatMessage(
                                 { id: "gateways.source.selectSource" },
-                                { name: agent.name },
+                                { name: server.name },
                               )}
-                              name={agent.name}
-                              icon={<Bot className="size-4" aria-hidden="true" />}
-                              visibility={agent.visibility}
+                              name={server.name}
+                              icon={<MCPIcon className="size-4 [&_path]:fill-current" />}
+                              visibility={server.visibility}
                               counts={
                                 <>
-                                  {agent.toolId && (
-                                    <>
-                                      <span className="whitespace-nowrap">
-                                        {intl.formatMessage(
-                                          { id: "gateways.card.toolCount" },
-                                          { count: 1 },
-                                        )}
-                                      </span>
-                                      <span className="text-border">•</span>
-                                    </>
-                                  )}
                                   <span className="whitespace-nowrap">
                                     {intl.formatMessage(
-                                      { id: "gateways.source.skillCount" },
-                                      { count: skillCount },
+                                      { id: "gateways.card.toolCount" },
+                                      { count: getToolCount(server) },
+                                    )}
+                                  </span>
+                                  <span className="text-border">•</span>
+                                  <span className="whitespace-nowrap">
+                                    {intl.formatMessage(
+                                      { id: "gateways.card.resourceCount" },
+                                      { count: getResourceCount(server) },
+                                    )}
+                                  </span>
+                                  <span className="text-border">•</span>
+                                  <span className="whitespace-nowrap">
+                                    {intl.formatMessage(
+                                      { id: "gateways.card.promptCount" },
+                                      { count: getPromptCount(server) },
                                     )}
                                   </span>
                                 </>
                               }
                               status={
-                                <StatusIndicator
-                                  Icon={Activity}
-                                  iconClassName={
-                                    isActive
-                                      ? "text-tool-status-active"
-                                      : "text-tool-status-inactive"
-                                  }
-                                  label={intl.formatMessage({
-                                    id: isActive
-                                      ? "gateways.details.status.active"
-                                      : "gateways.details.status.inactive",
-                                  })}
+                                <ServerStatusIndicator
+                                  server={server}
+                                  oauthStatus={oauthStatuses[server.id]}
+                                  onRetry={() => void retryOAuthStatus(server.id)}
+                                  authorizationManagementHint
+                                  compact
                                   className="justify-self-start text-xsm font-normal"
                                 />
                               }
                             />
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </section>
-              )}
-            </div>
+                          ))}
+                          {availableAgents.map((agent) => {
+                            const skillCount = agent.skills?.length ?? 0;
+                            const isActive = agent.enabled && agent.reachable;
 
-            {emptySelectedSources.length > 0 && (
-              <p role="status" className="text-xsm text-muted-foreground">
-                {intl.formatMessage(
-                  { id: "gateways.source.emptySelectionWarning" },
-                  {
-                    count: emptySelectedSources.length,
-                    names: emptySelectedSources.map((server) => server.name).join(", "),
-                  },
+                            return (
+                              <SourceRow
+                                key={`agent-${agent.id}`}
+                                checked={selectedAgentIds.has(agent.id)}
+                                onCheckedChange={(checked) =>
+                                  toggleAgentSelection(agent.id, checked)
+                                }
+                                selectLabel={intl.formatMessage(
+                                  { id: "gateways.source.selectSource" },
+                                  { name: agent.name },
+                                )}
+                                name={agent.name}
+                                icon={<Bot className="size-4" aria-hidden="true" />}
+                                visibility={agent.visibility}
+                                counts={
+                                  <>
+                                    {agent.toolId && (
+                                      <>
+                                        <span className="whitespace-nowrap">
+                                          {intl.formatMessage(
+                                            { id: "gateways.card.toolCount" },
+                                            { count: 1 },
+                                          )}
+                                        </span>
+                                        <span className="text-border">•</span>
+                                      </>
+                                    )}
+                                    <span className="whitespace-nowrap">
+                                      {intl.formatMessage(
+                                        { id: "gateways.source.skillCount" },
+                                        { count: skillCount },
+                                      )}
+                                    </span>
+                                  </>
+                                }
+                                status={
+                                  <StatusIndicator
+                                    Icon={Activity}
+                                    iconClassName={
+                                      isActive
+                                        ? "text-tool-status-active"
+                                        : "text-tool-status-inactive"
+                                    }
+                                    label={intl.formatMessage({
+                                      id: isActive
+                                        ? "gateways.details.status.active"
+                                        : "gateways.details.status.inactive",
+                                    })}
+                                    className="justify-self-start text-xsm font-normal"
+                                  />
+                                }
+                              />
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </section>
                 )}
-              </p>
-            )}
+              </div>
+
+              <div className="min-h-4">
+                {createServerActions.skipError && (
+                  <p role="alert" className="text-xsm text-destructive">
+                    {createServerActions.skipError}
+                  </p>
+                )}
+              </div>
+            </div>
 
             <div className="flex justify-end">
               <Button
@@ -647,11 +633,6 @@ export function SourceSelection({
                     })}
               </Button>
             </div>
-            {createServerActions.skipError && (
-              <p role="alert" className="text-right text-xsm text-destructive">
-                {createServerActions.skipError}
-              </p>
-            )}
           </div>
         )}
       </div>

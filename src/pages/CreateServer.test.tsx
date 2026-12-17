@@ -506,9 +506,9 @@ describe("CreateServer", () => {
     expect(mockNavigate).not.toHaveBeenCalledWith("/app/tools");
 
     await user.click(screen.getByRole("checkbox", { name: "Select github-notify" }));
-    expect(screen.getByRole("button", { name: "Submit" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Submit" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
     await waitFor(() => {
       expect(toolCursors).toEqual([null, "tools-page-2"]);
       expect(mockCreateVirtualServer).toHaveBeenCalledWith({
@@ -605,7 +605,7 @@ describe("CreateServer", () => {
     await screen.findByText("alpha");
     await user.click(screen.getByRole("checkbox", { name: "Select alpha" }));
     await user.click(screen.getByRole("checkbox", { name: "Select beta" }));
-    await user.click(screen.getByRole("button", { name: "Submit" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("alpha: s-1 is down");
@@ -733,7 +733,7 @@ describe("CreateServer", () => {
     await screen.findByRole("heading", { name: "Connect a source" });
 
     // Selecting a different action card highlights it.
-    await user.click(screen.getByTestId("action-card-AI agent"));
+    await user.click(screen.getByTestId("action-card-Agent"));
 
     // Open the connected-sources panel, which enables the MCP servers query.
     await user.click(
@@ -756,9 +756,9 @@ describe("CreateServer", () => {
     expect(screen.getByText("Private")).toBeInTheDocument();
     expect(screen.getAllByText("Internal").length).toBeGreaterThanOrEqual(2);
 
-    // Selecting a source switches the footer button to Submit.
+    // Selecting a source switches the footer button to Continue.
     await user.click(screen.getByRole("checkbox", { name: "Select Active Server" }));
-    expect(screen.getByRole("button", { name: "Submit" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
 
     // The panel's "Add source" button triggers the first enabled card's action.
     await user.click(screen.getByRole("button", { name: "Add source" }));

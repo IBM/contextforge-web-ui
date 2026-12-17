@@ -570,7 +570,6 @@ export function Prompts() {
           { name: promptToDelete ? getPromptLabel(promptToDelete) || promptToDelete.id : "" },
         )}
         confirmLabel={intl.formatMessage({ id: "prompts.delete.confirm.button" })}
-        variant="destructive"
       />
     </div>
   );

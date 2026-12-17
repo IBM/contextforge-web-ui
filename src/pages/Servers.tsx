@@ -911,7 +911,6 @@ export function Servers() {
         description={intl.formatMessage({ id: "mcpServer.delete.description" })}
         confirmLabel={intl.formatMessage({ id: "common.button.delete" })}
         cancelLabel={intl.formatMessage({ id: "common.button.cancel" })}
-        variant="destructive"
         onConfirm={confirmDelete}
       />
 

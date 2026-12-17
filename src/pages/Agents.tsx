@@ -508,7 +508,6 @@ export function Agents() {
           { name: deleteTarget?.name },
         )}
         confirmLabel={intl.formatMessage({ id: "agents.delete.confirm.button" })}
-        variant="destructive"
         role="alertdialog"
         closeOnConfirm={false}
         isLoading={isDeleting}

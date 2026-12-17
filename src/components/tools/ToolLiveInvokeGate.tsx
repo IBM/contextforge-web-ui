@@ -198,7 +198,6 @@ export function ToolLiveInvokeGate({
           )}
           confirmLabel={intl.formatMessage({ id: "tools.details.invoke.confirm.button" })}
           cancelLabel={intl.formatMessage({ id: "tools.details.invoke.confirm.cancel" })}
-          variant="destructive"
           role="alertdialog"
           onConfirm={invoke.run}
         />

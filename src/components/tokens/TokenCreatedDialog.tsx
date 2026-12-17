@@ -41,7 +41,7 @@ export function TokenCreatedDialog({ token, onClose, returnFocusRef }: TokenCrea
       }}
     >
       <DialogContent
-        className="gap-6 sm:max-w-xl"
+        className="sm:max-w-xl"
         onCloseAutoFocus={(event) => {
           const target = returnFocusRef?.current;
           if (!target) return; // No target: leave Radix's default restore alone.

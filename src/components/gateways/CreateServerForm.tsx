@@ -99,27 +99,21 @@ export function CreateServerForm({
   };
 
   return (
-    <form
-      className="rounded-xl border border-border bg-card px-7 py-7 shadow-xs dark:border-secondary"
-      onSubmit={onSubmit}
-      noValidate
-    >
-      <div className="flex items-center gap-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-[#f554ff] text-black">
-          <Server className="size-5" aria-hidden="true" />
-        </span>
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">{resolvedTitle}</h1>
-      </div>
+    <form className="rounded-xl border border-border bg-card p-6" onSubmit={onSubmit} noValidate>
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-[#f554ff] text-black">
+            <Server className="size-4" aria-hidden="true" />
+          </span>
+          <h1 className="text-base font-semibold leading-6 text-foreground">{resolvedTitle}</h1>
+        </div>
 
-      <div className="mt-5">
-        <p className="max-w-[48rem] text-sm leading-5 text-muted-foreground">
-          {resolvedDescription}
-        </p>
+        <p className="text-xsm text-muted-foreground">{resolvedDescription}</p>
       </div>
 
       {displayedSubmitError && (
         <div
-          className="mt-6 flex gap-3 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+          className="mt-6 flex gap-3 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-xsm text-destructive"
           role="alert"
           aria-live="assertive"
         >
@@ -128,9 +122,9 @@ export function CreateServerForm({
         </div>
       )}
 
-      <div className="mt-12 grid gap-7">
-        <fieldset className="space-y-3">
-          <legend className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+      <div className="mt-6 grid gap-6">
+        <fieldset className="space-y-2.5">
+          <legend className="flex items-center gap-1.5 text-xsm font-medium text-foreground">
             {intl.formatMessage({ id: "gateways.createServer.visibility" })}
             <VisibilityInfoPopover />
           </legend>
@@ -158,7 +152,7 @@ export function CreateServerForm({
                   />
                   <label
                     htmlFor={`server-visibility-${option.value}`}
-                    className="flex h-full cursor-pointer items-center justify-center rounded-sm px-3 text-sm font-medium text-muted-foreground transition hover:text-foreground peer-checked:bg-background peer-checked:text-foreground peer-checked:shadow-xs peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background"
+                    className="flex h-full cursor-pointer items-center justify-center rounded-md px-3 text-sm font-medium text-muted-foreground transition hover:text-foreground peer-checked:bg-background peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background"
                   >
                     {intl.formatMessage({ id: option.labelId })}
                   </label>
@@ -173,6 +167,7 @@ export function CreateServerForm({
           required
           error={errors.name}
           label={intl.formatMessage({ id: "gateways.createServer.name" })}
+          labelProps={{ className: "text-xsm" }}
         >
           {(controlProps) => (
             <Input
@@ -185,7 +180,7 @@ export function CreateServerForm({
               onBlur={(event) => validateField("name", event.target.value)}
               placeholder={intl.formatMessage({ id: "gateways.createServer.namePlaceholder" })}
               maxLength={100}
-              className="h-10 rounded-md border-input bg-transparent px-3 text-sm shadow-none"
+              className="shadow-none"
             />
           )}
         </Field>
@@ -206,9 +201,10 @@ export function CreateServerForm({
         <Field
           id="oauth-enabled"
           label={intl.formatMessage({ id: "gateways.createServer.oauthLabel" })}
+          labelProps={{ className: "text-xsm" }}
         >
           {(controlProps) => (
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
               <Switch
                 {...controlProps}
                 checked={oauthEnabled}
@@ -217,9 +213,8 @@ export function CreateServerForm({
                   validateField("oauthEnabled", checked);
                 }}
                 aria-describedby="oauth-enabled-description"
-                className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-[#343438]"
               />
-              <p id="oauth-enabled-description" className="text-sm leading-5 text-muted-foreground">
+              <p id="oauth-enabled-description" className="text-xsm text-muted-foreground">
                 {intl.formatMessage({ id: "gateways.createServer.oauthDescription" })}
               </p>
             </div>
@@ -230,23 +225,24 @@ export function CreateServerForm({
           type="button"
           variant="ghost"
           onClick={() => setOptionalOpen((current) => !current)}
-          className="flex h-12 w-full items-center gap-3 rounded-md border border-border px-4 text-left text-sm font-medium text-muted-foreground transition hover:bg-muted/40 hover:text-foreground dark:border-[#252529]"
+          className="flex h-10 w-full items-center justify-start gap-2 rounded-md border border-border px-3 text-left text-xsm font-medium text-muted-foreground hover:bg-transparent hover:text-muted-foreground aria-expanded:bg-transparent dark:hover:bg-transparent"
           aria-expanded={optionalOpen}
           aria-controls="optional-server-configuration"
         >
           <ChevronRight
-            className={`size-4 transition ${optionalOpen ? "rotate-90" : ""}`}
+            className={`size-3.5 transition-transform ${optionalOpen ? "rotate-90" : ""}`}
             aria-hidden="true"
           />
           {intl.formatMessage({ id: "gateways.createServer.optionalConfiguration" })}
         </Button>
 
         {optionalOpen && (
-          <div id="optional-server-configuration" className="grid gap-7">
+          <div id="optional-server-configuration" className="grid gap-6">
             <Field
               id="server-tags"
               error={errors.tags}
               label={intl.formatMessage({ id: "gateways.createServer.tags" })}
+              labelProps={{ className: "text-xsm" }}
             >
               {(controlProps) => (
                 <TagInput
@@ -269,6 +265,7 @@ export function CreateServerForm({
               id="server-description"
               error={errors.description}
               label={intl.formatMessage({ id: "gateways.createServer.descriptionLabel" })}
+              labelProps={{ className: "sr-only" }}
             >
               {(controlProps) => (
                 <Textarea
@@ -283,7 +280,7 @@ export function CreateServerForm({
                     id: "gateways.createServer.descriptionPlaceholder",
                   })}
                   maxLength={500}
-                  className="rounded-md border-input bg-transparent px-3 py-3 text-sm shadow-none placeholder:text-muted-foreground/70 focus-visible:ring-1 focus-visible:ring-offset-0"
+                  className="min-h-15 px-3 py-2 shadow-none focus-visible:ring-1 focus-visible:ring-offset-0"
                 />
               )}
             </Field>
@@ -291,17 +288,13 @@ export function CreateServerForm({
         )}
       </div>
 
-      {children && <div className="mt-7">{children}</div>}
+      {children && <div className="mt-6">{children}</div>}
 
-      <div className="mt-8 flex items-center justify-end gap-5">
-        <Button type="button" variant="ghost" onClick={onCancel} className="h-8 px-2 text-sm">
+      <div className="mt-6 flex items-center justify-end gap-3">
+        <Button type="button" variant="ghost" size="sm" onClick={onCancel} className="text-xs">
           {intl.formatMessage({ id: "common.button.cancel" })}
         </Button>
-        <Button
-          type="submit"
-          disabled={isSubmitting}
-          className="h-8 rounded-md bg-white px-3 text-sm font-medium text-black hover:bg-white/90"
-        >
+        <Button type="submit" size="sm" disabled={isSubmitting} className="text-xs">
           {resolvedSubmitLabel}
         </Button>
       </div>

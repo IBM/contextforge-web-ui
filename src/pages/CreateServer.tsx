@@ -639,12 +639,9 @@ function EditMCPServersSection({
   const loadingSourcesMessage = intl.formatMessage({ id: "gateways.source.loadingSources" });
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="border-t border-border pt-7 dark:border-[#2b2b2f]"
-    >
+    <section aria-labelledby={headingId} className="border-t border-border pt-7">
       <div className="flex items-center gap-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground dark:bg-[#252529]">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
           <MCPIcon className="size-5 [&_path]:fill-current" />
         </span>
         <h2 id={headingId} className="text-sm font-semibold text-foreground">
@@ -704,7 +701,7 @@ function RestToolsSection({
 }) {
   const intl = useIntl();
   const headingId = useId();
-  const { data, error, isLoading } = useQuery<GatewayTool[] | { tools: GatewayTool[] }>(
+  const { data, error } = useQuery<GatewayTool[] | { tools: GatewayTool[] }>(
     GATEWAYLESS_TOOLS_QUERY_PATH,
   );
   const tools = useMemo(
@@ -716,13 +713,12 @@ function RestToolsSection({
   );
   const selectedToolIdSet = useMemo(() => new Set(selectedToolIds), [selectedToolIds]);
 
+  if (!error && tools.length === 0) return null;
+
   return (
-    <section
-      aria-labelledby={headingId}
-      className="border-t border-border pt-7 dark:border-[#2b2b2f]"
-    >
+    <section aria-labelledby={headingId} className="border-t border-border pt-7">
       <div className="flex items-center gap-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground dark:bg-[#252529]">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
           <Code className="size-5" aria-hidden="true" />
         </span>
         <h2 id={headingId} className="text-sm font-semibold text-foreground">
@@ -730,9 +726,7 @@ function RestToolsSection({
         </h2>
       </div>
 
-      {isLoading && <SourcesLoadingStatus message={intl.formatMessage({ id: "common.loading" })} />}
-
-      {!isLoading && error && (
+      {error && (
         <p
           role="alert"
           className="mt-5 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
@@ -741,13 +735,7 @@ function RestToolsSection({
         </p>
       )}
 
-      {!isLoading && !error && tools.length === 0 && (
-        <p className="py-10 text-center text-sm text-muted-foreground">
-          {intl.formatMessage({ id: "gateways.editServer.noRestTools" })}
-        </p>
-      )}
-
-      {!isLoading && !error && tools.length > 0 && (
+      {!error && tools.length > 0 && (
         <div className="mt-5">
           <ComponentGroup
             components={tools}

@@ -220,14 +220,14 @@ describe("Gateways", () => {
     expect(screen.queryByRole("button", { name: "Skip for now" })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     ).not.toBeInTheDocument();
   });
 
   describe("virtual servers header tooltip", () => {
     const TOOLTIP_COPY =
-      "MCP endpoint bundling capabilities from MCP servers, REST APIs, gRPC services, or A2A agents.";
+      "MCP endpoint bundling capabilities from MCP servers, REST APIs, gRPC services, or agents.";
 
     it("renders a focusable info trigger next to the heading", () => {
       renderWithProviders(<Gateways />);

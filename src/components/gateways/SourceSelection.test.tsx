@@ -131,7 +131,7 @@ describe("SourceSelection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
 
@@ -176,7 +176,7 @@ describe("SourceSelection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
 
@@ -203,7 +203,7 @@ describe("SourceSelection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
 
@@ -234,7 +234,7 @@ describe("SourceSelection", () => {
     );
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
 
@@ -289,7 +289,7 @@ describe("SourceSelection", () => {
     );
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
 
@@ -399,7 +399,7 @@ describe("SourceSelection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
 
@@ -452,7 +452,7 @@ describe("SourceSelection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
     await screen.findByText("full-src");
@@ -498,7 +498,7 @@ describe("SourceSelection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
     await screen.findByText("alpha");
@@ -532,7 +532,7 @@ describe("SourceSelection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
     await screen.findByText("beta");
@@ -594,7 +594,7 @@ describe("SourceSelection", () => {
     );
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
 
@@ -645,7 +645,7 @@ describe("SourceSelection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
 
@@ -685,7 +685,7 @@ describe("SourceSelection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
 

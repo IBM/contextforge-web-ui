@@ -201,7 +201,7 @@ describe("CreateServer", () => {
 
     expect(screen.getByRole("heading", { name: "Create server" })).toBeInTheDocument();
     expect(screen.getByLabelText(/Name/)).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Server Name")).toHaveValue("");
+    expect(screen.getByPlaceholderText("Server name")).toHaveValue("");
     expect(screen.getByRole("radio", { name: /Internal/ })).toBeChecked();
     expect(screen.getByRole("switch", { name: /Require OAuth/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Optional configuration" })).toBeInTheDocument();
@@ -413,7 +413,7 @@ describe("CreateServer", () => {
     expect(screen.getByRole("button", { name: "Back" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Skip for now" })).toBeInTheDocument();
@@ -495,13 +495,13 @@ describe("CreateServer", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
     expect(await screen.findByText("github-notify")).toBeInTheDocument();
-    expect(screen.getByText("5")).toBeInTheDocument();
-    expect(screen.getByText("2")).toBeInTheDocument();
-    expect(screen.getByText("1")).toBeInTheDocument();
+    expect(screen.getByText("5 tools")).toBeInTheDocument();
+    expect(screen.getByText("2 resources")).toBeInTheDocument();
+    expect(screen.getByText("1 prompt")).toBeInTheDocument();
     expect(gatewaysRequestCount).toBe(1);
     expect(mockNavigate).not.toHaveBeenCalledWith("/app/tools");
 
@@ -599,7 +599,7 @@ describe("CreateServer", () => {
     await screen.findByRole("heading", { name: "Connect a source" });
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
     await screen.findByText("alpha");
@@ -737,7 +737,7 @@ describe("CreateServer", () => {
 
     // Open the connected-sources panel, which enables the MCP servers query.
     await user.click(
-      screen.getByRole("button", { name: /Add tools, resources, prompts, and agents/i }),
+      screen.getByRole("button", { name: /Add tools, resources, prompts, or agents/i }),
     );
 
     expect(await screen.findByText("Active Server")).toBeInTheDocument();

@@ -377,7 +377,7 @@ test.describe("Virtual Servers page", () => {
     await page.getByRole("button", { name: "Continue" }).click();
     await page
       .getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       })
       .click();
 
@@ -397,7 +397,7 @@ test.describe("Virtual Servers page", () => {
     await page.getByRole("button", { name: "Continue" }).click();
     await page
       .getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       })
       .click();
 
@@ -441,7 +441,7 @@ test.describe("Virtual Servers page", () => {
     await page.getByRole("button", { name: "Continue" }).click();
     await page
       .getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       })
       .click();
     await page.getByRole("checkbox", { name: "Select github-mcp" }).check();
@@ -1847,7 +1847,7 @@ test.describe("Virtual Servers page", () => {
     await page.getByRole("button", { name: "Continue" }).click();
     await page
       .getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       })
       .click();
     await page.getByRole("checkbox", { name: "Select github-mcp" }).check();
@@ -1937,7 +1937,7 @@ test.describe("Virtual Servers page", () => {
     await page.getByRole("button", { name: "Continue" }).click();
     await page
       .getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       })
       .click();
     await page.getByRole("checkbox", { name: "Select github-mcp" }).check();

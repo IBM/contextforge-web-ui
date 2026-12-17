@@ -39,7 +39,7 @@
   "settings.configuration.export.label.roots": "Raíces",
   "settings.configuration.export.all": "Todos",
   "settings.configuration.export.desc.gateways": "Servidores upstream registrados, con URL, transporte y tipo de autenticación.",
-  "settings.configuration.export.desc.servers": "Endpoint MCP que agrupa capacidades de servidores MCP, APIs REST, servicios gRPC o agentes A2A",
+  "settings.configuration.export.desc.servers": "Endpoint MCP que agrupa capacidades de servidores MCP, APIs REST, servicios gRPC o agentes",
   "settings.configuration.export.desc.tools": "Herramientas REST creadas en ContextForge",
   "settings.configuration.export.desc.resources": "Definiciones de recursos: URI, tipo y etiquetas.",
   "settings.configuration.export.desc.prompts": "Plantillas de prompt y sus argumentos.",

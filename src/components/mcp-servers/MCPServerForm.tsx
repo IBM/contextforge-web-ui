@@ -125,7 +125,7 @@ export function MCPServerForm({
     setQueryParamName,
     queryParamApiKey,
     setQueryParamApiKey,
-  } = useMCPServerForm(serverId, prefill);
+  } = useMCPServerForm(serverId, prefill, { exposeAfterCreate });
 
   const handleCancel = () => {
     setCreatedGateway(null);

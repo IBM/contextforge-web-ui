@@ -333,7 +333,9 @@ const initialState = {
 export function useMCPServerForm(
   gatewayId?: string,
   initialValues?: MCPServerFormInitialValues,
+  options?: { exposeAfterCreate?: boolean },
 ): UseMCPServerFormReturn {
+  const exposeAfterCreate = options?.exposeAfterCreate ?? true;
   const intl = useIntl();
   const [name, setName] = useState(initialState.name);
   const [url, setUrl] = useState(initialState.url);
@@ -384,6 +386,7 @@ export function useMCPServerForm(
   const [pendingOAuthGatewayId, setPendingOAuthGatewayId] = useState<string | undefined>(undefined);
 
   const isEditMode = Boolean(gatewayId);
+  const formClosesOnSuccess = isEditMode || !exposeAfterCreate;
 
   // Defaults oauthRedirectUri to this deployment's own /oauth/callback proxy
   // (server/src/routes/proxy/oauth-callback-url.ts) rather than leaving the
@@ -801,7 +804,7 @@ export function useMCPServerForm(
           // Don't fail the OAuth flow if activation fails - user can manually activate later
         }
 
-        // Keep discovery feedback available even when edit completion unmounts the form.
+        // Keep discovery feedback available even when completion unmounts the form.
         let discoveryNotification: { type: "success" | "error"; message: string };
         try {
           const fetchResult = await serversApi.fetchToolsAfterOAuth(responseGatewayId);
@@ -834,7 +837,7 @@ export function useMCPServerForm(
           };
         }
         setFetchToolsNotification(discoveryNotification);
-        if (isEditMode && discoveryNotification.type === "error") {
+        if (formClosesOnSuccess && discoveryNotification.type === "error") {
           toast.error(discoveryNotification.message);
         }
 
@@ -861,7 +864,7 @@ export function useMCPServerForm(
         setDiscoveryPending(false);
       }
     },
-    [intl, isEditMode, resetForm],
+    [intl, formClosesOnSuccess, resetForm],
   );
 
   const handleSubmit = useCallback(

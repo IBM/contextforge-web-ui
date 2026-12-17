@@ -824,7 +824,6 @@ export function CreateServer() {
         description: intl.formatMessage({ id: "gateways.action.mcpServer.description" }),
         buttonText: intl.formatMessage({ id: "gateways.action.connect" }),
         disabled: !canConnectMCPServer,
-        disabledReason: intl.formatMessage({ id: "gateways.action.noPermission" }),
         onAction: () => setConnectingSource("mcpServer"),
       },
       {
@@ -833,7 +832,6 @@ export function CreateServer() {
         description: intl.formatMessage({ id: "gateways.action.aiAgent.description" }),
         buttonText: intl.formatMessage({ id: "gateways.action.connect" }),
         disabled: !canConnectAgent,
-        disabledReason: intl.formatMessage({ id: "gateways.action.noPermission" }),
         onAction: () => setConnectingSource("agent"),
       },
       {
@@ -939,7 +937,12 @@ export function CreateServer() {
     }
   };
 
-  if (!isEditMode && step === "sources" && connectingSource) {
+  if (
+    !isEditMode &&
+    step === "sources" &&
+    connectingSource &&
+    (connectingSource === "mcpServer" ? canConnectMCPServer : canConnectAgent)
+  ) {
     // A cancelled connect adds nothing, so the panel returns the way it was left.
     const leaveConnectForm = (connected: boolean) => {
       setConnectingSource(null);

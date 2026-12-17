@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, waitFor, act } from "@testing-library/react";
+import { screen, waitFor, act, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createElement, type ComponentType } from "react";
@@ -773,6 +773,35 @@ describe("CreateServer", () => {
     await user.click(screen.getByRole("button", { name: "Add source" }));
     expect(await screen.findByRole("heading", { name: /Connect MCP server/i })).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it("does not offer source types the user has no permission to create", async () => {
+    const user = userEvent.setup();
+    authState.hasPermission.mockImplementation(
+      (permission) => permission !== "gateways.create" && permission !== "a2a.create",
+    );
+    server.use(http.get("*/v1/mcp-servers", () => HttpResponse.json({ gateways: [] })));
+
+    renderForm(<CreateServer />);
+    await user.type(screen.getByLabelText(/Name/), "Research server");
+    await user.click(screen.getByRole("button", { name: /Continue/ }));
+    await screen.findByRole("heading", { name: "Connect a source" });
+
+    for (const title of ["MCP server", "Agent"]) {
+      const card = screen.getByTestId(`action-card-${title}`);
+      expect(card).toHaveAttribute("aria-disabled", "true");
+      await user.hover(card);
+      await user.click(card);
+      expect(within(card).queryByRole("button", { name: "Connect" })).not.toBeInTheDocument();
+    }
+    expect(screen.queryByRole("heading", { name: /Connect MCP server/i })).not.toBeInTheDocument();
+
+    // Every card is now disabled, so the panel's Add source button has nothing to open.
+    await user.click(
+      screen.getByRole("button", { name: /Add tools, resources, prompts, or agents/i }),
+    );
+    await user.click(screen.getByRole("button", { name: "Add source" }));
+    expect(screen.getByRole("heading", { name: "Connect a source" })).toBeInTheDocument();
   });
 
   it("should set step back to details if handleSkipForNow is called and serverDetails is null", async () => {

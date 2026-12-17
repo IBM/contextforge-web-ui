@@ -7,7 +7,9 @@
  * - ServerRosterRow (wide): a <tr> in a real <table>, so name, meta and component
  *   count line up as columns across rows.
  * - ServerRosterRowStacked (narrow): a <li> that stacks the same three cells in
- *   one left-aligned column, with the name truncating rather than clipping.
+ *   one left-aligned column.
+ *
+ * Long names truncate in both shapes.
  *
  * Both shapes lead with name and meta; the component count follows.
  *
@@ -85,14 +87,13 @@ export function ServerRosterRow({ classified }: ServerRosterRowProps) {
 
   return (
     <tr>
-      <td className="whitespace-nowrap py-1.5 pr-6">
-        <StatusDot tone={tone}>
-          <span className="text-foreground">{name}</span>
+      {/* w-full + max-w-0 lets a long name shrink instead of widening the table. */}
+      <td className="w-full max-w-0 py-1.5 pr-6">
+        <StatusDot tone={tone} className="flex min-w-0">
+          <TruncatedText className="min-w-0 text-foreground">{name}</TruncatedText>
         </StatusDot>
       </td>
-      {/* w-full makes this column absorb the slack, so the count sits left and
-          the meta column stays flush right. */}
-      <td className="w-full whitespace-nowrap py-1.5 pr-6 text-muted-foreground">
+      <td className="whitespace-nowrap py-1.5 pr-6 text-muted-foreground">
         {showDetails ? componentsText : null}
       </td>
       <td className="whitespace-nowrap py-1.5 text-right text-muted-foreground">{meta}</td>

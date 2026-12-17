@@ -176,6 +176,41 @@ describe("McpHealthCard", () => {
     expect(screen.getByText("alpha")).toBeInTheDocument();
   });
 
+  it("shows no transport text in the wide table", () => {
+    mockRosterWidth(900);
+    mockServers({ servers: [makeServer({ id: "a", name: "alpha", transport: "SSE" })] });
+    renderWithProviders(<McpHealthCard />);
+
+    expect(screen.getAllByRole("columnheader")).toHaveLength(3);
+    expect(screen.queryByText(/transport/i)).not.toBeInTheDocument();
+  });
+
+  it("shows no transport text in the stacked list", () => {
+    mockRosterWidth(320);
+    mockServers({ servers: [makeServer({ id: "a", name: "alpha", transport: "SSE" })] });
+    renderWithProviders(<McpHealthCard />);
+
+    expect(screen.queryByText(/transport/i)).not.toBeInTheDocument();
+  });
+
+  it("truncates a long server name instead of widening the table", () => {
+    mockRosterWidth(900);
+    mockServers({
+      servers: [
+        makeServer({
+          id: "a",
+          name: "an-extremely-long-mcp-server-name-that-cannot-fit-the-column",
+          reachable: true,
+          lastSeen: "2026-01-01T00:00:00Z",
+        }),
+      ],
+    });
+    renderWithProviders(<McpHealthCard />);
+
+    const name = screen.getByText("an-extremely-long-mcp-server-name-that-cannot-fit-the-column");
+    expect(name).toHaveClass("truncate");
+  });
+
   it("shows 'Refreshed just now' at the moment of a successful poll (0 seconds ago)", () => {
     mockServers({ servers: [makeServer({ reachable: true })], lastUpdated: Date.now() });
     renderWithProviders(<McpHealthCard />);

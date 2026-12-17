@@ -220,7 +220,7 @@ function ExportSection() {
         {/* Fires after the close animation; frees the export data. */}
         <DialogContent className="gap-4 rounded-xl p-6" onCloseAutoFocus={() => setPreview(null)}>
           <DialogHeader className="space-y-4">
-            <DialogTitle className="flex items-center gap-2 text-sm font-medium leading-5 tracking-normal">
+            <DialogTitle className="flex items-center gap-2">
               <span className="flex size-6 items-center justify-center rounded-sm bg-config-export-icon-bg text-black">
                 <ArrowUpFromLine className="size-4" aria-hidden />
               </span>
@@ -348,7 +348,7 @@ function ImportSection() {
         {/* Fires after the close animation; frees the file data. */}
         <DialogContent className="gap-4 rounded-xl p-6" onCloseAutoFocus={reset}>
           <DialogHeader className="space-y-4">
-            <DialogTitle className="flex items-center gap-2 text-sm font-medium leading-5 tracking-normal">
+            <DialogTitle className="flex items-center gap-2">
               <span className="flex size-6 items-center justify-center rounded-sm bg-config-icon-bg text-black">
                 <ArrowDownFromLine className="size-4" aria-hidden />
               </span>

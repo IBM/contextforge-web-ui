@@ -19,14 +19,10 @@ describe("TokenCreatedDialog", () => {
     expect(screen.getByText("raw-secret-123")).toBeTruthy();
   });
 
-  it("calls onClose when the Close button is clicked", () => {
+  it("calls onClose when the X button is clicked", () => {
     const onClose = vi.fn();
     renderWithProviders(<TokenCreatedDialog token="raw-secret-123" onClose={onClose} />);
-    // Radix DialogContent injects a ×-button that also has an SR-only "Close"
-    // label. Pick the footer button by filtering on visible text content only
-    // (the X button's text node is inside a <span class="sr-only">).
-    const closeBtn = screen.getAllByRole("button").find((btn) => btn.textContent === "Close")!;
-    fireEvent.click(closeBtn);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -61,8 +57,7 @@ describe("TokenCreatedDialog", () => {
     }
     renderWithProviders(<Harness />);
 
-    const closeBtn = screen.getAllByRole("button").find((btn) => btn.textContent === "Close")!;
-    fireEvent.click(closeBtn);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Generate token" })).toHaveFocus(),
@@ -74,8 +69,7 @@ describe("TokenCreatedDialog", () => {
     // stranded wherever the dialog left it.
     const onClose = vi.fn();
     renderWithProviders(<TokenCreatedDialog token="raw-secret-123" onClose={onClose} />);
-    const closeBtn = screen.getAllByRole("button").find((btn) => btn.textContent === "Close")!;
-    fireEvent.click(closeBtn);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

@@ -160,13 +160,9 @@ describe("Tokens page", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("eyJ-raw-secret")).toBeInTheDocument();
 
-    // Copy the secret, then close the one-time dialog via the footer button
-    // (the dialog also has a built-in X close, so pick the text-only one).
+    // Copy the secret, then dismiss the one-time dialog.
     await user.click(screen.getByRole("button", { name: "Copy API token" }));
-    const footerClose = screen
-      .getAllByRole("button", { name: "Close" })
-      .find((button) => !button.querySelector("svg"));
-    await user.click(footerClose!);
+    await user.click(screen.getByRole("button", { name: "Close" }));
     await waitFor(() =>
       expect(
         screen.queryByText("Save token in a secure place. It won't be viewable again."),

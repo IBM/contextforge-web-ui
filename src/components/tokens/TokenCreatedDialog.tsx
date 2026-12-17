@@ -1,14 +1,13 @@
-import { useRef, type RefObject } from "react";
+import { type RefObject } from "react";
 import { useIntl } from "react-intl";
 
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 
 interface TokenCreatedDialogProps {
@@ -33,7 +32,6 @@ interface TokenCreatedDialogProps {
 export function TokenCreatedDialog({ token, onClose, returnFocusRef }: TokenCreatedDialogProps) {
   const intl = useIntl();
   const isOpen = token !== null;
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   return (
     <Dialog
@@ -53,28 +51,21 @@ export function TokenCreatedDialog({ token, onClose, returnFocusRef }: TokenCrea
       >
         <DialogHeader>
           <DialogTitle>{intl.formatMessage({ id: "tokens.created.title" })}</DialogTitle>
+          <DialogDescription>
+            {intl.formatMessage({ id: "tokens.created.description" })}
+          </DialogDescription>
         </DialogHeader>
-        <div className="min-w-0 space-y-2">
-          <p className="text-sm font-medium text-foreground">
-            {intl.formatMessage({ id: "tokens.created.label" })}
-          </p>
-          <div className="flex w-full items-center gap-2 rounded-lg border border-input px-4 py-3">
-            <span className="min-w-0 flex-1 truncate font-mono text-sm">{token ?? ""}</span>
-            <CopyButton
-              value={token ?? ""}
-              label={intl.formatMessage(
-                { id: "common.copyValue" },
-                { label: intl.formatMessage({ id: "tokens.created.label" }) },
-              )}
-              className="size-5 shrink-0 text-muted-foreground"
-            />
-          </div>
+        <div className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-input px-4 py-3">
+          <span className="min-w-0 flex-1 truncate font-mono text-sm">{token ?? ""}</span>
+          <CopyButton
+            value={token ?? ""}
+            label={intl.formatMessage(
+              { id: "common.copyValue" },
+              { label: intl.formatMessage({ id: "tokens.created.label" }) },
+            )}
+            className="size-5 shrink-0 text-muted-foreground"
+          />
         </div>
-        <DialogFooter>
-          <Button ref={closeButtonRef} onClick={onClose}>
-            {intl.formatMessage({ id: "tokens.created.close" })}
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

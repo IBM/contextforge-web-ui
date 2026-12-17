@@ -4,12 +4,12 @@
  * A row in the MCP reachability roster, rendered in one of two shapes that
  * McpHealthCard picks by measuring the card's own width (see useElementWidth):
  *
- * - ServerRosterRow (wide): a <tr> in a real <table>, so status/name, component
- *   count, transport, and the right-aligned meta line up as columns across rows
- *   with proper table semantics for screen readers.
- * - ServerRosterRowStacked (narrow): a <li> that stacks the same four cells in a
- *   single left-aligned column (name, components, transport, then meta), with the
- *   name truncating rather than clipping.
+ * - ServerRosterRow (wide): a <tr> in a real <table>, so name, meta and component
+ *   count line up as columns across rows.
+ * - ServerRosterRowStacked (narrow): a <li> that stacks the same three cells in
+ *   one left-aligned column, with the name truncating rather than clipping.
+ *
+ * Both shapes lead with name and meta; the component count follows.
  *
  * Rendering the ideal DOM per width (instead of morphing one DOM with
  * display:contents or subgrid) keeps semantics clean and support universal. The
@@ -17,7 +17,7 @@
  * `mcpServerRoster.ts`.
  *
  * Meta by state:
- * - checking    -> "checking connection…" (name only; no components/transport,
+ * - checking    -> "checking connection…" (name only; no component count,
  *                  since a never-probed server has no trustworthy last-known data)
  * - disabled    -> "disabled X ago" (or a no-time fallback)
  * - reachable /
@@ -58,7 +58,7 @@ function useRosterRow(classified: ClassifiedServer) {
   const intl = useIntl();
   const { server, state } = classified;
 
-  // Never-probed rows have no trustworthy component/transport data to show.
+  // Never-probed rows have no trustworthy component data to show.
   const showDetails = state !== "checking";
   const componentCount =
     (server.toolCount ?? 0) + (server.resourceCount ?? 0) + (server.promptCount ?? 0);
@@ -72,7 +72,6 @@ function useRosterRow(classified: ClassifiedServer) {
       { id: "dashboard.home.mcp.rowComponents" },
       { count: componentCount },
     ),
-    transportText: intl.formatMessage({ id: `dashboard.home.mcp.transport.${server.transport}` }),
   };
 }
 
@@ -82,7 +81,7 @@ interface ServerRosterRowProps {
 
 /** Wide shape: a table row whose cells align into shared columns across rows. */
 export function ServerRosterRow({ classified }: ServerRosterRowProps) {
-  const { name, tone, meta, showDetails, componentsText, transportText } = useRosterRow(classified);
+  const { name, tone, meta, showDetails, componentsText } = useRosterRow(classified);
 
   return (
     <tr>
@@ -91,13 +90,10 @@ export function ServerRosterRow({ classified }: ServerRosterRowProps) {
           <span className="text-foreground">{name}</span>
         </StatusDot>
       </td>
-      <td className="whitespace-nowrap py-1.5 pr-6 text-muted-foreground">
-        {showDetails ? componentsText : null}
-      </td>
-      {/* w-full makes this column absorb the slack, so transport sits left and
+      {/* w-full makes this column absorb the slack, so the count sits left and
           the meta column stays flush right. */}
       <td className="w-full whitespace-nowrap py-1.5 pr-6 text-muted-foreground">
-        {showDetails ? transportText : null}
+        {showDetails ? componentsText : null}
       </td>
       <td className="whitespace-nowrap py-1.5 text-right text-muted-foreground">{meta}</td>
     </tr>
@@ -106,16 +102,15 @@ export function ServerRosterRow({ classified }: ServerRosterRowProps) {
 
 /** Narrow shape: a stacked list item, one left-aligned cell per line. */
 export function ServerRosterRowStacked({ classified }: ServerRosterRowProps) {
-  const { name, tone, meta, showDetails, componentsText, transportText } = useRosterRow(classified);
+  const { name, tone, meta, showDetails, componentsText } = useRosterRow(classified);
 
   return (
     <li className="flex flex-col gap-y-0.5 text-sm">
       <StatusDot tone={tone} className="flex min-w-0">
         <TruncatedText className="min-w-0 text-foreground">{name}</TruncatedText>
       </StatusDot>
-      {showDetails && <span className="text-muted-foreground">{componentsText}</span>}
-      {showDetails && <span className="text-muted-foreground">{transportText}</span>}
       <span className="text-muted-foreground">{meta}</span>
+      {showDetails && <span className="text-muted-foreground">{componentsText}</span>}
     </li>
   );
 }

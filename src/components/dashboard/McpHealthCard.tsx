@@ -54,12 +54,8 @@ const SEGMENT_MESSAGE_ID: Record<SummarySegment["kind"], string> = {
   pending: "dashboard.home.mcp.summary.pending",
 };
 
-// Below this card width the single-line table can't fit name + counts +
-// transport + last-seen without clipping, so the roster switches to the stacked
-// list. Measured on the card, not the viewport. Set just above the table's
-// minimum fitting width (~627px) so the table shows across the card's real
-// desktop range (the dashboard main column caps its content near ~700px); the
-// overflow-x-auto scroller is the safety net for unusually long server names.
+// Narrower cards than this show the stacked list, because the table would clip.
+// This is the card's width, not the window's.
 const ROSTER_WIDE_MIN_PX = 640;
 
 export function McpHealthCard({ health: sharedHealth }: { health?: SystemHealthResult } = {}) {
@@ -200,9 +196,6 @@ export function McpHealthCard({ health: sharedHealth }: { health?: SystemHealthR
                     </th>
                     <th scope="col">
                       {intl.formatMessage({ id: "dashboard.home.mcp.column.components" })}
-                    </th>
-                    <th scope="col">
-                      {intl.formatMessage({ id: "dashboard.home.mcp.column.transport" })}
                     </th>
                     <th scope="col">
                       {intl.formatMessage({ id: "dashboard.home.mcp.column.lastSeen" })}

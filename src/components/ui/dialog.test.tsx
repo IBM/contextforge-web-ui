@@ -1,12 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { renderWithProviders } from "@/test/test-utils";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "./dialog";
 
 describe("DialogContent", () => {
   it("bounds its height to the viewport and scrolls overflowing content", () => {
     // Tall dialogs must stay within the viewport so the header, top content,
     // and close button remain reachable instead of extending off-screen.
-    render(
+    renderWithProviders(
       <Dialog open={true}>
         <DialogContent data-testid="content">
           <DialogTitle>Tall dialog</DialogTitle>
@@ -24,7 +25,7 @@ describe("DialogContent", () => {
   });
 
   it("renders an accessible close button", () => {
-    render(
+    renderWithProviders(
       <Dialog open={true}>
         <DialogContent>
           <DialogTitle>Test</DialogTitle>

@@ -184,10 +184,10 @@ export function PendingInvitationsDialog({
         onPointerMove={cancelDwell}
         onKeyDown={cancelDwell}
         onCloseAutoFocus={onCloseAutoFocus}
-        className={cn("gap-6 scrollbar-gutter-stable p-6 sm:rounded-[12px]", className)}
+        className={cn("scrollbar-gutter-stable sm:rounded-[12px]", className)}
       >
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-sm font-medium">
+          <DialogTitle className="gap-2">
             <div className="flex size-6 items-center justify-center rounded bg-team-icon-bg">
               <Bell aria-hidden="true" className="size-4 text-black" />
             </div>

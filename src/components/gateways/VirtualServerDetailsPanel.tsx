@@ -1251,7 +1251,6 @@ export function VirtualServerDetailsPanel({
         )}
         confirmLabel={intl.formatMessage({ id: "gateways.details.remove.confirm" })}
         cancelLabel={intl.formatMessage({ id: "common.button.cancel" })}
-        variant="destructive"
         onConfirm={confirmRemoval}
         isLoading={isRemoving}
         loadingLabel={intl.formatMessage({ id: "gateways.details.remove.removing" })}

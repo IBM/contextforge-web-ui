@@ -164,7 +164,6 @@ export function Tokens() {
           description={intl.formatMessage({ id: "tokens.delete.description" })}
           confirmLabel={intl.formatMessage({ id: "tokens.delete.confirm" })}
           cancelLabel={intl.formatMessage({ id: "tokens.delete.cancel" })}
-          variant="destructive"
           role="alertdialog"
           isLoading={isDeleting}
           closeOnConfirm={false}

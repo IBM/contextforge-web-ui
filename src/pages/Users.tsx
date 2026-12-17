@@ -343,7 +343,6 @@ export function Users() {
           )}
           confirmLabel={intl.formatMessage({ id: "users.delete.dialog.confirm" })}
           cancelLabel={intl.formatMessage({ id: "users.delete.dialog.cancel" })}
-          variant="destructive"
           role="alertdialog"
           onConfirm={handleDeleteConfirm}
         />

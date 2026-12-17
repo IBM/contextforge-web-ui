@@ -492,7 +492,6 @@ export function Tools() {
               { name: selectedToolName },
             )}
             confirmLabel={intl.formatMessage({ id: "tools.delete.confirm.button" })}
-            variant="destructive"
           />
         </>
       )}

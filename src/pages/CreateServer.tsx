@@ -7,6 +7,8 @@ import { useAuth } from "@/auth/useAuth";
 import { MCPIcon } from "@/components/icons/MCPIcon";
 import { CreateServerForm } from "@/components/gateways/CreateServerForm";
 import { SourceSelection } from "@/components/gateways/SourceSelection";
+import { ConnectAgentForm } from "@/components/agents/ConnectAgentForm";
+import { MCPServerForm } from "@/components/mcp-servers/MCPServerForm";
 import type { ActionCard, CreateServerDetails } from "@/components/gateways/types";
 import {
   Accordion,
@@ -33,8 +35,6 @@ import {
 } from "@/lib/serverStatus";
 import type { MCPServer, VirtualServer, VirtualServerTag } from "@/types/server";
 
-const SERVERS_FORM_PATH = "/app/servers?openForm=true";
-const AGENTS_FORM_PATH = "/app/agents?openForm=true";
 const EDIT_SERVER_ID_QUERY_PARAM = "editServerId";
 const MCP_SERVERS_QUERY_PATH = "/v1/mcp-servers?limit=100&include_inactive=true";
 // gateway_id=null lists tools not owned by any gateway (REST, A2A, ...); only REST ones are offered here, on purpose.
@@ -42,6 +42,7 @@ const GATEWAYLESS_TOOLS_QUERY_PATH = "/tools?limit=1000&include_inactive=true&ga
 const COMPONENT_PAGE_SIZE = 100;
 
 type CreateServerStep = "details" | "sources";
+type ConnectingSource = "mcpServer" | "agent";
 type ListedMCPServer = MCPServer & {
   tool_count?: number;
   resource_count?: number;
@@ -753,6 +754,8 @@ export function CreateServer() {
   const { navigate, path } = useRouter();
   const editServerId = useMemo(() => readEditServerIdFromPath(path), [path]);
   const [step, setStep] = useState<CreateServerStep>("details");
+  const [connectingSource, setConnectingSource] = useState<ConnectingSource | null>(null);
+  const [sourcesPanelOpen, setSourcesPanelOpen] = useState(false);
   const [serverDetails, setServerDetails] = useState<CreateServerDetails | null>(null);
   const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([]);
   const [selectedSourceNames, setSelectedSourceNames] = useState<Record<string, string>>({});
@@ -817,14 +820,14 @@ export function CreateServer() {
         title: intl.formatMessage({ id: "gateways.action.mcpServer.title" }),
         description: intl.formatMessage({ id: "gateways.action.mcpServer.description" }),
         buttonText: intl.formatMessage({ id: "gateways.action.connect" }),
-        onAction: () => navigate(SERVERS_FORM_PATH),
+        onAction: () => setConnectingSource("mcpServer"),
       },
       {
         icon: Bot,
         title: intl.formatMessage({ id: "gateways.action.aiAgent.title" }),
         description: intl.formatMessage({ id: "gateways.action.aiAgent.description" }),
         buttonText: intl.formatMessage({ id: "gateways.action.connect" }),
-        onAction: () => navigate(AGENTS_FORM_PATH),
+        onAction: () => setConnectingSource("agent"),
       },
       {
         icon: Code,
@@ -845,7 +848,7 @@ export function CreateServer() {
         onAction: () => undefined,
       },
     ],
-    [intl, navigate],
+    [intl],
   );
 
   const handleSkipForNow = async () => {
@@ -929,11 +932,38 @@ export function CreateServer() {
     }
   };
 
+  if (!isEditMode && step === "sources" && connectingSource) {
+    // A cancelled connect adds nothing, so the panel returns the way it was left.
+    const leaveConnectForm = (connected: boolean) => {
+      setConnectingSource(null);
+      setSourcesPanelOpen(connected);
+    };
+
+    return (
+      <main className="px-6 py-10">
+        {connectingSource === "mcpServer" ? (
+          <MCPServerForm
+            isOpen
+            exposeAfterCreate={false}
+            onToggle={() => leaveConnectForm(false)}
+            onSuccess={() => leaveConnectForm(true)}
+          />
+        ) : (
+          <ConnectAgentForm
+            onCancel={() => leaveConnectForm(false)}
+            onCreated={() => leaveConnectForm(true)}
+          />
+        )}
+      </main>
+    );
+  }
+
   if (!isEditMode && step === "sources") {
     return (
       <main className="px-6 py-10">
         <SourceSelection
           actionCards={actionCards}
+          defaultPanelOpen={sourcesPanelOpen}
           associatedMCPServerIds={serverDetails?.associatedMCPServerIds}
           associatedA2aAgents={serverDetails?.associatedA2aAgents}
           initialSelectedMCPServerIds={selectedSourceIds}

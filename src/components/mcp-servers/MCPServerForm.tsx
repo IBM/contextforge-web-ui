@@ -31,6 +31,8 @@ interface MCPServerFormProps {
   onToggle: () => void;
   serverId?: string;
   onSuccess?: () => void;
+  /** Offer the expose-components step after a server is created. */
+  exposeAfterCreate?: boolean;
 }
 
 interface CreatedGatewayInfo {
@@ -38,7 +40,13 @@ interface CreatedGatewayInfo {
   name: string;
 }
 
-export function MCPServerForm({ isOpen, onToggle, serverId, onSuccess }: MCPServerFormProps) {
+export function MCPServerForm({
+  isOpen,
+  onToggle,
+  serverId,
+  onSuccess,
+  exposeAfterCreate = true,
+}: MCPServerFormProps) {
   const intl = useIntl();
   const { navigate } = useRouter();
   const [createdGateway, setCreatedGateway] = useState<CreatedGatewayInfo | null>(null);
@@ -143,7 +151,7 @@ export function MCPServerForm({ isOpen, onToggle, serverId, onSuccess }: MCPServ
   const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     handleSubmit(event, (response) => {
       // After successful creation, show the expose components form
-      if (!serverId && response) {
+      if (!serverId && response && exposeAfterCreate) {
         const gatewayId = (response as { id?: string })?.id;
         if (!gatewayId) {
           // Gateway ID is missing - this should not happen, but guard against it
@@ -157,7 +165,7 @@ export function MCPServerForm({ isOpen, onToggle, serverId, onSuccess }: MCPServ
         };
         setCreatedGateway(gatewayInfo);
       } else {
-        // For edit mode, just close the form
+        // Edit mode, or a create that skips the expose step.
         if (onSuccess) {
           onSuccess();
         } else {

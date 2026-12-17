@@ -166,6 +166,7 @@ export function SourceSelection({
   initialSelectedMCPServerIds = [],
   initialSelectedAgentIds = [],
   initialSelectedNames = {},
+  defaultPanelOpen = false,
   onSelectSources,
 }: {
   actionCards: ActionCard[];
@@ -175,6 +176,8 @@ export function SourceSelection({
   initialSelectedMCPServerIds?: string[];
   initialSelectedAgentIds?: string[];
   initialSelectedNames?: Record<string, string>;
+  /** Opens the components panel on mount, for a return from a connect form. */
+  defaultPanelOpen?: boolean;
   onSelectSources?: (
     selectedIds: string[],
     namesById: Record<string, string>,
@@ -195,8 +198,8 @@ export function SourceSelection({
   const initialSelectedIndex = firstEnabledIndex === -1 ? 0 : firstEnabledIndex;
   const [selectedIndex, setSelectedIndex] = useState(initialSelectedIndex);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [isComponentsPanelOpen, setIsComponentsPanelOpen] = useState(false);
-  const [hasRequestedMCPServers, setHasRequestedMCPServers] = useState(false);
+  const [isComponentsPanelOpen, setIsComponentsPanelOpen] = useState(defaultPanelOpen);
+  const [hasRequestedMCPServers, setHasRequestedMCPServers] = useState(defaultPanelOpen);
   const [selectedMCPServerIds, setSelectedMCPServerIds] = useState<Set<string>>(
     () => new Set(initialSelectedMCPServerIds),
   );

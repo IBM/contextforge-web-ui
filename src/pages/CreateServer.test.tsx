@@ -613,7 +613,7 @@ describe("CreateServer", () => {
     expect(mockCreateVirtualServer).not.toHaveBeenCalled();
   });
 
-  it("opens the MCP server connection form from the post-create source selection", async () => {
+  it("connects a MCP server inside the flow and returns to the source step on cancel", async () => {
     const user = userEvent.setup();
     renderForm(<CreateServer />);
 
@@ -623,7 +623,16 @@ describe("CreateServer", () => {
 
     await user.click(screen.getByRole("button", { name: "Connect" }));
 
-    expect(mockNavigate).toHaveBeenCalledWith("/app/servers?openForm=true");
+    expect(await screen.findByRole("heading", { name: /Connect MCP server/i })).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(await screen.findByRole("heading", { name: "Connect a source" })).toBeInTheDocument();
+    // Nothing was connected, so the components panel stays collapsed.
+    expect(
+      screen.getByRole("button", { name: "Add tools, resources, prompts, or agents." }),
+    ).toHaveAttribute("aria-expanded", "false");
   });
 
   it("shows ApiError message when body contains message", async () => {
@@ -762,7 +771,8 @@ describe("CreateServer", () => {
 
     // The panel's "Add source" button triggers the first enabled card's action.
     await user.click(screen.getByRole("button", { name: "Add source" }));
-    expect(mockNavigate).toHaveBeenCalledWith("/app/servers?openForm=true");
+    expect(await screen.findByRole("heading", { name: /Connect MCP server/i })).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it("should set step back to details if handleSkipForNow is called and serverDetails is null", async () => {

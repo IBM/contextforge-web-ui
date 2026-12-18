@@ -87,6 +87,7 @@
   "dashboard.home.mcp.row.disabled": "deshabilitado {relative}",
   "dashboard.home.mcp.row.disabledNoTime": "deshabilitado",
   "dashboard.home.mcp.row.checking": "comprobando conexión…",
+  "dashboard.home.mcp.viewAll": "Ver los {count} servidores",
   "dashboard.home.mcp.column.server": "Servidor",
   "dashboard.home.mcp.column.components": "Componentes",
   "dashboard.home.mcp.column.lastSeen": "Visto por última vez",

@@ -22,7 +22,10 @@
 import { useMemo } from "react";
 import { useIntl } from "react-intl";
 
+import { useRouter } from "@/router";
+
 import { useAuth } from "@/auth/useAuth";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useSystemHealth, type SystemHealthResult } from "@/hooks/useSystemHealth";
 import { useMcpServers } from "@/hooks/useMcpServers";
@@ -58,8 +61,12 @@ const SEGMENT_MESSAGE_ID: Record<SummarySegment["kind"], string> = {
 // This is the card's width, not the window's.
 const ROSTER_WIDE_MIN_PX = 640;
 
+// The card is a summary. Rows past this count live on the MCP servers page.
+const ROSTER_MAX_ROWS = 10;
+
 export function McpHealthCard({ health: sharedHealth }: { health?: SystemHealthResult } = {}) {
   const intl = useIntl();
+  const { navigate } = useRouter();
   const { hasPermission } = useAuth();
   const { servers, error, isLoading, lastUpdated } = useMcpServers();
   const [rosterRef, rosterWidth] = useElementWidth<HTMLDivElement>();
@@ -77,6 +84,8 @@ export function McpHealthCard({ health: sharedHealth }: { health?: SystemHealthR
   const showFooterSkeleton = canViewSystem && !health && healthLoading && !healthError;
 
   const roster = useMemo(() => computeRoster(servers ?? []), [servers]);
+  // sortServers puts the problem rows first, so the cap keeps what needs attention.
+  const visibleRows = roster.rows.slice(0, ROSTER_MAX_ROWS);
 
   // Loading: no data yet.
   if (isLoading && !servers) {
@@ -146,6 +155,8 @@ export function McpHealthCard({ health: sharedHealth }: { health?: SystemHealthR
   }
 
   const refreshedText = formatRefreshedHint(intl, lastUpdated);
+  const hasHiddenRows = visibleRows.length < roster.rows.length;
+  const showChips = canViewSystem && Boolean(health);
 
   return (
     <Card size="sm">
@@ -203,7 +214,7 @@ export function McpHealthCard({ health: sharedHealth }: { health?: SystemHealthR
                   </tr>
                 </thead>
                 <tbody>
-                  {roster.rows.map((classified) => (
+                  {visibleRows.map((classified) => (
                     <ServerRosterRow key={classified.server.id} classified={classified} />
                   ))}
                 </tbody>
@@ -211,15 +222,32 @@ export function McpHealthCard({ health: sharedHealth }: { health?: SystemHealthR
             </div>
           ) : (
             <ul role="list" className="flex flex-col gap-3">
-              {roster.rows.map((classified) => (
+              {visibleRows.map((classified) => (
                 <ServerRosterRowStacked key={classified.server.id} classified={classified} />
               ))}
             </ul>
           )}
         </div>
 
-        {canViewSystem && health && <HealthFooterChips data={health} />}
-        {showFooterSkeleton && <HealthFooterChipsSkeleton />}
+        {(showChips || showFooterSkeleton || hasHiddenRows) && (
+          <div className="flex items-center justify-between gap-4">
+            {canViewSystem && health && <HealthFooterChips data={health} />}
+            {showFooterSkeleton && <HealthFooterChipsSkeleton />}
+            {hasHiddenRows && (
+              <Button
+                type="button"
+                variant="link"
+                onClick={() => navigate("/app/gateways")}
+                className="ml-auto inline h-auto p-0 text-xs font-medium text-cyan-700 decoration-cyan-300 underline-offset-4 transition hover:text-cyan-800 dark:text-cyan-400 dark:decoration-cyan-700 dark:hover:text-cyan-300"
+              >
+                {intl.formatMessage(
+                  { id: "dashboard.home.mcp.viewAll" },
+                  { count: roster.rows.length },
+                )}
+              </Button>
+            )}
+          </div>
+        )}
       </CardContent>
     </Card>
   );

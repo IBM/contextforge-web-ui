@@ -145,6 +145,8 @@ interface ReplyFormProps {
 
 function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
   const intl = useIntl();
+  // The task as the row holds it now: it moves on with each turn, `task` is the opening one.
+  const latest = useRef(task);
   const [answer, setAnswer] = useState("");
   // Whether the credential is readable on screen. It is hidden again for each question.
   const [revealed, setRevealed] = useState(false);
@@ -155,6 +157,7 @@ function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
     masked: isAuthRequiredTask(task),
   }));
   const questionsRef = useRef<HTMLDivElement>(null);
+  const newestRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
@@ -199,10 +202,12 @@ function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
     [],
   );
 
-  // Each new question scrolls into view, so the latest one is never below the fold.
+  // Each new question scrolls to its start, so a question taller than the list is read from the top.
   useEffect(() => {
     const list = questionsRef.current;
-    if (list) list.scrollTop = list.scrollHeight;
+    const newest = newestRef.current;
+    if (!list || !newest) return;
+    list.scrollTop += newest.getBoundingClientRect().top - list.getBoundingClientRect().top;
   }, [history.length]);
 
   // Each new question puts the cursor back in the field.
@@ -253,22 +258,28 @@ function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
       sending.current = null;
       // HTTP 200 does not mean the agent took the answer: its own error rides in the reply.
       const outcome = interpretTestResult(reply);
-      if (outcome.kind === "failure") {
-        // A task the reply names failed or was refused: the row shows where it ended up.
-        if (outcome.task) onTaskChange(taskAfterReply(task, reply));
-        setError((!isMasked && outcome.message) || agentError());
-        return;
-      }
       if (outcome.kind !== "empty" && outcome.task?.id && outcome.task.id !== task.id) {
-        // Not an answer for this task: it stays as it was, and so does the dialog.
+        // Not an answer for this task, whatever it says: the row and the dialog stay as they were.
         setError(failed());
         return;
       }
-      onTaskChange(taskAfterReply(task, reply));
+      const next = taskAfterReply(latest.current, reply, isMasked);
+      if (outcome.kind === "failure") {
+        // A task the reply names failed or was refused: the row shows where it ended up.
+        if (outcome.task) {
+          latest.current = next;
+          onTaskChange(next);
+        }
+        setError((!isMasked && outcome.message) || agentError());
+        return;
+      }
+      latest.current = next;
+      onTaskChange(next);
       if (outcome.kind === "waiting") {
         // The agent needs more. After a credential, a question that repeats it is not shown.
-        const echoed = isMasked && !!outcome.text?.includes(answer.trim());
-        const asked = outcome.text && !echoed ? outcome.text : "";
+        const question = outcome.statusText;
+        const echoed = isMasked && !!question?.includes(answer.trim());
+        const asked = question && !echoed ? question : "";
         setHistory((turns) => [...turns, current]);
         setCurrent({ question: asked, masked: outcome.waitingFor === "auth" });
         setAnswer("");
@@ -333,7 +344,11 @@ function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
         className="scrollbar-thin flex max-h-[40vh] flex-col gap-3 overflow-y-auto"
       >
         {[...history, current].map((turn, index) => (
-          <div key={index} className="flex flex-col gap-2">
+          <div
+            key={index}
+            ref={index === history.length ? newestRef : undefined}
+            className="flex flex-col gap-2"
+          >
             <div className="flex items-start gap-2">
               <div className="flex size-5 shrink-0 items-center justify-center rounded bg-agent-icon-bg">
                 <AgentIcon className="size-3.5 text-black" aria-hidden="true" />
@@ -380,8 +395,15 @@ function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
               value={answer}
               onChange={(e) => setAnswer(e.target.value)}
               maxLength={MAX_ANSWER_LENGTH}
-              autoComplete="new-password"
+              autoComplete="off"
+              autoCapitalize="off"
+              autoCorrect="off"
               spellCheck={false}
+              // Password managers ignore autocomplete="off": these attributes opt out of each.
+              data-1p-ignore
+              data-lpignore="true"
+              data-bwignore
+              data-form-type="other"
               readOnly={isSending}
               placeholder={placeholder}
               className="pr-10 focus-visible:ring-1 focus-visible:ring-ring"
@@ -397,7 +419,7 @@ function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
                   ? "agents.details.tasks.reply.hideSecret"
                   : "agents.details.tasks.reply.showSecret",
               })}
-              className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground"
+              className="absolute inset-y-0 right-2 my-auto text-muted-foreground active:translate-y-0"
             >
               {revealed ? <EyeOffIcon aria-hidden /> : <EyeIcon aria-hidden />}
             </Button>

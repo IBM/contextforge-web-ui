@@ -141,16 +141,27 @@ function replySeverity(reply: unknown): AgentTaskSeverity | undefined {
  *
  * The row takes the state, the message and the severity the reply gives, and no time: the
  * response carries none for the change. On an auth-required task the message is left empty,
- * because an agent can repeat the credential it was given.
+ * because an agent can repeat the credential it was given. `masked` says whether the turn that
+ * was answered asked for a credential; it defaults to the state `task` holds.
  */
-export function taskAfterReply(task: AgentTask, reply: unknown): AgentTask {
+export function taskAfterReply(
+  task: AgentTask,
+  reply: unknown,
+  masked: boolean = isAuthRequiredTask(task),
+): AgentTask {
   const outcome = interpretTestResult(reply);
   if (outcome.kind === "empty" || !outcome.task?.state) return task;
   if (outcome.task.id && outcome.task.id !== task.id) return task;
   const state = outcome.task.state === "cancelled" ? "canceled" : outcome.task.state;
   if (!AGENT_TASK_STATES.includes(state as AgentTaskState)) return task;
-  const reported = outcome.kind === "failure" ? outcome.message : outcome.text;
-  const text = isAuthRequiredTask(task) ? null : reported;
+  // A waiting task's message is its question; artifacts are not part of it.
+  const reported =
+    outcome.kind === "failure"
+      ? outcome.message
+      : outcome.kind === "waiting"
+        ? outcome.statusText
+        : outcome.text;
+  const text = masked ? null : reported;
   const severity = replySeverity(reply);
   return {
     ...task,

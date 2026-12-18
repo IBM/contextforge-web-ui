@@ -239,6 +239,10 @@ describe("AgentDetailsPanel", () => {
 
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    // Focus goes back to the button that opened it.
+    expect(
+      screen.getByRole("button", { name: "View details of skill Vendor-fit routing" }),
+    ).toHaveFocus();
   });
 
   it("leaves out the tags and examples a skill does not have", async () => {

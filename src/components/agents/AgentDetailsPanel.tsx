@@ -302,6 +302,8 @@ export function AgentDetailsPanel({
   );
   const [isAddingSkill, setIsAddingSkill] = useState(false);
   const [viewedSkill, setViewedSkill] = useState<AgentSkillDetail | null>(null);
+  // The button that opened the skill dialog, so closing it puts focus back there.
+  const skillOpenerRef = useRef<HTMLElement | null>(null);
   // Once the dialog has closed (it hands focus back to its trigger) and the Definition tab
   // has rendered, move focus to the Skills heading.
   useEffect(() => {
@@ -688,34 +690,38 @@ export function AgentDetailsPanel({
                         headingRef={skillsHeadingRef}
                       >
                         {skills.length > 0 ? (
-                          <ul className="col-span-full space-y-2">
+                          <ul className="col-span-full grid grid-cols-subgrid gap-y-2">
                             {skills.map((skill, index) => (
                               // Index in the key too: skill names aren't guaranteed unique on one agent.
                               <li
                                 key={`${skill.name}-${index}`}
-                                className="flex items-center gap-4"
+                                className="col-span-full grid grid-cols-subgrid items-start"
                               >
-                                <span className="w-[300px] max-w-[45%] shrink-0 break-words">
-                                  {skill.name}
-                                </span>
-                                <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                                  {skill.description}
-                                </span>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon-xs"
-                                  aria-label={intl.formatMessage(
-                                    { id: "agents.skills.details.view" },
-                                    { name: skill.name },
-                                  )}
-                                  onClick={() => setViewedSkill(skill)}
-                                >
-                                  <FileText
-                                    className="size-4 text-muted-foreground"
-                                    aria-hidden="true"
-                                  />
-                                </Button>
+                                <span className="min-w-0 break-words">{skill.name}</span>
+                                <div className="flex min-w-0 items-start gap-2">
+                                  <span className="min-w-0 flex-1 truncate text-left text-muted-foreground">
+                                    {skill.description}
+                                  </span>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    className="-mt-0.5"
+                                    aria-label={intl.formatMessage(
+                                      { id: "agents.skills.details.view" },
+                                      { name: skill.name },
+                                    )}
+                                    onClick={(event) => {
+                                      skillOpenerRef.current = event.currentTarget;
+                                      setViewedSkill(skill);
+                                    }}
+                                  >
+                                    <FileText
+                                      className="size-4 text-muted-foreground"
+                                      aria-hidden="true"
+                                    />
+                                  </Button>
+                                </div>
                               </li>
                             ))}
                           </ul>
@@ -971,6 +977,11 @@ export function AgentDetailsPanel({
       <SkillDetailsDialog
         skill={viewedSkill}
         onOpenChange={(open) => !open && setViewedSkill(null)}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          const opener = skillOpenerRef.current;
+          if (opener?.isConnected) opener.focus();
+        }}
       />
 
       {canAddSkill && (

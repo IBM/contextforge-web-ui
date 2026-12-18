@@ -33,7 +33,8 @@ function toSkillDetail(entry: unknown): AgentSkillDetail | null {
   if (!entry || typeof entry !== "object") return null;
   const raw = entry as Record<string, unknown>;
   const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-  const name = text(raw.name) || text(raw.id);
+  // The id stands in only for an entry with no name at all: a blank name is still dropped.
+  const name = typeof raw.name === "string" ? text(raw.name) : text(raw.id);
   if (!name) return null;
   return {
     name,

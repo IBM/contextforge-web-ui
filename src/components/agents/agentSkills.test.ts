@@ -81,6 +81,10 @@ describe("getAgentSkillNames", () => {
     ).toEqual(["Echo"]);
   });
 
+  it("drops a blank name even when the entry has an id", () => {
+    expect(getAgentSkillNames(untyped({ skills: [{ name: " ", id: "route" }] }))).toEqual([]);
+  });
+
   it.each([
     ["nothing", {}],
     ["a null capabilities", { capabilities: null }],

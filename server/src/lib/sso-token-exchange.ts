@@ -2,7 +2,7 @@
 // Copyright contributors to the MCP-CONTEXT-FORGE project
 // SPDX-License-Identifier: Apache-2.0
 //
-// Exchanges an authorization code for tokens at Keycloak's token endpoint.
+// Exchanges an authorization code for tokens at the OIDC provider's token endpoint.
 // Used by routes/auth/sso-callback.ts.
 
 import { config } from "../config.js";
@@ -29,7 +29,7 @@ export async function exchangeSsoCode(params: {
   redirectUri: string;
   codeVerifier: string;
 }): Promise<SsoTokenExchangeResult> {
-  if (!config.ssoEnabled || !config.ssoKeycloakClientId || !config.ssoKeycloakClientSecret) {
+  if (!config.ssoEnabled || !config.ssoOidcClientId || !config.ssoOidcClientSecret) {
     throw new SsoTokenExchangeError("SSO is not configured");
   }
 
@@ -37,8 +37,8 @@ export async function exchangeSsoCode(params: {
     grant_type: "authorization_code",
     code: params.code,
     redirect_uri: params.redirectUri,
-    client_id: config.ssoKeycloakClientId,
-    client_secret: config.ssoKeycloakClientSecret, // pragma: allowlist secret
+    client_id: config.ssoOidcClientId,
+    client_secret: config.ssoOidcClientSecret, // pragma: allowlist secret
     code_verifier: params.codeVerifier,
   });
 
@@ -53,7 +53,7 @@ export async function exchangeSsoCode(params: {
       redirect: "error",
     });
   } catch (err) {
-    throw new SsoTokenExchangeError("Keycloak token request failed", { cause: err });
+    throw new SsoTokenExchangeError("OIDC token request failed", { cause: err });
   }
 
   let json: unknown;
@@ -61,32 +61,32 @@ export async function exchangeSsoCode(params: {
     json = await response.json();
   } catch (err) {
     if (!response.ok) {
-      throw new SsoTokenExchangeError(`Keycloak token endpoint returned ${response.status}`, {
+      throw new SsoTokenExchangeError(`OIDC token endpoint returned ${response.status}`, {
         cause: err,
       });
     }
-    throw new SsoTokenExchangeError("Keycloak token endpoint returned a non-JSON body", {
+    throw new SsoTokenExchangeError("OIDC token endpoint returned a non-JSON body", {
       cause: err,
     });
   }
 
   if (json === null || typeof json !== "object") {
-    throw new SsoTokenExchangeError("Keycloak token endpoint returned a non-object JSON body");
+    throw new SsoTokenExchangeError("OIDC token endpoint returned a non-object JSON body");
   }
   const responseBody = json as Record<string, unknown>;
 
   if (!response.ok) {
-    // Keycloak's own RFC 6749 error code (invalid_grant, invalid_client, ...)
+    // The provider's own RFC 6749 error code (invalid_grant, invalid_client, ...)
     // -- distinguishes a stale code from a bad secret in logs, without
     // leaking the token endpoint URL itself.
     const errorCode = typeof responseBody.error === "string" ? responseBody.error : "unknown_error";
     throw new SsoTokenExchangeError(
-      `Keycloak token endpoint returned ${response.status} (${errorCode})`,
+      `OIDC token endpoint returned ${response.status} (${errorCode})`,
     );
   }
 
   if (typeof responseBody.access_token !== "string" || !responseBody.access_token) {
-    throw new SsoTokenExchangeError("Keycloak token response missing access_token");
+    throw new SsoTokenExchangeError("OIDC token response missing access_token");
   }
 
   return {

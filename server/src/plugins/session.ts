@@ -94,7 +94,7 @@ async function refreshRecord(
   record: SessionRecord,
 ): Promise<SessionRecord | null> {
   try {
-    const { tokenEndpoint } = await getDiscoveryDocument();
+    const { tokenEndpoint } = await getDiscoveryDocument(request.log);
     const tokens = await refreshSsoSession({
       tokenEndpoint,
       refreshToken: record.refreshToken!,

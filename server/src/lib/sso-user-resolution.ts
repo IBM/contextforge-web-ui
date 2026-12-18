@@ -2,11 +2,12 @@
 // Copyright contributors to the MCP-CONTEXT-FORGE project
 // SPDX-License-Identifier: Apache-2.0
 //
-// Verifies a Keycloak ID token against the realm's published JWKS and
+// Verifies an OIDC ID token against the provider's published JWKS and
 // decodes its claims into a SessionUser. Used by routes/auth/sso-callback.ts.
 
 import { createPublicKey, verify as verifyJwtSignature } from "node:crypto";
 import type { webcrypto } from "node:crypto";
+import type { FastifyBaseLogger } from "fastify";
 
 import { config } from "../config.js";
 import { getDiscoveryDocument } from "./oidc-discovery.js";
@@ -80,18 +81,18 @@ async function fetchJwks(jwksUri: string): Promise<Jwk[]> {
   try {
     response = await fetch(jwksUri, { signal: AbortSignal.timeout(JWKS_FETCH_TIMEOUT_MS) });
   } catch (err) {
-    throw new SsoIdTokenError("Keycloak JWKS request failed", { cause: err });
+    throw new SsoIdTokenError("OIDC JWKS request failed", { cause: err });
   }
 
   if (!response.ok) {
-    throw new SsoIdTokenError(`Keycloak JWKS endpoint returned ${response.status}`);
+    throw new SsoIdTokenError(`OIDC JWKS endpoint returned ${response.status}`);
   }
 
   let body: unknown;
   try {
     body = await response.json();
   } catch (err) {
-    throw new SsoIdTokenError("Keycloak JWKS endpoint returned a non-JSON body", { cause: err });
+    throw new SsoIdTokenError("OIDC JWKS endpoint returned a non-JSON body", { cause: err });
   }
 
   if (
@@ -99,7 +100,7 @@ async function fetchJwks(jwksUri: string): Promise<Jwk[]> {
     typeof body !== "object" ||
     !Array.isArray((body as { keys?: unknown }).keys)
   ) {
-    throw new SsoIdTokenError("Keycloak JWKS response missing keys array");
+    throw new SsoIdTokenError("OIDC JWKS response missing keys array");
   }
 
   return (body as { keys: Jwk[] }).keys;
@@ -164,7 +165,7 @@ function verifyRs256(
 
 function validateClaims(claims: SsoIdTokenClaims, issuer: string, audience: string): void {
   if (claims.iss !== issuer) {
-    throw new SsoIdTokenError("ID token iss does not match Keycloak's discovered issuer");
+    throw new SsoIdTokenError("ID token iss does not match the discovered OIDC issuer");
   }
 
   const aud = claims.aud;
@@ -183,8 +184,11 @@ function validateClaims(claims: SsoIdTokenClaims, issuer: string, audience: stri
 // Verifies signature (via the realm's JWKS), iss, aud, and exp, and returns
 // the claims. Does NOT check `nonce` -- only the caller (the callback route)
 // knows the value it minted for this specific login attempt.
-export async function verifySsoIdToken(idToken: string): Promise<SsoIdTokenClaims> {
-  if (!config.ssoEnabled || !config.ssoKeycloakClientId) {
+export async function verifySsoIdToken(
+  idToken: string,
+  log?: Pick<FastifyBaseLogger, "warn">,
+): Promise<SsoIdTokenClaims> {
+  if (!config.ssoEnabled || !config.ssoOidcClientId) {
     throw new SsoIdTokenError("SSO is not configured");
   }
 
@@ -196,25 +200,25 @@ export async function verifySsoIdToken(idToken: string): Promise<SsoIdTokenClaim
     );
   }
 
-  const { issuer, jwksUri } = await getDiscoveryDocument();
+  const { issuer, jwksUri } = await getDiscoveryDocument(log);
   const jwks = await getJwks(jwksUri);
   const kid = typeof header.kid === "string" ? header.kid : undefined;
   const jwk = kid ? jwks.find((k) => k.kid === kid) : jwks.length === 1 ? jwks[0] : undefined;
   if (!jwk) {
-    throw new SsoIdTokenError("ID token key id not found in Keycloak JWKS");
+    throw new SsoIdTokenError("ID token key id not found in OIDC JWKS");
   }
 
   let signatureValid: boolean;
   try {
     signatureValid = verifyRs256(headerB64, payloadB64, signatureB64, jwk);
   } catch (err) {
-    throw new SsoIdTokenError("ID token key from Keycloak JWKS is malformed", { cause: err });
+    throw new SsoIdTokenError("ID token key from OIDC JWKS is malformed", { cause: err });
   }
   if (!signatureValid) {
     throw new SsoIdTokenError("ID token signature verification failed");
   }
 
-  validateClaims(claims, issuer, config.ssoKeycloakClientId);
+  validateClaims(claims, issuer, config.ssoOidcClientId);
 
   return claims;
 }

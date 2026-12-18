@@ -9,6 +9,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const ENV_KEYS = [
   "SSO_ENABLED",
+  "SSO_OIDC_ISSUER_URL",
+  "SSO_OIDC_PUBLIC_BASE_URL",
+  "SSO_OIDC_CLIENT_ID",
+  "SSO_OIDC_CLIENT_SECRET",
+  "SSO_OIDC_SCOPES",
+  "SSO_PROVIDER_NAME",
   "SSO_KEYCLOAK_BASE_URL",
   "SSO_KEYCLOAK_PUBLIC_BASE_URL",
   "SSO_KEYCLOAK_REALM",
@@ -284,5 +290,203 @@ describe("getDiscoveryDocument", () => {
     const doc = await getDiscoveryDocument();
 
     expect(doc.endSessionEndpoint).toBeUndefined();
+  });
+
+  it("discovers a generic OIDC provider (Authentik) from SSO_OIDC_ISSUER_URL with trailing slash", async () => {
+    delete process.env.SSO_KEYCLOAK_BASE_URL;
+    delete process.env.SSO_KEYCLOAK_REALM;
+    delete process.env.SSO_KEYCLOAK_CLIENT_ID;
+    delete process.env.SSO_KEYCLOAK_CLIENT_SECRET;
+    process.env.SSO_OIDC_ISSUER_URL = "https://auth.example.com/application/o/contextforge/";
+    process.env.SSO_OIDC_CLIENT_ID = "contextforge-web-ui";
+    process.env.SSO_OIDC_CLIENT_SECRET = "dev-secret"; // pragma: allowlist secret
+
+    const fetchMock = mockDiscoveryFetch({
+      issuer: "https://auth.example.com/application/o/contextforge/",
+      authorization_endpoint: "https://auth.example.com/application/o/authorize/",
+      token_endpoint: "https://auth.example.com/application/o/token/",
+      jwks_uri: "https://auth.example.com/application/o/contextforge/jwks/",
+      end_session_endpoint: "https://auth.example.com/application/o/contextforge/end-session/",
+    });
+    const { getDiscoveryDocument } = await freshImport();
+
+    const doc = await getDiscoveryDocument();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://auth.example.com/application/o/contextforge/.well-known/openid-configuration",
+      expect.anything(),
+    );
+    expect(doc.issuer).toBe("https://auth.example.com/application/o/contextforge/");
+    expect(doc.authorizationEndpoint).toBe("https://auth.example.com/application/o/authorize/");
+    expect(doc.tokenEndpoint).toBe("https://auth.example.com/application/o/token/");
+    expect(doc.jwksUri).toBe("https://auth.example.com/application/o/contextforge/jwks/");
+    expect(doc.endSessionEndpoint).toBe(
+      "https://auth.example.com/application/o/contextforge/end-session/",
+    );
+  });
+
+  it("preserves cross-host back-channel endpoints (e.g. Google/Cognito) when SSO_OIDC_PUBLIC_BASE_URL is unset", async () => {
+    delete process.env.SSO_KEYCLOAK_BASE_URL;
+    delete process.env.SSO_KEYCLOAK_REALM;
+    delete process.env.SSO_KEYCLOAK_CLIENT_ID;
+    delete process.env.SSO_KEYCLOAK_CLIENT_SECRET;
+    process.env.SSO_OIDC_ISSUER_URL = "https://accounts.google.com";
+    process.env.SSO_OIDC_CLIENT_ID = "contextforge-web-ui";
+    process.env.SSO_OIDC_CLIENT_SECRET = "dev-secret"; // pragma: allowlist secret
+
+    mockDiscoveryFetch({
+      issuer: "https://accounts.google.com",
+      authorization_endpoint: "https://accounts.google.com/o/oauth2/v2/auth",
+      token_endpoint: "https://oauth2.googleapis.com/token",
+      jwks_uri: "https://www.googleapis.com/oauth2/v3/certs",
+    });
+    const { getDiscoveryDocument } = await freshImport();
+
+    const doc = await getDiscoveryDocument();
+
+    expect(doc.authorizationEndpoint).toBe("https://accounts.google.com/o/oauth2/v2/auth");
+    expect(doc.tokenEndpoint).toBe("https://oauth2.googleapis.com/token");
+    expect(doc.jwksUri).toBe("https://www.googleapis.com/oauth2/v3/certs");
+  });
+
+  it.each([
+    [
+      "https://auth.example.com/application/o/contextforge/",
+      "https://auth.example.com/application/o/contextforge",
+    ],
+    [
+      "https://auth.example.com/application/o/contextforge",
+      "https://auth.example.com/application/o/contextforge/",
+    ],
+    [
+      "https://auth.example.com/application/o/contextforge/",
+      "https://evil.example.com/application/o/contextforge/",
+    ],
+  ])(
+    "rejects discovered issuer %s != %s (OIDC Discovery §4.3 exact match)",
+    async (configured, discovered) => {
+      delete process.env.SSO_KEYCLOAK_BASE_URL;
+      delete process.env.SSO_KEYCLOAK_REALM;
+      delete process.env.SSO_KEYCLOAK_CLIENT_ID;
+      delete process.env.SSO_KEYCLOAK_CLIENT_SECRET;
+      process.env.SSO_OIDC_ISSUER_URL = configured;
+      process.env.SSO_OIDC_CLIENT_ID = "contextforge-web-ui";
+      process.env.SSO_OIDC_CLIENT_SECRET = "dev-secret"; // pragma: allowlist secret
+
+      mockDiscoveryFetch({
+        issuer: discovered,
+        authorization_endpoint: "https://auth.example.com/application/o/authorize/",
+        token_endpoint: "https://auth.example.com/application/o/token/",
+        jwks_uri: "https://auth.example.com/application/o/contextforge/jwks/",
+      });
+      const { getDiscoveryDocument, OidcDiscoveryError } = await freshImport();
+
+      await expect(getDiscoveryDocument()).rejects.toThrow(
+        `Discovered issuer "${discovered}" does not match SSO_OIDC_ISSUER_URL`,
+      );
+      await expect(getDiscoveryDocument()).rejects.toBeInstanceOf(OidcDiscoveryError);
+    },
+  );
+
+  it.each([
+    ["null", null],
+    ["array", []],
+  ])("rejects a %s JSON discovery body with OidcDiscoveryError", async (_label, body) => {
+    mockDiscoveryFetch(body);
+    const { getDiscoveryDocument, OidcDiscoveryError } = await freshImport();
+
+    await expect(getDiscoveryDocument()).rejects.toBeInstanceOf(OidcDiscoveryError);
+  });
+
+  it.each([
+    ["authorization_endpoint", "not-a-url"],
+    ["authorization_endpoint", "http://auth.example.com/authorize"],
+    ["authorization_endpoint", "javascript:alert(1)"],
+    ["token_endpoint", "http://oauth2.example.com/token"],
+    ["jwks_uri", "http://keys.example.com/jwks"],
+    ["end_session_endpoint", "http://auth.example.com/logout"],
+  ])(
+    "rejects unsafe or malformed %s (%s) in generic OIDC discovery without internal/public split",
+    async (field, badValue) => {
+      delete process.env.SSO_KEYCLOAK_BASE_URL;
+      delete process.env.SSO_KEYCLOAK_REALM;
+      delete process.env.SSO_KEYCLOAK_CLIENT_ID;
+      delete process.env.SSO_KEYCLOAK_CLIENT_SECRET;
+      process.env.SSO_OIDC_ISSUER_URL = "https://auth.example.com/application/o/contextforge/";
+      process.env.SSO_OIDC_CLIENT_ID = "contextforge-web-ui";
+      process.env.SSO_OIDC_CLIENT_SECRET = "dev-secret"; // pragma: allowlist secret
+
+      mockDiscoveryFetch({
+        issuer: "https://auth.example.com/application/o/contextforge/",
+        authorization_endpoint: "https://auth.example.com/application/o/authorize/",
+        token_endpoint: "https://auth.example.com/application/o/token/",
+        jwks_uri: "https://auth.example.com/application/o/contextforge/jwks/",
+        [field]: badValue,
+      });
+      const { getDiscoveryDocument, OidcDiscoveryError } = await freshImport();
+
+      await expect(getDiscoveryDocument()).rejects.toBeInstanceOf(OidcDiscoveryError);
+    },
+  );
+
+  it("ignores stale SSO_KEYCLOAK_PUBLIC_BASE_URL when SSO_OIDC_ISSUER_URL is set", async () => {
+    delete process.env.SSO_KEYCLOAK_BASE_URL;
+    delete process.env.SSO_KEYCLOAK_REALM;
+    delete process.env.SSO_KEYCLOAK_CLIENT_ID;
+    delete process.env.SSO_KEYCLOAK_CLIENT_SECRET;
+    process.env.SSO_KEYCLOAK_PUBLIC_BASE_URL = "https://old-keycloak.example.com";
+    process.env.SSO_OIDC_ISSUER_URL = "https://accounts.google.com";
+    process.env.SSO_OIDC_CLIENT_ID = "contextforge-web-ui";
+    process.env.SSO_OIDC_CLIENT_SECRET = "dev-secret"; // pragma: allowlist secret
+
+    mockDiscoveryFetch({
+      issuer: "https://accounts.google.com",
+      authorization_endpoint: "https://accounts.google.com/o/oauth2/v2/auth",
+      token_endpoint: "https://oauth2.googleapis.com/token",
+      jwks_uri: "https://www.googleapis.com/oauth2/v3/certs",
+    });
+    const { getDiscoveryDocument } = await freshImport();
+
+    const doc = await getDiscoveryDocument();
+
+    expect(doc.authorizationEndpoint).toBe("https://accounts.google.com/o/oauth2/v2/auth");
+    expect(doc.tokenEndpoint).toBe("https://oauth2.googleapis.com/token");
+    expect(doc.jwksUri).toBe("https://www.googleapis.com/oauth2/v3/certs");
+  });
+
+  it("rewrites authorization_endpoint to SSO_OIDC_PUBLIC_BASE_URL, keeps internal origin for back-channel endpoints, and logs issuer mismatch", async () => {
+    delete process.env.SSO_KEYCLOAK_BASE_URL;
+    delete process.env.SSO_KEYCLOAK_REALM;
+    delete process.env.SSO_KEYCLOAK_CLIENT_ID;
+    delete process.env.SSO_KEYCLOAK_CLIENT_SECRET;
+    process.env.SSO_OIDC_ISSUER_URL =
+      "http://authentik-server.infra.svc:9000/application/o/contextforge/";
+    process.env.SSO_OIDC_PUBLIC_BASE_URL = "https://auth.example.com";
+    process.env.SSO_OIDC_CLIENT_ID = "contextforge-web-ui";
+    process.env.SSO_OIDC_CLIENT_SECRET = "dev-secret"; // pragma: allowlist secret
+
+    mockDiscoveryFetch({
+      issuer: "https://auth.example.com/application/o/contextforge/",
+      authorization_endpoint: "http://authentik-server.infra.svc:9000/application/o/authorize/",
+      token_endpoint: "https://auth.example.com/application/o/token/",
+      jwks_uri: "https://auth.example.com/application/o/contextforge/jwks/",
+    });
+    const log = { warn: vi.fn() };
+    const { getDiscoveryDocument } = await freshImport();
+
+    const doc = await getDiscoveryDocument(log);
+
+    expect(doc.authorizationEndpoint).toBe("https://auth.example.com/application/o/authorize/");
+    expect(doc.tokenEndpoint).toBe("http://authentik-server.infra.svc:9000/application/o/token/");
+    expect(doc.jwksUri).toBe(
+      "http://authentik-server.infra.svc:9000/application/o/contextforge/jwks/",
+    );
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        discoveredIssuer: "https://auth.example.com/application/o/contextforge/",
+        configuredIssuerUrl: "http://authentik-server.infra.svc:9000/application/o/contextforge/",
+      }),
+      expect.stringContaining("Discovered OIDC issuer differs from SSO_OIDC_ISSUER_URL"),
+    );
   });
 });

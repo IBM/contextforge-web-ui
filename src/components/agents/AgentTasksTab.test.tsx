@@ -692,9 +692,25 @@ describe("AgentTasksTab reply", () => {
       expect(screen.getAllByText("Which branch?").length).toBeGreaterThan(1);
     });
 
-    it("scrolls the questions down to the newest one", async () => {
-      // jsdom has no layout, so give every element a height to scroll to.
-      const height = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(480);
+    it("scrolls to the start of the newest question, so a tall one is read from the top", async () => {
+      // jsdom has no layout: the list starts at 0 and the newest question 300px below it.
+      const rect = vi
+        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+        .mockImplementation(function (this: HTMLElement) {
+          // Like a browser, the question moves up by what the list has scrolled.
+          const list = this.closest("[aria-live]");
+          const top = this.hasAttribute("aria-live") ? 0 : 300 - (list?.scrollTop ?? 0);
+          return {
+            top,
+            bottom: top,
+            left: 0,
+            right: 0,
+            width: 0,
+            height: 0,
+            x: 0,
+            y: top,
+          } as DOMRect;
+        });
       try {
         server.use(
           serveTasks([waiting("t1", "input-required", "Which repo?")]),
@@ -706,10 +722,62 @@ describe("AgentTasksTab reply", () => {
         await userEvent.click(within(dialog).getByRole("button", { name: "Send answer" }));
 
         const list = (await within(dialog).findByText("Which branch?")).closest("[aria-live]");
-        await waitFor(() => expect(list).toHaveProperty("scrollTop", 480));
+        await waitFor(() => expect(list).toHaveProperty("scrollTop", 300));
       } finally {
-        height.mockRestore();
+        rect.mockRestore();
       }
+    });
+
+    it("shows only the status message as the next question, not the task's artifacts", async () => {
+      server.use(
+        serveTasks([waiting("t1", "input-required", "Which repo?")]),
+        http.post(MESSAGES_URL("t1"), () =>
+          HttpResponse.json({
+            result: {
+              kind: "task",
+              id: "t1",
+              status: {
+                state: "input-required",
+                message: { role: "agent", parts: [{ text: "Which branch?" }] },
+              },
+              artifacts: [{ parts: [{ text: "EARLIER-OUTPUT" }] }],
+            },
+          }),
+        ),
+      );
+      renderWithProviders(<AgentTasksTab agentId="agent-1" canCancel canReply />);
+      const dialog = await openReply();
+      await userEvent.type(within(dialog).getByRole("textbox"), "my-repo");
+      await userEvent.click(within(dialog).getByRole("button", { name: "Send answer" }));
+
+      await within(dialog).findByText("Which branch?");
+      expect(screen.queryByText(/EARLIER-OUTPUT/)).not.toBeInTheDocument();
+    });
+
+    it("leaves the row and the dialog alone when a failed reply names another task", async () => {
+      server.use(
+        serveTasks([waiting("t1", "input-required", "Which repo?")]),
+        http.post(MESSAGES_URL("t1"), () =>
+          HttpResponse.json({
+            result: {
+              kind: "task",
+              id: "other",
+              status: {
+                state: "failed",
+                message: { role: "agent", parts: [{ text: "OTHER-BOOM" }] },
+              },
+            },
+          }),
+        ),
+      );
+      renderWithProviders(<AgentTasksTab agentId="agent-1" canCancel canReply />);
+      const dialog = await openReply();
+      await userEvent.type(within(dialog).getByRole("textbox"), "my-repo");
+      await userEvent.click(within(dialog).getByRole("button", { name: "Send answer" }));
+
+      await within(dialog).findByRole("alert");
+      expect(screen.queryByText(/OTHER-BOOM/)).not.toBeInTheDocument();
+      expect(within(dialog).getByText("Which repo?")).toBeInTheDocument();
     });
 
     it("clears the error of the previous turn", async () => {

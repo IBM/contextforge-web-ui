@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import { renderWithProviders } from "@/test/test-utils";
 import { useSystemHealth, type VersionInfo } from "@/hooks/useSystemHealth";
@@ -16,6 +17,11 @@ vi.mock("@/hooks/useSystemHealth", async (importOriginal) => {
 vi.mock("@/hooks/useMcpServers", () => ({ useMcpServers: vi.fn() }));
 vi.mock("@/hooks/useElementWidth", () => ({ useElementWidth: vi.fn() }));
 vi.mock("@/auth/useAuth", () => ({ useAuth: vi.fn() }));
+
+const { mockNavigate } = vi.hoisted(() => ({ mockNavigate: vi.fn() }));
+vi.mock("@/router", () => ({
+  useRouter: () => ({ navigate: mockNavigate, path: "/app/", params: {} }),
+}));
 
 const mockUseSystemHealth = vi.mocked(useSystemHealth);
 const mockUseMcpServers = vi.mocked(useMcpServers);
@@ -174,6 +180,62 @@ describe("McpHealthCard", () => {
     expect(screen.getByRole("columnheader", { name: "Server" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Last seen" })).toBeInTheDocument();
     expect(screen.getByText("alpha")).toBeInTheDocument();
+  });
+
+  it("shows no transport text in the wide table", () => {
+    mockRosterWidth(900);
+    mockServers({ servers: [makeServer({ id: "a", name: "alpha", transport: "SSE" })] });
+    renderWithProviders(<McpHealthCard />);
+
+    expect(screen.getAllByRole("columnheader")).toHaveLength(3);
+    expect(screen.queryByText(/transport/i)).not.toBeInTheDocument();
+  });
+
+  it("shows no transport text in the stacked list", () => {
+    mockRosterWidth(320);
+    mockServers({ servers: [makeServer({ id: "a", name: "alpha", transport: "SSE" })] });
+    renderWithProviders(<McpHealthCard />);
+
+    expect(screen.queryByText(/transport/i)).not.toBeInTheDocument();
+  });
+
+  it("caps the roster at ten rows and links to the MCP servers page", async () => {
+    const servers = Array.from({ length: 24 }, (_, i) =>
+      makeServer({ id: `s${i}`, name: `server-${i}`, reachable: true }),
+    );
+    mockServers({ servers });
+    renderWithProviders(<McpHealthCard />);
+
+    expect(screen.getAllByRole("listitem")).toHaveLength(10);
+
+    const viewAll = screen.getByRole("button", { name: "View all 24 servers" });
+    await userEvent.click(viewAll);
+    expect(mockNavigate).toHaveBeenCalledWith("/app/servers");
+  });
+
+  it("shows no view-all button when every server fits", () => {
+    mockServers({ servers: [makeServer({ id: "a", name: "alpha", reachable: true })] });
+    renderWithProviders(<McpHealthCard />);
+
+    expect(screen.queryByRole("button", { name: /view all/i })).not.toBeInTheDocument();
+  });
+
+  it("truncates a long server name instead of widening the table", () => {
+    mockRosterWidth(900);
+    mockServers({
+      servers: [
+        makeServer({
+          id: "a",
+          name: "an-extremely-long-mcp-server-name-that-cannot-fit-the-column",
+          reachable: true,
+          lastSeen: "2026-01-01T00:00:00Z",
+        }),
+      ],
+    });
+    renderWithProviders(<McpHealthCard />);
+
+    const name = screen.getByText("an-extremely-long-mcp-server-name-that-cannot-fit-the-column");
+    expect(name).toHaveClass("truncate");
   });
 
   it("shows 'Refreshed just now' at the moment of a successful poll (0 seconds ago)", () => {

@@ -14,6 +14,11 @@ import { safeReturnTo } from "../src/routes/auth/sso-login.js";
 
 const ENV_KEYS = [
   "SSO_ENABLED",
+  "SSO_OIDC_ISSUER_URL",
+  "SSO_OIDC_PUBLIC_BASE_URL",
+  "SSO_OIDC_CLIENT_ID",
+  "SSO_OIDC_CLIENT_SECRET",
+  "SSO_OIDC_SCOPES",
   "SSO_KEYCLOAK_BASE_URL",
   "SSO_KEYCLOAK_PUBLIC_BASE_URL",
   "SSO_KEYCLOAK_REALM",
@@ -210,6 +215,44 @@ describe("GET /auth/sso/login", () => {
     const { consumeSsoLoginState } = await import("../src/lib/sso-login-state.js");
     const record = await consumeSsoLoginState(app.redis as never, state, binding);
     expect(record?.returnTo).toBe("/app/");
+  });
+
+  it("redirects to a generic OIDC provider using SSO_OIDC_CLIENT_ID and SSO_OIDC_SCOPES", async () => {
+    process.env.SSO_ENABLED = "true";
+    process.env.SSO_OIDC_ISSUER_URL = "https://auth.example.com/application/o/contextforge/";
+    process.env.SSO_OIDC_CLIENT_ID = "generic-web-ui";
+    process.env.SSO_OIDC_CLIENT_SECRET = "generic-secret"; // pragma: allowlist secret
+    process.env.SSO_OIDC_SCOPES = "openid profile email offline_access";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          issuer: "https://auth.example.com/application/o/contextforge/",
+          authorization_endpoint: "https://auth.example.com/application/o/authorize/",
+          token_endpoint: "https://auth.example.com/application/o/token/",
+          jwks_uri: "https://auth.example.com/application/o/contextforge/jwks/",
+        }),
+      })),
+    );
+    const buildTestApp = await freshBuildTestApp();
+    const app = await buildTestApp();
+
+    const response = await app.fastify.inject({
+      method: "GET",
+      url: "/auth/sso/login?next=/app/servers",
+    });
+
+    expect(response.statusCode).toBe(302);
+    const location = new URL(response.headers.location as string);
+    expect(location.origin + location.pathname).toBe(
+      "https://auth.example.com/application/o/authorize/",
+    );
+    expect(location.searchParams.get("client_id")).toBe("generic-web-ui");
+    expect(location.searchParams.get("scope")).toBe("openid profile email offline_access");
+    expect(location.searchParams.get("code_challenge_method")).toBe("S256");
+    expect(location.searchParams.get("nonce")).toBeTruthy();
   });
 
   describe("safeReturnTo", () => {

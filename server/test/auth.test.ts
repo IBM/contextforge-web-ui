@@ -9,6 +9,10 @@ import { buildTestApp, type TestApp } from "./helpers/build-app.js";
 
 const SSO_ENV_KEYS = [
   "SSO_ENABLED",
+  "SSO_OIDC_ISSUER_URL",
+  "SSO_OIDC_CLIENT_ID",
+  "SSO_OIDC_CLIENT_SECRET",
+  "SSO_PROVIDER_NAME",
   "SSO_KEYCLOAK_BASE_URL",
   "SSO_KEYCLOAK_REALM",
   "SSO_KEYCLOAK_CLIENT_ID",
@@ -574,6 +578,30 @@ describe("GET /auth/session", () => {
         providerName: "Keycloak",
       });
     });
+  });
+
+  it("returns custom SSO_PROVIDER_NAME in /auth/session for generic OIDC", async () => {
+    process.env.SSO_ENABLED = "true";
+    process.env.SSO_OIDC_ISSUER_URL = "https://auth.example.com/application/o/contextforge/";
+    process.env.SSO_OIDC_CLIENT_ID = "generic-client";
+    process.env.SSO_OIDC_CLIENT_SECRET = "generic-secret"; // pragma: allowlist secret
+    process.env.SSO_PROVIDER_NAME = "Authentik";
+    vi.resetModules();
+
+    try {
+      const { buildTestApp: freshBuildTestApp } = await import("./helpers/build-app.js");
+      const app = await freshBuildTestApp();
+      const response = await app.fastify.inject({ method: "GET", url: "/auth/session" });
+
+      expect(response.json()).toEqual({
+        authenticated: false,
+        ssoEnabled: true,
+        providerName: "Authentik",
+      });
+    } finally {
+      for (const key of SSO_ENV_KEYS) delete process.env[key];
+      vi.resetModules();
+    }
   });
 
   it("includes ssoEnabled/providerName once logged in too", async () => {

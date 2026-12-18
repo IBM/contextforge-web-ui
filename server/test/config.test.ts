@@ -17,6 +17,12 @@ const ENV_KEYS = [
   "PASSWORD_RESET_REQUEST_TIMEOUT_MS",
   "IMPORT_BODY_LIMIT_BYTES",
   "SSO_ENABLED",
+  "SSO_OIDC_ISSUER_URL",
+  "SSO_OIDC_PUBLIC_BASE_URL",
+  "SSO_OIDC_CLIENT_ID",
+  "SSO_OIDC_CLIENT_SECRET",
+  "SSO_OIDC_SCOPES",
+  "SSO_PROVIDER_NAME",
   "SSO_KEYCLOAK_BASE_URL",
   "SSO_KEYCLOAK_PUBLIC_BASE_URL",
   "SSO_KEYCLOAK_REALM",
@@ -318,6 +324,58 @@ describe("config validation", () => {
 
     const { resetModules, run } = await freshImport();
     await expect(run()).rejects.toThrow("SSO_LOGIN_STATE_TTL_SECONDS must be a positive integer");
+    resetModules();
+  });
+
+  it("accepts generic OIDC configuration (e.g. Authentik) without Keycloak vars", async () => {
+    process.env.SSO_ENABLED = "true";
+    process.env.SSO_OIDC_ISSUER_URL = "https://auth.example.com/application/o/contextforge/";
+    process.env.SSO_OIDC_CLIENT_ID = "contextforge-web-ui";
+    process.env.SSO_OIDC_CLIENT_SECRET = "dev-secret"; // pragma: allowlist secret
+    process.env.SSO_PROVIDER_NAME = "Authentik";
+
+    const { resetModules, run } = await freshImport();
+    const cfg = (await run()) as Record<string, unknown>;
+    expect(cfg.ssoOidcIssuerUrl).toBe("https://auth.example.com/application/o/contextforge/");
+    expect(cfg.ssoOidcClientId).toBe("contextforge-web-ui");
+    expect(cfg.ssoProviderName).toBe("Authentik");
+    resetModules();
+  });
+
+  it("defaults ssoProviderName to SSO for generic OIDC and Keycloak for legacy Keycloak vars", async () => {
+    process.env.SSO_ENABLED = "true";
+    process.env.SSO_OIDC_ISSUER_URL = "https://auth.example.com/application/o/contextforge/";
+    process.env.SSO_OIDC_CLIENT_ID = "contextforge-web-ui";
+    process.env.SSO_OIDC_CLIENT_SECRET = "dev-secret"; // pragma: allowlist secret
+
+    const { resetModules, run } = await freshImport();
+    const cfg = (await run()) as Record<string, unknown>;
+    expect(cfg.ssoProviderName).toBe("SSO");
+    resetModules();
+  });
+
+  it("rejects missing SSO_OIDC_CLIENT_ID/SECRET when SSO_OIDC_ISSUER_URL is set", async () => {
+    process.env.SSO_ENABLED = "true";
+    process.env.SSO_OIDC_ISSUER_URL = "https://auth.example.com/application/o/contextforge/";
+
+    const { resetModules, run } = await freshImport();
+    await expect(run()).rejects.toThrow(
+      "SSO_ENABLED=true requires SSO_OIDC_CLIENT_ID, SSO_OIDC_CLIENT_SECRET to be set",
+    );
+    resetModules();
+  });
+
+  it("rejects a plain http: SSO_OIDC_PUBLIC_BASE_URL on a non-loopback host", async () => {
+    process.env.SSO_ENABLED = "true";
+    process.env.SSO_OIDC_ISSUER_URL = "http://authentik.internal:9000/application/o/contextforge/";
+    process.env.SSO_OIDC_PUBLIC_BASE_URL = "http://auth.example.com";
+    process.env.SSO_OIDC_CLIENT_ID = "contextforge-web-ui";
+    process.env.SSO_OIDC_CLIENT_SECRET = "dev-secret"; // pragma: allowlist secret
+
+    const { resetModules, run } = await freshImport();
+    await expect(run()).rejects.toThrow(
+      'SSO_OIDC_PUBLIC_BASE_URL "http://auth.example.com" must use https:',
+    );
     resetModules();
   });
 });

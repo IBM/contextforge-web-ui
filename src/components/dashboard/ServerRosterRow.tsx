@@ -93,7 +93,7 @@ export function ServerRosterRow({ classified }: ServerRosterRowProps) {
           <TruncatedText className="min-w-0 text-foreground">{name}</TruncatedText>
         </StatusDot>
       </td>
-      <td className="whitespace-nowrap py-1.5 pr-6 text-muted-foreground">
+      <td className="whitespace-nowrap py-1.5 pr-8 text-muted-foreground">
         {showDetails ? componentsText : null}
       </td>
       <td className="whitespace-nowrap py-1.5 text-right text-muted-foreground">{meta}</td>

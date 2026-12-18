@@ -184,7 +184,7 @@ function validateClaims(claims: SsoIdTokenClaims, issuer: string, audience: stri
 // the claims. Does NOT check `nonce` -- only the caller (the callback route)
 // knows the value it minted for this specific login attempt.
 export async function verifySsoIdToken(idToken: string): Promise<SsoIdTokenClaims> {
-  if (!config.ssoEnabled || !config.ssoKeycloakClientId) {
+  if (!config.ssoEnabled || !config.ssoOidcClientId) {
     throw new SsoIdTokenError("SSO is not configured");
   }
 
@@ -214,7 +214,7 @@ export async function verifySsoIdToken(idToken: string): Promise<SsoIdTokenClaim
     throw new SsoIdTokenError("ID token signature verification failed");
   }
 
-  validateClaims(claims, issuer, config.ssoKeycloakClientId);
+  validateClaims(claims, issuer, config.ssoOidcClientId);
 
   return claims;
 }

@@ -32,15 +32,15 @@ export async function refreshSsoSession(params: {
   tokenEndpoint: string;
   refreshToken: string;
 }): Promise<SsoTokenRefreshResult> {
-  if (!config.ssoEnabled || !config.ssoKeycloakClientId || !config.ssoKeycloakClientSecret) {
+  if (!config.ssoEnabled || !config.ssoOidcClientId || !config.ssoOidcClientSecret) {
     throw new SsoTokenRefreshError("SSO is not configured", "unreachable");
   }
 
   const body = new URLSearchParams({
     grant_type: "refresh_token",
     refresh_token: params.refreshToken,
-    client_id: config.ssoKeycloakClientId,
-    client_secret: config.ssoKeycloakClientSecret, // pragma: allowlist secret
+    client_id: config.ssoOidcClientId,
+    client_secret: config.ssoOidcClientSecret, // pragma: allowlist secret
   });
 
   let response: Response;

@@ -14,16 +14,12 @@ import { config } from "../../config.js";
 import { getSession, SESSION_COOKIE_NAME } from "../../lib/session-store.js";
 import { setNoStore } from "../../lib/no-store.js";
 
-// Only provider Task 1.1's config supports today -- revisit if a second SSO
-// provider is ever added alongside Keycloak.
-const SSO_PROVIDER_NAME = "Keycloak";
-
 // Piggybacks on the session-bootstrap call every page load already makes
 // (AuthContext), rather than a separate /auth/sso/status fetch -- avoids an
 // extra request with no build-time coupling and no SSR.
 function ssoFields(): { ssoEnabled: boolean; providerName?: string } {
   return config.ssoEnabled
-    ? { ssoEnabled: true, providerName: SSO_PROVIDER_NAME }
+    ? { ssoEnabled: true, providerName: config.ssoProviderName }
     : { ssoEnabled: false };
 }
 

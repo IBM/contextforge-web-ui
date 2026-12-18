@@ -64,12 +64,34 @@ export async function getDiscoveryDocument(): Promise<OidcDiscoveryDocument> {
   return inFlight;
 }
 
-async function fetchDiscoveryDocument(): Promise<OidcDiscoveryDocument> {
-  if (!config.ssoEnabled || !config.ssoKeycloakBaseUrl || !config.ssoKeycloakRealm) {
-    throw new OidcDiscoveryError("SSO is not configured (missing Keycloak base URL or realm)");
+function resolveDiscoveryTarget(): { discoveryUrl: string; internalBaseUrl: string } {
+  if (!config.ssoEnabled) {
+    throw new OidcDiscoveryError("SSO is not configured");
   }
+  if (config.ssoOidcIssuerUrl) {
+    const normalized = config.ssoOidcIssuerUrl.replace(/\/+$/, "");
+    const discoveryUrl = normalized.endsWith("/.well-known/openid-configuration")
+      ? normalized
+      : `${normalized}/.well-known/openid-configuration`;
+    return {
+      discoveryUrl,
+      internalBaseUrl: new URL(normalized).origin,
+    };
+  }
+  if (config.ssoKeycloakBaseUrl && config.ssoKeycloakRealm) {
+    const base = config.ssoKeycloakBaseUrl.replace(/\/+$/, "");
+    return {
+      discoveryUrl: `${base}/realms/${encodeURIComponent(config.ssoKeycloakRealm)}/.well-known/openid-configuration`,
+      internalBaseUrl: base,
+    };
+  }
+  throw new OidcDiscoveryError(
+    "SSO is not configured (missing SSO_OIDC_ISSUER_URL or Keycloak base URL and realm)",
+  );
+}
 
-  const url = `${config.ssoKeycloakBaseUrl}/realms/${encodeURIComponent(config.ssoKeycloakRealm)}/.well-known/openid-configuration`;
+async function fetchDiscoveryDocument(): Promise<OidcDiscoveryDocument> {
+  const { discoveryUrl: url, internalBaseUrl } = resolveDiscoveryTarget();
 
   let response: Response;
   try {
@@ -107,14 +129,14 @@ async function fetchDiscoveryDocument(): Promise<OidcDiscoveryDocument> {
     issuer,
     authorizationEndpoint: rewriteBaseUrl(
       authorizationEndpoint,
-      config.ssoKeycloakPublicBaseUrl,
+      config.ssoOidcPublicBaseUrl,
       "authorization_endpoint",
     ),
-    tokenEndpoint: rewriteBaseUrl(tokenEndpoint, config.ssoKeycloakBaseUrl, "token_endpoint"),
-    jwksUri: rewriteBaseUrl(jwksUri, config.ssoKeycloakBaseUrl, "jwks_uri"),
+    tokenEndpoint: rewriteBaseUrl(tokenEndpoint, internalBaseUrl, "token_endpoint"),
+    jwksUri: rewriteBaseUrl(jwksUri, internalBaseUrl, "jwks_uri"),
     endSessionEndpoint:
       endSessionEndpoint &&
-      rewriteBaseUrl(endSessionEndpoint, config.ssoKeycloakBaseUrl, "end_session_endpoint"),
+      rewriteBaseUrl(endSessionEndpoint, internalBaseUrl, "end_session_endpoint"),
   };
 }
 
@@ -142,11 +164,12 @@ function rewriteBaseUrl(
     const target = new URL(targetBase);
     const rewritten = new URL(endpoint);
     rewritten.protocol = target.protocol;
-    rewritten.host = target.host; // host includes port
+    rewritten.hostname = target.hostname;
+    rewritten.port = target.port;
     return rewritten.toString();
   } catch (err) {
     throw new OidcDiscoveryError(
-      `Keycloak discovery returned a malformed ${fieldName}: "${endpoint}"`,
+      `OIDC discovery returned a malformed ${fieldName}: "${endpoint}"`,
       { cause: err },
     );
   }

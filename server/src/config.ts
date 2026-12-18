@@ -25,7 +25,7 @@ const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 // Rejects file:/javascript:/data:/etc, and (for the browser-facing URL)
 // plain http: outside loopback -- an intercepted redirect there could leak
 // the PKCE code/authorization code over the network.
-function validateKeycloakUrl(name: string, value: string, requireHttps: boolean): void {
+function validateOidcUrl(name: string, value: string, requireHttps: boolean): void {
   let parsed: URL;
   try {
     parsed = new URL(value);
@@ -78,9 +78,31 @@ export const config = {
   // (e.g. a popup blocked before it navigates), not the OAuth flow itself.
   oauthAuthorizeNonceTtlSeconds: Number(optional("OAUTH_AUTHORIZE_NONCE_TTL_SECONDS", "120")),
 
-  // BFF's own OIDC (PKCE) client of Keycloak — independent of ContextForge's
-  // own /auth/sso/* flow, which isn't usable cross-origin from this SPA.
+  // BFF's own OIDC (PKCE) client — supports any standards-compliant OIDC
+  // provider (Authentik, Okta, Auth0, Dex, Keycloak, etc.) via
+  // SSO_OIDC_ISSUER_URL, while keeping the legacy SSO_KEYCLOAK_* variables
+  // fully supported as a shortcut.
   ssoEnabled: optional("SSO_ENABLED", "false") === "true",
+  // Generic OIDC issuer URL (e.g. https://auth.example.com/application/o/contextforge/).
+  // When unset, falls back to Keycloak's {SSO_KEYCLOAK_BASE_URL}/realms/{SSO_KEYCLOAK_REALM}.
+  ssoOidcIssuerUrl: optionalUnset("SSO_OIDC_ISSUER_URL"),
+  // Browser-facing base URL when the internal issuer origin differs from the public one.
+  ssoOidcPublicBaseUrl:
+    optionalUnset("SSO_OIDC_PUBLIC_BASE_URL") ?? optionalUnset("SSO_KEYCLOAK_PUBLIC_BASE_URL"),
+  ssoOidcClientId:
+    optionalUnset("SSO_OIDC_CLIENT_ID") ?? optionalUnset("SSO_KEYCLOAK_CLIENT_ID"),
+  ssoOidcClientSecret:
+    optionalUnset("SSO_OIDC_CLIENT_SECRET") ?? optionalUnset("SSO_KEYCLOAK_CLIENT_SECRET"), // pragma: allowlist secret
+  ssoOidcScopes:
+    optionalUnset("SSO_OIDC_SCOPES") ??
+    optionalUnset("SSO_KEYCLOAK_SCOPES") ??
+    "openid profile email",
+  // Display name shown on the login button ("Sign in with <name>").
+  // Defaults to "Keycloak" when configured via SSO_KEYCLOAK_*, or "SSO" for generic OIDC.
+  ssoProviderName:
+    optionalUnset("SSO_PROVIDER_NAME") ??
+    (optionalUnset("SSO_OIDC_ISSUER_URL") ? "SSO" : "Keycloak"),
+  // Legacy Keycloak-specific fields retained for backwards compatibility.
   // Server-to-server base (discovery/token/JWKS calls never leave the BFF).
   ssoKeycloakBaseUrl: optionalUnset("SSO_KEYCLOAK_BASE_URL"),
   // Browser-facing base, if it differs from the internal one above.
@@ -213,14 +235,19 @@ if (
 
 // Fail fast at boot, not at the first /auth/sso/login request.
 if (config.ssoEnabled) {
-  const missingSsoVars = [
-    ["SSO_KEYCLOAK_BASE_URL", config.ssoKeycloakBaseUrl],
-    ["SSO_KEYCLOAK_REALM", config.ssoKeycloakRealm],
-    ["SSO_KEYCLOAK_CLIENT_ID", config.ssoKeycloakClientId],
-    ["SSO_KEYCLOAK_CLIENT_SECRET", config.ssoKeycloakClientSecret],
-  ]
-    .filter(([, value]) => !value)
-    .map(([name]) => name);
+  const missingSsoVars: string[] = [];
+  if (!config.ssoOidcIssuerUrl) {
+    if (!config.ssoKeycloakBaseUrl) missingSsoVars.push("SSO_KEYCLOAK_BASE_URL");
+    if (!config.ssoKeycloakRealm) missingSsoVars.push("SSO_KEYCLOAK_REALM");
+  }
+  if (!config.ssoOidcClientId) {
+    missingSsoVars.push(config.ssoOidcIssuerUrl ? "SSO_OIDC_CLIENT_ID" : "SSO_KEYCLOAK_CLIENT_ID");
+  }
+  if (!config.ssoOidcClientSecret) {
+    missingSsoVars.push(
+      config.ssoOidcIssuerUrl ? "SSO_OIDC_CLIENT_SECRET" : "SSO_KEYCLOAK_CLIENT_SECRET",
+    );
+  }
 
   if (missingSsoVars.length > 0) {
     throw new Error(`SSO_ENABLED=true requires ${missingSsoVars.join(", ")} to be set`);
@@ -230,11 +257,17 @@ if (config.ssoEnabled) {
   // /auth/sso/login request's discovery fetch. Only the browser-facing
   // (public) URL must be https: -- the internal one is server-to-server and
   // may legitimately be plain http: on a private/Docker network.
-  if (config.ssoKeycloakBaseUrl) {
-    validateKeycloakUrl("SSO_KEYCLOAK_BASE_URL", config.ssoKeycloakBaseUrl, false);
+  if (config.ssoOidcIssuerUrl) {
+    validateOidcUrl("SSO_OIDC_ISSUER_URL", config.ssoOidcIssuerUrl, false);
   }
-  if (config.ssoKeycloakPublicBaseUrl) {
-    validateKeycloakUrl("SSO_KEYCLOAK_PUBLIC_BASE_URL", config.ssoKeycloakPublicBaseUrl, true);
+  if (config.ssoKeycloakBaseUrl) {
+    validateOidcUrl("SSO_KEYCLOAK_BASE_URL", config.ssoKeycloakBaseUrl, false);
+  }
+  if (config.ssoOidcPublicBaseUrl) {
+    const publicVarName = optionalUnset("SSO_OIDC_PUBLIC_BASE_URL")
+      ? "SSO_OIDC_PUBLIC_BASE_URL"
+      : "SSO_KEYCLOAK_PUBLIC_BASE_URL";
+    validateOidcUrl(publicVarName, config.ssoOidcPublicBaseUrl, true);
   }
 }
 

@@ -29,7 +29,7 @@ export async function exchangeSsoCode(params: {
   redirectUri: string;
   codeVerifier: string;
 }): Promise<SsoTokenExchangeResult> {
-  if (!config.ssoEnabled || !config.ssoKeycloakClientId || !config.ssoKeycloakClientSecret) {
+  if (!config.ssoEnabled || !config.ssoOidcClientId || !config.ssoOidcClientSecret) {
     throw new SsoTokenExchangeError("SSO is not configured");
   }
 
@@ -37,8 +37,8 @@ export async function exchangeSsoCode(params: {
     grant_type: "authorization_code",
     code: params.code,
     redirect_uri: params.redirectUri,
-    client_id: config.ssoKeycloakClientId,
-    client_secret: config.ssoKeycloakClientSecret, // pragma: allowlist secret
+    client_id: config.ssoOidcClientId,
+    client_secret: config.ssoOidcClientSecret, // pragma: allowlist secret
     code_verifier: params.codeVerifier,
   });
 

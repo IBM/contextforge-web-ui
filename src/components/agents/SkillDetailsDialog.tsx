@@ -15,10 +15,16 @@ interface SkillDetailsDialogProps {
   /** The skill to show; the dialog is closed while this is null. */
   skill: AgentSkillDetail | null;
   onOpenChange: (open: boolean) => void;
+  /** Redirect focus when the dialog closes: the opener is a plain button, not a DialogTrigger. */
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 /** Read-only view of one agent skill: its description, tags and example prompts. */
-export function SkillDetailsDialog({ skill, onOpenChange }: SkillDetailsDialogProps) {
+export function SkillDetailsDialog({
+  skill,
+  onOpenChange,
+  onCloseAutoFocus,
+}: SkillDetailsDialogProps) {
   const intl = useIntl();
   const tagsHeadingId = useId();
   const examplesHeadingId = useId();
@@ -26,15 +32,17 @@ export function SkillDetailsDialog({ skill, onOpenChange }: SkillDetailsDialogPr
   return (
     <Dialog open={skill !== null} onOpenChange={onOpenChange}>
       {skill && (
-        <DialogContent>
+        <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
           <DialogHeader>
             <div className="flex items-center gap-2 pr-6">
               <span className="flex size-6 shrink-0 items-center justify-center rounded bg-agent-icon-bg">
                 <AgentIcon className="size-4 text-black" aria-hidden="true" />
               </span>
-              <DialogTitle className="text-sm font-medium">{skill.name}</DialogTitle>
+              <DialogTitle className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">
+                {skill.name}
+              </DialogTitle>
             </div>
-            <DialogDescription>
+            <DialogDescription className="whitespace-pre-wrap [overflow-wrap:anywhere]">
               {skill.description ||
                 intl.formatMessage({ id: "agents.skills.details.noDescription" })}
             </DialogDescription>
@@ -47,7 +55,10 @@ export function SkillDetailsDialog({ skill, onOpenChange }: SkillDetailsDialogPr
               </h3>
               <ul className="flex flex-wrap gap-2">
                 {skill.tags.map((tag, index) => (
-                  <li key={`${tag}-${index}`}>
+                  <li
+                    key={`${tag}-${index}`}
+                    className="min-w-0 max-w-full [overflow-wrap:anywhere]"
+                  >
                     <CardTag variant="neutral">{tag}</CardTag>
                   </li>
                 ))}
@@ -64,7 +75,7 @@ export function SkillDetailsDialog({ skill, onOpenChange }: SkillDetailsDialogPr
                 {skill.examples.map((example, index) => (
                   <li
                     key={`${example}-${index}`}
-                    className="rounded-[3px] bg-muted p-1 text-[10px] font-medium leading-[14px] text-muted-foreground"
+                    className="rounded-[3px] bg-muted p-1 text-[10px] font-medium leading-[14px] whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]"
                   >
                     {example}
                   </li>

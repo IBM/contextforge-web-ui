@@ -210,7 +210,7 @@ describe("McpHealthCard", () => {
 
     const viewAll = screen.getByRole("button", { name: "View all 24 servers" });
     await userEvent.click(viewAll);
-    expect(mockNavigate).toHaveBeenCalledWith("/app/gateways");
+    expect(mockNavigate).toHaveBeenCalledWith("/app/servers");
   });
 
   it("shows no view-all button when every server fits", () => {

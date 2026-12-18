@@ -230,14 +230,14 @@ export function McpHealthCard({ health: sharedHealth }: { health?: SystemHealthR
         </div>
 
         {(showChips || showFooterSkeleton || hasHiddenRows) && (
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             {canViewSystem && health && <HealthFooterChips data={health} />}
             {showFooterSkeleton && <HealthFooterChipsSkeleton />}
             {hasHiddenRows && (
               <Button
                 type="button"
                 variant="link"
-                onClick={() => navigate("/app/gateways")}
+                onClick={() => navigate("/app/servers")}
                 className="ml-auto inline h-auto p-0 text-xs font-medium text-cyan-700 decoration-cyan-300 underline-offset-4 transition hover:text-cyan-800 dark:text-cyan-400 dark:decoration-cyan-700 dark:hover:text-cyan-300"
               >
                 {intl.formatMessage(

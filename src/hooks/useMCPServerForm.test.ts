@@ -1204,7 +1204,10 @@ describe("useMCPServerForm", () => {
         preventDefault: vi.fn(),
       } as unknown as React.FormEvent<HTMLFormElement>;
 
-      async function prepareOAuthForm(gatewayId?: string) {
+      async function prepareOAuthForm(
+        gatewayId?: string,
+        options?: { exposeAfterCreate?: boolean },
+      ) {
         server.use(
           http.post("/api/v1/mcp-servers", () => HttpResponse.json({ id: "oauth-test" })),
           http.get("/api/v1/mcp-servers/oauth-test", () =>
@@ -1217,7 +1220,7 @@ describe("useMCPServerForm", () => {
           ),
           http.put("/api/v1/mcp-servers/oauth-test", () => HttpResponse.json({ id: "oauth-test" })),
         );
-        const hook = renderHook(() => useMCPServerForm(gatewayId));
+        const hook = renderHook(() => useMCPServerForm(gatewayId, undefined, options));
         if (gatewayId) await waitFor(() => expect(hook.result.current.name).toBe("OAuth test"));
         act(() => {
           hook.result.current.setName("OAuth test");
@@ -1393,6 +1396,44 @@ describe("useMCPServerForm", () => {
             });
             expect(result.current.oauthPending).toBe(false);
             expect(result.current.discoveryPending).toBe(false);
+          }
+        },
+      );
+
+      it.each([
+        { success: false, toasted: true },
+        { success: true, toasted: false },
+      ])(
+        "a create that skips the expose step toasts discovery success=$success: $toasted",
+        async ({ success, toasted }) => {
+          const showError = vi.spyOn(toast, "error");
+          vi.spyOn(serversApi, "triggerOAuthAuthorization").mockResolvedValue({
+            type: "oauth_callback",
+            status: "success",
+          });
+          vi.spyOn(serversApi, "toggleEnabled").mockResolvedValue({ status: "ok", message: "" });
+          vi.spyOn(serversApi, "fetchToolsAfterOAuth").mockResolvedValue({
+            success,
+            message: "Raw API message",
+          });
+          const { result } = await prepareOAuthForm(undefined, { exposeAfterCreate: false });
+          const onSuccess = vi.fn();
+
+          await act(async () => {
+            await result.current.handleSubmit(submitEvent, onSuccess);
+          });
+
+          expect(onSuccess).toHaveBeenCalledExactlyOnceWith({ id: "oauth-test" });
+          if (toasted) {
+            expect(showError).toHaveBeenCalledExactlyOnceWith(
+              "Failed to fetch tools, resources, and prompts from the MCP server." +
+                " Server message: Raw API message",
+            );
+            expect(showError.mock.invocationCallOrder[0]).toBeLessThan(
+              onSuccess.mock.invocationCallOrder[0],
+            );
+          } else {
+            expect(showError).not.toHaveBeenCalled();
           }
         },
       );

@@ -39,7 +39,7 @@
   "settings.configuration.export.label.roots": "Roots",
   "settings.configuration.export.all": "All",
   "settings.configuration.export.desc.gateways": "Registered upstream servers, with URL, transport and auth type.",
-  "settings.configuration.export.desc.servers": "MCP endpoint bundling capabilities from MCP servers, REST APIs, gRPC services, or A2A agents",
+  "settings.configuration.export.desc.servers": "MCP endpoint bundling capabilities from MCP servers, REST APIs, gRPC services, or agents",
   "settings.configuration.export.desc.tools": "REST tools created in ContextForge",
   "settings.configuration.export.desc.resources": "Resource definitions: URI, type and tags.",
   "settings.configuration.export.desc.prompts": "Prompt templates and their arguments.",

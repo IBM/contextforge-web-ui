@@ -124,7 +124,7 @@ describe("Dashboard", () => {
 
     expect(screen.getByRole("heading", { name: "Connect a source" })).toBeInTheDocument();
     expect(screen.getByText("MCP server")).toBeInTheDocument();
-    expect(screen.getByText("AI agent")).toBeInTheDocument();
+    expect(screen.getByText("Agent")).toBeInTheDocument();
     expect(screen.getByText("REST API")).toBeInTheDocument();
     expect(screen.getByText("gRPC")).toBeInTheDocument();
   });

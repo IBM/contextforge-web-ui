@@ -3,6 +3,7 @@
  */
 
 import { api } from "./client";
+import { z } from "zod";
 import type { ResourceCreate, ResourceRead, ResourceUpdate } from "@/generated/types";
 
 /**
@@ -51,7 +52,10 @@ export interface ResourceTestContent {
 }
 
 export interface ResourceTestResult {
+  /** Empty object when a scoped read succeeds with no contents. */
   content: ResourceTestContent;
+  /** Scoped RPC reads return every entry; standalone previews return only `content`. */
+  contents?: ResourceTestContent[];
   status: number;
 }
 
@@ -68,7 +72,78 @@ function encodeResourceTestUri(uri: string): string {
   return encodeURI(uri).replace(/[?#]/g, (ch) => (ch === "?" ? "%3F" : "%23"));
 }
 
+export interface ResourceReadResult extends ResourceTestResult {
+  contents: ResourceTestContent[];
+}
+
+// Validate the fields consumed by the renderer before accepting an RPC payload.
+const resourceReadResultSchema = z.object({
+  contents: z.array(
+    z
+      .object({
+        uri: z.string().optional(),
+        mimeType: z.string().nullish(),
+        mime_type: z.string().nullish(),
+        text: z.string().nullish(),
+        blob: z.string().nullish(),
+        size: z.number().nonnegative().nullish(),
+      })
+      .passthrough()
+      .refine((content) => typeof content.text === "string" || typeof content.blob === "string"),
+  ),
+});
+
+// Not an ApiError: /rpc reports failures at HTTP 200, so the status is meaningless to the UI.
+export class ResourceReadJsonRpcError extends Error {
+  constructor(
+    public readonly rpcError: { code: number; message: string },
+    public readonly status: number,
+  ) {
+    super(rpcError.message);
+    this.name = "ResourceReadJsonRpcError";
+  }
+}
+
+let resourceReadRequestId = 0;
+
 export const resourcesApi = {
+  readThroughServer: async (
+    serverId: string,
+    uri: string,
+    options: { signal?: AbortSignal } = {},
+  ): Promise<ResourceReadResult> => {
+    if (!serverId.trim()) throw new Error("A virtual server ID is required");
+    if (!uri.trim()) throw new Error("Invalid resource URI");
+    const id = `resource-read-${++resourceReadRequestId}`;
+    const { data, status } = await api.postWithMeta<{
+      jsonrpc?: unknown;
+      id?: unknown;
+      result?: unknown;
+      error?: { code: number; message: string };
+    }>(
+      "/rpc",
+      {
+        jsonrpc: "2.0",
+        id,
+        method: "resources/read",
+        params: { uri, server_id: serverId },
+      },
+      { signal: options.signal },
+    );
+    const malformed = () =>
+      new ResourceReadJsonRpcError(
+        { code: -32603, message: "Malformed resource read response" },
+        status,
+      );
+    // Reject envelopes that don't answer this request before trusting result or error.
+    if (data?.jsonrpc !== "2.0" || data.id !== id) throw malformed();
+    if (data.error) throw new ResourceReadJsonRpcError(data.error, status);
+    const parsed = resourceReadResultSchema.safeParse(data.result);
+    if (!parsed.success) throw malformed();
+    const { contents } = parsed.data;
+    return { content: contents[0] ?? {}, contents, status };
+  },
+
   /**
    * Create a new resource
    */

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, waitFor, act } from "@testing-library/react";
+import { screen, waitFor, act, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createElement, type ComponentType } from "react";
@@ -201,7 +201,7 @@ describe("CreateServer", () => {
 
     expect(screen.getByRole("heading", { name: "Create server" })).toBeInTheDocument();
     expect(screen.getByLabelText(/Name/)).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Server Name")).toHaveValue("");
+    expect(screen.getByPlaceholderText("Server name")).toHaveValue("");
     expect(screen.getByRole("radio", { name: /Internal/ })).toBeChecked();
     expect(screen.getByRole("switch", { name: /Require OAuth/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Optional configuration" })).toBeInTheDocument();
@@ -413,7 +413,7 @@ describe("CreateServer", () => {
     expect(screen.getByRole("button", { name: "Back" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Skip for now" })).toBeInTheDocument();
@@ -495,20 +495,20 @@ describe("CreateServer", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
     expect(await screen.findByText("github-notify")).toBeInTheDocument();
-    expect(screen.getByText("5")).toBeInTheDocument();
-    expect(screen.getByText("2")).toBeInTheDocument();
-    expect(screen.getByText("1")).toBeInTheDocument();
+    expect(screen.getByText("5 tools")).toBeInTheDocument();
+    expect(screen.getByText("2 resources")).toBeInTheDocument();
+    expect(screen.getByText("1 prompt")).toBeInTheDocument();
     expect(gatewaysRequestCount).toBe(1);
     expect(mockNavigate).not.toHaveBeenCalledWith("/app/tools");
 
     await user.click(screen.getByRole("checkbox", { name: "Select github-notify" }));
-    expect(screen.getByRole("button", { name: "Submit" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Submit" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
     await waitFor(() => {
       expect(toolCursors).toEqual([null, "tools-page-2"]);
       expect(mockCreateVirtualServer).toHaveBeenCalledWith({
@@ -599,13 +599,13 @@ describe("CreateServer", () => {
     await screen.findByRole("heading", { name: "Connect a source" });
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
     await screen.findByText("alpha");
     await user.click(screen.getByRole("checkbox", { name: "Select alpha" }));
     await user.click(screen.getByRole("checkbox", { name: "Select beta" }));
-    await user.click(screen.getByRole("button", { name: "Submit" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("alpha: s-1 is down");
@@ -613,7 +613,7 @@ describe("CreateServer", () => {
     expect(mockCreateVirtualServer).not.toHaveBeenCalled();
   });
 
-  it("opens the MCP server connection form from the post-create source selection", async () => {
+  it("connects a MCP server inside the flow and returns to the source step on cancel", async () => {
     const user = userEvent.setup();
     renderForm(<CreateServer />);
 
@@ -623,7 +623,16 @@ describe("CreateServer", () => {
 
     await user.click(screen.getByRole("button", { name: "Connect" }));
 
-    expect(mockNavigate).toHaveBeenCalledWith("/app/servers?openForm=true");
+    expect(await screen.findByRole("heading", { name: /Connect MCP server/i })).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(await screen.findByRole("heading", { name: "Connect a source" })).toBeInTheDocument();
+    // Nothing was connected, so the components panel stays collapsed.
+    expect(
+      screen.getByRole("button", { name: "Add tools, resources, prompts, or agents." }),
+    ).toHaveAttribute("aria-expanded", "false");
   });
 
   it("shows ApiError message when body contains message", async () => {
@@ -733,11 +742,11 @@ describe("CreateServer", () => {
     await screen.findByRole("heading", { name: "Connect a source" });
 
     // Selecting a different action card highlights it.
-    await user.click(screen.getByTestId("action-card-AI agent"));
+    await user.click(screen.getByTestId("action-card-Agent"));
 
     // Open the connected-sources panel, which enables the MCP servers query.
     await user.click(
-      screen.getByRole("button", { name: /Add tools, resources, prompts, and agents/i }),
+      screen.getByRole("button", { name: /Add tools, resources, prompts, or agents/i }),
     );
 
     expect(await screen.findByText("Active Server")).toBeInTheDocument();
@@ -756,13 +765,43 @@ describe("CreateServer", () => {
     expect(screen.getByText("Private")).toBeInTheDocument();
     expect(screen.getAllByText("Internal").length).toBeGreaterThanOrEqual(2);
 
-    // Selecting a source switches the footer button to Submit.
+    // Selecting a source switches the footer button to Continue.
     await user.click(screen.getByRole("checkbox", { name: "Select Active Server" }));
-    expect(screen.getByRole("button", { name: "Submit" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
 
     // The panel's "Add source" button triggers the first enabled card's action.
     await user.click(screen.getByRole("button", { name: "Add source" }));
-    expect(mockNavigate).toHaveBeenCalledWith("/app/servers?openForm=true");
+    expect(await screen.findByRole("heading", { name: /Connect MCP server/i })).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it("does not offer source types the user has no permission to create", async () => {
+    const user = userEvent.setup();
+    authState.hasPermission.mockImplementation(
+      (permission) => permission !== "gateways.create" && permission !== "a2a.create",
+    );
+    server.use(http.get("*/v1/mcp-servers", () => HttpResponse.json({ gateways: [] })));
+
+    renderForm(<CreateServer />);
+    await user.type(screen.getByLabelText(/Name/), "Research server");
+    await user.click(screen.getByRole("button", { name: /Continue/ }));
+    await screen.findByRole("heading", { name: "Connect a source" });
+
+    for (const title of ["MCP server", "Agent"]) {
+      const card = screen.getByTestId(`action-card-${title}`);
+      expect(card).toHaveAttribute("aria-disabled", "true");
+      await user.hover(card);
+      await user.click(card);
+      expect(within(card).queryByRole("button", { name: "Connect" })).not.toBeInTheDocument();
+    }
+    expect(screen.queryByRole("heading", { name: /Connect MCP server/i })).not.toBeInTheDocument();
+
+    // Every card is now disabled, so the panel's Add source button has nothing to open.
+    await user.click(
+      screen.getByRole("button", { name: /Add tools, resources, prompts, or agents/i }),
+    );
+    await user.click(screen.getByRole("button", { name: "Add source" }));
+    expect(screen.getByRole("heading", { name: "Connect a source" })).toBeInTheDocument();
   });
 
   it("should set step back to details if handleSkipForNow is called and serverDetails is null", async () => {

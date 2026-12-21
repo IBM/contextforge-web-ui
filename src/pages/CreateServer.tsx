@@ -7,6 +7,8 @@ import { useAuth } from "@/auth/useAuth";
 import { MCPIcon } from "@/components/icons/MCPIcon";
 import { CreateServerForm } from "@/components/gateways/CreateServerForm";
 import { SourceSelection } from "@/components/gateways/SourceSelection";
+import { ConnectAgentForm } from "@/components/agents/ConnectAgentForm";
+import { MCPServerForm } from "@/components/mcp-servers/MCPServerForm";
 import type { ActionCard, CreateServerDetails } from "@/components/gateways/types";
 import {
   Accordion,
@@ -33,8 +35,6 @@ import {
 } from "@/lib/serverStatus";
 import type { MCPServer, VirtualServer, VirtualServerTag } from "@/types/server";
 
-const SERVERS_FORM_PATH = "/app/servers?openForm=true";
-const AGENTS_FORM_PATH = "/app/agents?openForm=true";
 const EDIT_SERVER_ID_QUERY_PARAM = "editServerId";
 const MCP_SERVERS_QUERY_PATH = "/v1/mcp-servers?limit=100&include_inactive=true";
 // gateway_id=null lists tools not owned by any gateway (REST, A2A, ...); only REST ones are offered here, on purpose.
@@ -42,6 +42,7 @@ const GATEWAYLESS_TOOLS_QUERY_PATH = "/tools?limit=1000&include_inactive=true&ga
 const COMPONENT_PAGE_SIZE = 100;
 
 type CreateServerStep = "details" | "sources";
+type ConnectingSource = "mcpServer" | "agent";
 type ListedMCPServer = MCPServer & {
   tool_count?: number;
   resource_count?: number;
@@ -639,12 +640,9 @@ function EditMCPServersSection({
   const loadingSourcesMessage = intl.formatMessage({ id: "gateways.source.loadingSources" });
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="border-t border-border pt-7 dark:border-[#2b2b2f]"
-    >
+    <section aria-labelledby={headingId} className="border-t border-border pt-7">
       <div className="flex items-center gap-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground dark:bg-[#252529]">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
           <MCPIcon className="size-5 [&_path]:fill-current" />
         </span>
         <h2 id={headingId} className="text-sm font-semibold text-foreground">
@@ -704,7 +702,7 @@ function RestToolsSection({
 }) {
   const intl = useIntl();
   const headingId = useId();
-  const { data, error, isLoading } = useQuery<GatewayTool[] | { tools: GatewayTool[] }>(
+  const { data, error } = useQuery<GatewayTool[] | { tools: GatewayTool[] }>(
     GATEWAYLESS_TOOLS_QUERY_PATH,
   );
   const tools = useMemo(
@@ -716,13 +714,12 @@ function RestToolsSection({
   );
   const selectedToolIdSet = useMemo(() => new Set(selectedToolIds), [selectedToolIds]);
 
+  if (!error && tools.length === 0) return null;
+
   return (
-    <section
-      aria-labelledby={headingId}
-      className="border-t border-border pt-7 dark:border-[#2b2b2f]"
-    >
+    <section aria-labelledby={headingId} className="border-t border-border pt-7">
       <div className="flex items-center gap-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground dark:bg-[#252529]">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
           <Code className="size-5" aria-hidden="true" />
         </span>
         <h2 id={headingId} className="text-sm font-semibold text-foreground">
@@ -730,9 +727,7 @@ function RestToolsSection({
         </h2>
       </div>
 
-      {isLoading && <SourcesLoadingStatus message={intl.formatMessage({ id: "common.loading" })} />}
-
-      {!isLoading && error && (
+      {error && (
         <p
           role="alert"
           className="mt-5 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
@@ -741,13 +736,7 @@ function RestToolsSection({
         </p>
       )}
 
-      {!isLoading && !error && tools.length === 0 && (
-        <p className="py-10 text-center text-sm text-muted-foreground">
-          {intl.formatMessage({ id: "gateways.editServer.noRestTools" })}
-        </p>
-      )}
-
-      {!isLoading && !error && tools.length > 0 && (
+      {!error && tools.length > 0 && (
         <div className="mt-5">
           <ComponentGroup
             components={tools}
@@ -763,8 +752,13 @@ function RestToolsSection({
 export function CreateServer() {
   const intl = useIntl();
   const { navigate, path } = useRouter();
+  const { hasPermission, permissionsLoading } = useAuth();
+  const canConnectMCPServer = !permissionsLoading && hasPermission("gateways.create");
+  const canConnectAgent = !permissionsLoading && hasPermission("a2a.create");
   const editServerId = useMemo(() => readEditServerIdFromPath(path), [path]);
   const [step, setStep] = useState<CreateServerStep>("details");
+  const [connectingSource, setConnectingSource] = useState<ConnectingSource | null>(null);
+  const [sourcesPanelOpen, setSourcesPanelOpen] = useState(false);
   const [serverDetails, setServerDetails] = useState<CreateServerDetails | null>(null);
   const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([]);
   const [selectedSourceNames, setSelectedSourceNames] = useState<Record<string, string>>({});
@@ -829,14 +823,16 @@ export function CreateServer() {
         title: intl.formatMessage({ id: "gateways.action.mcpServer.title" }),
         description: intl.formatMessage({ id: "gateways.action.mcpServer.description" }),
         buttonText: intl.formatMessage({ id: "gateways.action.connect" }),
-        onAction: () => navigate(SERVERS_FORM_PATH),
+        disabled: !canConnectMCPServer,
+        onAction: () => setConnectingSource("mcpServer"),
       },
       {
         icon: Bot,
         title: intl.formatMessage({ id: "gateways.action.aiAgent.title" }),
         description: intl.formatMessage({ id: "gateways.action.aiAgent.description" }),
         buttonText: intl.formatMessage({ id: "gateways.action.connect" }),
-        onAction: () => navigate(AGENTS_FORM_PATH),
+        disabled: !canConnectAgent,
+        onAction: () => setConnectingSource("agent"),
       },
       {
         icon: Code,
@@ -857,7 +853,7 @@ export function CreateServer() {
         onAction: () => undefined,
       },
     ],
-    [intl, navigate],
+    [intl, canConnectAgent, canConnectMCPServer],
   );
 
   const handleSkipForNow = async () => {
@@ -941,11 +937,43 @@ export function CreateServer() {
     }
   };
 
+  if (
+    !isEditMode &&
+    step === "sources" &&
+    connectingSource &&
+    (connectingSource === "mcpServer" ? canConnectMCPServer : canConnectAgent)
+  ) {
+    // A cancelled connect adds nothing, so the panel returns the way it was left.
+    const leaveConnectForm = (connected: boolean) => {
+      setConnectingSource(null);
+      setSourcesPanelOpen(connected);
+    };
+
+    return (
+      <main className="px-6 py-10">
+        {connectingSource === "mcpServer" ? (
+          <MCPServerForm
+            isOpen
+            exposeAfterCreate={false}
+            onToggle={() => leaveConnectForm(false)}
+            onSuccess={() => leaveConnectForm(true)}
+          />
+        ) : (
+          <ConnectAgentForm
+            onCancel={() => leaveConnectForm(false)}
+            onCreated={() => leaveConnectForm(true)}
+          />
+        )}
+      </main>
+    );
+  }
+
   if (!isEditMode && step === "sources") {
     return (
       <main className="px-6 py-10">
         <SourceSelection
           actionCards={actionCards}
+          defaultPanelOpen={sourcesPanelOpen}
           associatedMCPServerIds={serverDetails?.associatedMCPServerIds}
           associatedA2aAgents={serverDetails?.associatedA2aAgents}
           initialSelectedMCPServerIds={selectedSourceIds}

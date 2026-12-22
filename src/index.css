@@ -53,6 +53,9 @@
   /* Figma's `text-xxs` step, below Tailwind's built-in scale. */
   --text-xxs: 10px;
   --text-xxs--line-height: 16px;
+  /* Figma's `text-sm` step, between Tailwind's `text-xs` and `text-sm`. */
+  --text-xsm: 13px;
+  --text-xsm--line-height: 16px;
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);

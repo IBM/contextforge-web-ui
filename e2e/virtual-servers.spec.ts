@@ -377,7 +377,7 @@ test.describe("Virtual Servers page", () => {
     await page.getByRole("button", { name: "Continue" }).click();
     await page
       .getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       })
       .click();
 
@@ -397,7 +397,7 @@ test.describe("Virtual Servers page", () => {
     await page.getByRole("button", { name: "Continue" }).click();
     await page
       .getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       })
       .click();
 
@@ -441,11 +441,11 @@ test.describe("Virtual Servers page", () => {
     await page.getByRole("button", { name: "Continue" }).click();
     await page
       .getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       })
       .click();
     await page.getByRole("checkbox", { name: "Select github-mcp" }).check();
-    await page.getByRole("button", { name: "Submit" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
 
     await expect(page.getByRole("alert")).toHaveText("github-mcp: Unable to load tools");
     await expect(page).toHaveURL(/\/app\/gateways\/create-server$/);
@@ -1962,12 +1962,12 @@ test.describe("Virtual Servers page", () => {
     await page.getByRole("button", { name: "Continue" }).click();
     await page
       .getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       })
       .click();
     await page.getByRole("checkbox", { name: "Select github-mcp" }).check();
-    await expect(page.getByRole("button", { name: "Submit" })).toBeVisible();
-    await page.getByRole("button", { name: "Submit" }).click();
+    await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
+    await page.getByRole("button", { name: "Continue" }).click();
 
     await expect.poll(() => createPayload).not.toBeNull();
     expect(createPayload).toMatchObject({
@@ -2052,12 +2052,12 @@ test.describe("Virtual Servers page", () => {
     await page.getByRole("button", { name: "Continue" }).click();
     await page
       .getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       })
       .click();
     await page.getByRole("checkbox", { name: "Select github-mcp" }).check();
     await page.getByRole("checkbox", { name: "Select slack-mcp" }).check();
-    await page.getByRole("button", { name: "Submit" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
 
     await expect.poll(() => createPayload).not.toBeNull();
     expect(createPayload).toMatchObject({

@@ -6,7 +6,10 @@ import { ConnectSourceCard } from "@/components/gateways/ConnectSourceCard";
 import { VirtualServerCard } from "@/components/gateways/VirtualServerCard";
 import { VirtualServerDetailsPanel } from "@/components/gateways/VirtualServerDetailsPanel";
 import { ConfirmDialog } from "@/components/servers/ConfirmDialog";
+import { Button } from "@/components/ui/button";
+import { ListSearch } from "@/components/ui/list-search";
 import { Loading } from "@/components/ui/loading";
+import { Typography } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   deleteVirtualServer,
@@ -15,8 +18,9 @@ import {
   updateVirtualServerComponents,
   updateVirtualServerTags,
 } from "@/api/virtualServers";
-import { ApiError } from "@/api/client";
+import { api, ApiError } from "@/api/client";
 import { useAuth } from "@/auth/useAuth";
+import { useLocalSearch } from "@/hooks/useLocalSearch";
 import { useQuery } from "@/hooks/useQuery";
 import { useRouter } from "@/router";
 import type { A2AAgentRead } from "@/generated/types";
@@ -35,6 +39,11 @@ export function Gateways() {
   const canCreateServer = !permissionsLoading && hasPermission("servers.create");
   const { data, error, isLoading, refetch, setData } =
     useQuery<VirtualServersResponse>(SERVERS_QUERY_PATH);
+  // Pages fetched past the first, which the query itself never returns.
+  const [loadedPages, setLoadedPages] = useState<VirtualServer[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const canReadAgents = !permissionsLoading && hasPermission("a2a.read");
   const headingRef = useRef<HTMLHeadingElement>(null);
   const pendingDeleteServerIdRef = useRef<string | null>(null);
@@ -50,9 +59,43 @@ export function Gateways() {
   const [deactivateServer, setDeactivateServer] = useState<VirtualServer | null>(null);
   const [pendingToggleServerId, setPendingToggleServerId] = useState<string | null>(null);
   const servers = useMemo(
-    () => (data?.servers ?? []).filter((server) => !deletedServerIds.has(server.id)),
-    [data?.servers, deletedServerIds],
+    () =>
+      [...(data?.servers ?? []), ...loadedPages].filter(
+        (server) => !deletedServerIds.has(server.id),
+      ),
+    [data?.servers, loadedPages, deletedServerIds],
   );
+  const getServerText = useCallback(
+    (server: VirtualServer) => `${server.name} ${server.description ?? ""} ${server.id}`,
+    [],
+  );
+  const { query, setQuery, results: visibleServers } = useLocalSearch(servers, getServerText);
+
+  useEffect(() => {
+    if (data) setNextCursor(data.nextCursor ?? null);
+  }, [data]);
+
+  const handleLoadMore = useCallback(async () => {
+    if (!nextCursor || isLoadingMore) return;
+
+    setIsLoadingMore(true);
+    setLoadMoreError(null);
+    try {
+      const params = new URLSearchParams({
+        limit: String(DEFAULT_PAGE_SIZE),
+        include_inactive: "true",
+        include_pagination: "true",
+        cursor: nextCursor,
+      });
+      const page = await api.get<VirtualServersResponse>(`/v1/virtual-servers?${params}`);
+      setLoadedPages((previous) => [...previous, ...(page.servers ?? [])]);
+      setNextCursor(page.nextCursor ?? null);
+    } catch (err) {
+      setLoadMoreError(sanitizeError(err));
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [nextCursor, isLoadingMore]);
   // The server payload carries agent ids only, so skills come from the agent list.
   const hasAssociatedAgents = servers.some(
     (server) => (server.associatedA2aAgents?.length ?? 0) > 0,
@@ -88,6 +131,9 @@ export function Gateways() {
               ),
             }
           : previous,
+      );
+      setLoadedPages((previous) =>
+        previous.map((candidate) => (candidate.id === updated.id ? updated : candidate)),
       );
       setDetailsServer((current) => (current?.id === updated.id ? updated : current));
     },
@@ -261,21 +307,34 @@ export function Gateways() {
 
   return (
     <div className="p-6">
-      <div className="mb-6 flex items-center gap-2">
-        <h1 ref={headingRef} tabIndex={-1} className="text-base font-semibold text-foreground">
-          {intl.formatMessage({ id: "gateways.title" })}
-        </h1>
-        <Tooltip>
-          <TooltipTrigger
-            aria-label={intl.formatMessage({ id: "gateways.titleTooltip.trigger" })}
-            className="rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Info className="size-4" aria-hidden="true" />
-          </TooltipTrigger>
-          <TooltipContent side="right">
-            {intl.formatMessage({ id: "gateways.titleTooltip" })}
-          </TooltipContent>
-        </Tooltip>
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2">
+          <h1 ref={headingRef} tabIndex={-1} className="text-base font-semibold text-foreground">
+            {intl.formatMessage({ id: "gateways.title" })}
+          </h1>
+          <Tooltip>
+            <TooltipTrigger
+              aria-label={intl.formatMessage({ id: "gateways.titleTooltip.trigger" })}
+              className="rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Info className="size-4" aria-hidden="true" />
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              {intl.formatMessage({ id: "gateways.titleTooltip" })}
+            </TooltipContent>
+          </Tooltip>
+        </div>
+        {servers.length > 0 && (
+          <ListSearch
+            value={query}
+            onChange={setQuery}
+            ariaLabel={intl.formatMessage(
+              { id: "common.searchLabel" },
+              { entity: intl.formatMessage({ id: "gateways.title" }) },
+            )}
+            placeholder={intl.formatMessage({ id: "common.search" })}
+          />
+        )}
       </div>
 
       {isLoading && (
@@ -304,10 +363,21 @@ export function Gateways() {
         </div>
       )}
 
+      {!isLoading && !error && servers.length === 0 && !canCreateServer && (
+        <div className="flex flex-col items-center justify-center gap-1 p-12 text-center">
+          <Typography variant="heading3" as="p">
+            {intl.formatMessage({ id: "gateways.empty.title" })}
+          </Typography>
+          <Typography variant="caption">
+            {intl.formatMessage({ id: "gateways.empty.description" })}
+          </Typography>
+        </div>
+      )}
+
       {!isLoading && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 2xl:grid-cols-3">
           {canCreateServer && <ConnectSourceCard onAction={() => navigate(CREATE_SERVER_PATH)} />}
-          {servers.map((server) => (
+          {visibleServers.map((server) => (
             <VirtualServerCard
               key={server.id}
               server={server}
@@ -330,6 +400,34 @@ export function Gateways() {
               }
             />
           ))}
+        </div>
+      )}
+
+      {!isLoading && query.trim() && visibleServers.length === 0 && (
+        <p className="mt-6 text-sm text-muted-foreground">
+          {intl.formatMessage({ id: "common.search.noResults" })}
+        </p>
+      )}
+
+      {!isLoading && !query.trim() && nextCursor && (
+        <div className="mt-6 flex flex-col items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="shadow-none"
+            onClick={() => void handleLoadMore()}
+            disabled={isLoadingMore}
+            aria-label={intl.formatMessage({ id: "gateways.list.loadMoreLabel" })}
+          >
+            {intl.formatMessage({
+              id: isLoadingMore ? "gateways.list.loadingMore" : "gateways.list.loadMore",
+            })}
+          </Button>
+          {loadMoreError && (
+            <p role="alert" className="text-xsm text-destructive">
+              {loadMoreError}
+            </p>
+          )}
         </div>
       )}
 

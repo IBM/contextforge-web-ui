@@ -42,7 +42,7 @@ function buildFourActionCards() {
     },
     {
       icon: Bot,
-      title: "AI agent",
+      title: "Agent",
       description: "Add an agent over A2A, OpenAI, or Anthropic protocols",
       buttonText: "Connect",
       onAction: aiAction,
@@ -131,7 +131,7 @@ describe("SourceSelection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
 
@@ -146,7 +146,7 @@ describe("SourceSelection", () => {
     await user.click(githubCheckbox);
 
     expect(githubCheckbox).toBeChecked();
-    expect(screen.getByRole("button", { name: "Submit" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
 
     await user.click(githubCheckbox);
 
@@ -176,7 +176,7 @@ describe("SourceSelection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
 
@@ -203,7 +203,7 @@ describe("SourceSelection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
 
@@ -234,7 +234,7 @@ describe("SourceSelection", () => {
     );
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
 
@@ -289,7 +289,7 @@ describe("SourceSelection", () => {
     );
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
 
@@ -332,7 +332,7 @@ describe("SourceSelection", () => {
 
     renderWithProviders(<SourceSelection actionCards={cards} />);
 
-    await user.click(screen.getByTestId("action-card-AI agent"));
+    await user.click(screen.getByTestId("action-card-Agent"));
     expect(screen.getAllByRole("button", { name: "Connect" })).toHaveLength(1);
 
     await user.click(screen.getByRole("button", { name: "Connect" }));
@@ -399,7 +399,7 @@ describe("SourceSelection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
 
@@ -413,7 +413,7 @@ describe("SourceSelection", () => {
     }
   });
 
-  it("warns at submit only about selected sources with nothing to add", async () => {
+  it("keeps a source with nothing to add selectable and submittable", async () => {
     const user = userEvent.setup();
     server.use(
       http.get("*/v1/mcp-servers", () =>
@@ -452,19 +452,16 @@ describe("SourceSelection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
     await screen.findByText("full-src");
 
     await user.click(screen.getByRole("checkbox", { name: "Select full-src" }));
-    expect(screen.queryByText(/no components to add yet/)).not.toBeInTheDocument();
-
     await user.click(screen.getByRole("checkbox", { name: "Select empty-src" }));
-    expect(screen.getByText(/empty-src has no components to add yet/)).toBeInTheDocument();
 
-    // Non-blocking: submitting stays available.
-    expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled();
+    expect(screen.queryByText(/no components to add yet/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
   });
 
   it("reports the selected source names to the caller", async () => {
@@ -498,7 +495,7 @@ describe("SourceSelection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
     await screen.findByText("alpha");
@@ -532,7 +529,7 @@ describe("SourceSelection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
     await screen.findByText("beta");
@@ -594,7 +591,7 @@ describe("SourceSelection", () => {
     );
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
 
@@ -645,7 +642,7 @@ describe("SourceSelection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
 
@@ -659,7 +656,7 @@ describe("SourceSelection", () => {
     await user.click(screen.getByRole("checkbox", { name: "Select router agent" }));
 
     expect(onSelectSources).toHaveBeenLastCalledWith([], {}, ["a-1"]);
-    expect(screen.getByRole("button", { name: "Submit" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
   });
 
   it("keeps MCP servers selectable when the agent list fails to load", async () => {
@@ -685,7 +682,7 @@ describe("SourceSelection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Add tools, resources, prompts, and agents from connected sources",
+        name: "Add tools, resources, prompts, or agents.",
       }),
     );
 

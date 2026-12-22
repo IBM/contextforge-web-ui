@@ -609,7 +609,7 @@ describe("AuthContext", () => {
       },
       csrfToken: "session-csrf-token",
     });
-    vi.mocked(featuresApi.get).mockResolvedValueOnce({ a2a: true });
+    vi.mocked(featuresApi.get).mockResolvedValueOnce({ a2a: true, query_param_auth: false });
 
     render(
       <AuthProvider>
@@ -671,7 +671,7 @@ describe("AuthContext", () => {
     });
     expect(screen.getByTestId("features-a2a")).toHaveTextContent("unknown");
 
-    vi.mocked(featuresApi.get).mockResolvedValueOnce({ a2a: true });
+    vi.mocked(featuresApi.get).mockResolvedValueOnce({ a2a: true, query_param_auth: false });
     await act(async () => {
       screen.getByRole("button", { name: "refresh features" }).click();
     });
@@ -682,7 +682,7 @@ describe("AuthContext", () => {
 
   it("ignores a refresh once the feature flags are known", async () => {
     vi.mocked(api.get).mockResolvedValueOnce(AUTHENTICATED_SESSION);
-    vi.mocked(featuresApi.get).mockResolvedValueOnce({ a2a: true });
+    vi.mocked(featuresApi.get).mockResolvedValueOnce({ a2a: true, query_param_auth: false });
 
     render(
       <AuthProvider>

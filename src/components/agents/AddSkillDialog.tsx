@@ -106,9 +106,7 @@ export function AddSkillDialog({
             <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded bg-agent-icon-bg">
               <AgentIcon className="h-3.5 w-3.5 text-black" aria-hidden="true" />
             </div>
-            <DialogTitle className="text-sm font-medium leading-none">
-              {intl.formatMessage({ id: "agents.skills.add.title" })}
-            </DialogTitle>
+            <DialogTitle>{intl.formatMessage({ id: "agents.skills.add.title" })}</DialogTitle>
           </div>
           <DialogDescription className="sr-only">
             {intl.formatMessage({ id: "agents.skills.add.description" })}

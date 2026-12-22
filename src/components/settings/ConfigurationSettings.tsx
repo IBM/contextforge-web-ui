@@ -218,9 +218,9 @@ function ExportSection() {
       </div>
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         {/* Fires after the close animation; frees the export data. */}
-        <DialogContent className="gap-4 rounded-xl p-6" onCloseAutoFocus={() => setPreview(null)}>
+        <DialogContent className="rounded-xl" onCloseAutoFocus={() => setPreview(null)}>
           <DialogHeader className="space-y-4">
-            <DialogTitle className="flex items-center gap-2 text-sm font-medium leading-5 tracking-normal">
+            <DialogTitle className="gap-2">
               <span className="flex size-6 items-center justify-center rounded-sm bg-config-export-icon-bg text-black">
                 <ArrowUpFromLine className="size-4" aria-hidden />
               </span>
@@ -346,9 +346,9 @@ function ImportSection() {
       {/* No closing mid-import: aborting the request wouldn't stop the server. */}
       <Dialog open={confirmOpen} onOpenChange={(open) => !isLoading && setConfirmOpen(open)}>
         {/* Fires after the close animation; frees the file data. */}
-        <DialogContent className="gap-4 rounded-xl p-6" onCloseAutoFocus={reset}>
+        <DialogContent className="rounded-xl" onCloseAutoFocus={reset}>
           <DialogHeader className="space-y-4">
-            <DialogTitle className="flex items-center gap-2 text-sm font-medium leading-5 tracking-normal">
+            <DialogTitle className="gap-2">
               <span className="flex size-6 items-center justify-center rounded-sm bg-config-icon-bg text-black">
                 <ArrowDownFromLine className="size-4" aria-hidden />
               </span>

@@ -2,6 +2,7 @@ import { render, screen, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "./tooltip";
+import { I18nProvider } from "@/i18n";
 import {
   Sidebar,
   SidebarContent,
@@ -35,7 +36,11 @@ vi.mock("../../hooks/use-mobile", () => ({
 }));
 
 const renderWithProvider = (ui: React.ReactElement) => {
-  return render(<TooltipProvider>{ui}</TooltipProvider>);
+  return render(
+    <I18nProvider>
+      <TooltipProvider>{ui}</TooltipProvider>
+    </I18nProvider>,
+  );
 };
 
 describe("Sidebar Components", () => {

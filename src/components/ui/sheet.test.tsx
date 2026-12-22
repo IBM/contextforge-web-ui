@@ -1,9 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { renderWithProviders } from "@/test/test-utils";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "./sheet";
 
 const renderSheet = (props: React.ComponentProps<typeof SheetContent> = {}) =>
-  render(
+  renderWithProviders(
     <Sheet open={true}>
       <SheetContent data-testid="content" {...props}>
         <SheetTitle>Title</SheetTitle>

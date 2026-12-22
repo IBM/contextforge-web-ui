@@ -75,7 +75,7 @@ export function ResourcePreviewPane({
     <div className="space-y-6">
       <ResourceArgsForm args={args} placeholders={placeholders} onChange={setArgs} />
 
-      <div className="space-y-4">
+      <div className="space-y-4 pt-2">
         <Tabs value={language} onValueChange={handleLanguageChange}>
           <div className="mb-2 flex items-center justify-between gap-4">
             <TabsList>

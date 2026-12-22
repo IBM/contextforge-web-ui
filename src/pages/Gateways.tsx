@@ -453,7 +453,6 @@ export function Gateways() {
         )}
         confirmLabel={intl.formatMessage({ id: "gateways.card.deactivate" })}
         cancelLabel={intl.formatMessage({ id: "common.button.cancel" })}
-        variant="destructive"
         onConfirm={confirmDeactivate}
         isLoading={pendingToggleServerId === deactivateServer?.id}
         loadingLabel={intl.formatMessage({ id: "gateways.state.deactivating" })}
@@ -471,7 +470,6 @@ export function Gateways() {
         )}
         confirmLabel={intl.formatMessage({ id: "common.button.delete" })}
         cancelLabel={intl.formatMessage({ id: "common.button.cancel" })}
-        variant="destructive"
         onConfirm={confirmDelete}
         isLoading={pendingDeleteServerId === deleteServer?.id}
         loadingLabel={intl.formatMessage({ id: "gateways.delete.deleting" })}

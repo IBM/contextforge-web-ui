@@ -1621,7 +1621,6 @@ export function ServerCatalog() {
         }
         confirmLabel={intl.formatMessage({ id: "mcpServer.catalog.disconnect" })}
         cancelLabel={intl.formatMessage({ id: "common.button.cancel" })}
-        variant="destructive"
         onConfirm={confirmDisconnect}
         isLoading={disconnectServer ? disconnectingServerIds.has(disconnectServer.id) : false}
         loadingLabel={intl.formatMessage({ id: "mcpServer.catalog.disconnecting" })}

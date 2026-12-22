@@ -96,7 +96,7 @@
     "globals": "^16.0.0",
     "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
-    "jsdom": "^25.0.1",
+    "jsdom": "^29.1.1",
     "lint-staged": "^17.3.0",
     "msw": "^2.14.2",
     "orval": "^8.18.0",
@@ -110,7 +110,7 @@
   "overrides": {
     "cross-spawn": "8.0.0",
     "execa": "^10.2.1",
-    "minimatch": "11.0.9",
+    "minimatch": "^11.0.10",
     "proxy-addr": "^2.0.8"
   },
   "lint-staged": {

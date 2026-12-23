@@ -107,6 +107,7 @@ function mockTokenExchange(
   ok = true,
   status = 400,
   profile: Record<string, unknown> | null = null,
+  profileErrorStatus = 503,
 ): void {
   gatewayProfileHeaders = undefined;
   vi.stubGlobal(
@@ -119,7 +120,11 @@ function mockTokenExchange(
       if (href === GATEWAY_PROFILE_URL) {
         gatewayProfileHeaders = init?.headers;
         if (!profile) {
-          return { ok: false, status: 503, json: async () => ({ detail: "unavailable" }) };
+          return {
+            ok: false,
+            status: profileErrorStatus,
+            json: async () => ({ detail: "unavailable" }),
+          };
         }
         return { ok: true, status: 200, json: async () => profile };
       }
@@ -284,6 +289,34 @@ describe("GET /auth/sso/callback", () => {
         auth_provider: "sso",
       },
     });
+  });
+
+  it("redirects with an error, without a session, when the gateway rejects the access token", async () => {
+    enableSso();
+    mockDiscoveryFetch();
+    const buildTestApp = await freshBuildTestApp();
+    const app = await buildTestApp();
+    const { state, nonce, binding } = await performLogin(app, "/app/tools");
+
+    mockTokenExchange(
+      { email: "user@example.com", email_verified: true, name: "Test User", nonce },
+      true,
+      400,
+      null,
+      401,
+    );
+    const response = await app.fastify.inject({
+      method: "GET",
+      url: callbackUrl({ code: "auth-code", state }),
+      headers: { cookie: `${SSO_LOGIN_BINDING_COOKIE}=${binding}` },
+    });
+
+    expect(response.statusCode).toBe(302);
+    const location = new URL(response.headers.location as string, "http://bff.test");
+    expect(location.pathname).toBe("/app/login");
+    expect(location.searchParams.get("error")).toBe("sso_gateway_token_rejected");
+    expect(location.searchParams.get("next")).toBe("/app/tools");
+    expect(response.cookies.find((c) => c.name === "bff_sid")).toBeUndefined();
   });
 
   it("clears the binding cookie on success", async () => {

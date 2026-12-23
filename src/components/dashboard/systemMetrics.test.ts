@@ -92,6 +92,29 @@ describe("aggregateSystemStats", () => {
     expect(result?.maxResponseTime).toBeCloseTo(5000, 6);
   });
 
+  it("ignores zero timings from idle A2A agents but keeps measured zeros", () => {
+    const idle = {
+      totalInteractions: 0,
+      minResponseTime: 0,
+      maxResponseTime: 0,
+      avgResponseTime: 0,
+    };
+    const tools = entity({ totalExecutions: 1, minResponseTime: 0.25, maxResponseTime: 0.25 });
+    const mixed = aggregateSystemStats(metrics({ tools, a2aAgents: idle }));
+    expect(mixed?.minResponseTime).toBe(250);
+    expect(mixed?.maxResponseTime).toBe(250);
+
+    const empty = aggregateSystemStats(metrics({ a2aAgents: idle }));
+    expect(empty?.minResponseTime).toBeNull();
+    expect(empty?.maxResponseTime).toBeNull();
+
+    const measured = aggregateSystemStats(
+      metrics({ a2aAgents: { ...idle, totalInteractions: 1 } }),
+    );
+    expect(measured?.minResponseTime).toBe(0);
+    expect(measured?.maxResponseTime).toBe(0);
+  });
+
   it("yields a null average when no type has timing data", () => {
     const result = aggregateSystemStats(metrics({ tools: entity({ totalExecutions: 4 }) }));
     expect(result?.avgResponseTime).toBeNull();

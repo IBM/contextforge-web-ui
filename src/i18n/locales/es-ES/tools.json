@@ -143,7 +143,7 @@
   "tools.details.invoke.copyRawResponse": "Copiar respuesta en vivo sin procesar",
   "tools.details.test.title": "Probar herramienta",
   "tools.details.test.clear": "Limpiar",
-  "tools.details.test.clearAccessible": "Quitar la herramienta seleccionada y volver a los componentes",
+  "tools.details.test.clearAccessible": "Limpiar la herramienta seleccionada y volver a los componentes",
   "tools.details.test.liveMode": "Invocación en vivo",
   "tools.details.test.liveModeDescription": "Las escrituras, las solicitudes externas y el consumo de cuota ocurren de inmediato.",
   "tools.details.test.liveModeWarning": "La invocación en vivo está activada. Revise los argumentos detenidamente o vuelva al modo de vista previa.",

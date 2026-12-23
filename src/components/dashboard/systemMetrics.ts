@@ -80,11 +80,14 @@ export function aggregateSystemStats(metrics: MetricsResponse | undefined): Syst
     loSeconds: number | null | undefined,
     hiSeconds: number | null | undefined,
   ) => {
+    // Idle A2A agents report zero timings even when nothing was measured.
+    if (!(total > 0)) return;
+
     const avg = secondsToMs(avgSeconds);
     const lo = secondsToMs(loSeconds);
     const hi = secondsToMs(hiSeconds);
     executions += total;
-    if (avg != null && total > 0) {
+    if (avg != null) {
       weightedAvgSum += avg * total;
       weightedAvgWeight += total;
     }

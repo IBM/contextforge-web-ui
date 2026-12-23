@@ -137,8 +137,10 @@ export default async function ssoCallbackRoute(fastify: FastifyInstance): Promis
 
       // The gateway owns the Keycloak-role -> platform_admin mapping. Ask for
       // its view before minting the session; only the admin bit changes, so
-      // the Keycloak display name stays. A failed lookup keeps today's
-      // non-admin fallback because permissions are enforced gateway-side.
+      // the Keycloak display name stays. A 401 means that the gateway does not
+      // accept this token at all: a session would only fail on each proxied
+      // call. Any other failed lookup keeps today's non-admin fallback because
+      // permissions are enforced gateway-side.
       try {
         const res = await fetch(`${config.contextforgeUrl}/auth/email/me`, {
           headers: {
@@ -151,6 +153,11 @@ export default async function ssoCallbackRoute(fastify: FastifyInstance): Promis
         if (res.ok) {
           const profile = (await res.json()) as { is_admin?: unknown } | null;
           user.is_admin = profile?.is_admin === true;
+        } else if (res.status === 401) {
+          request.log.error(
+            "Gateway rejected the SSO access token -- check SSO_API_TOKEN_AUTH_ENABLED and the provider's trusted_for_api_auth/api_audience on the gateway",
+          );
+          return reply.redirect(loginErrorRedirect("gateway_token_rejected", loginState.returnTo));
         } else {
           request.log.warn({ status: res.status }, "SSO admin lookup rejected");
         }

@@ -126,9 +126,9 @@ curl -s -X PUT -H "Authorization: Bearer <gateway admin token>" \
   <gateway-url>/auth/sso/admin/providers/keycloak
 ```
 
-Without **both** of these, login succeeds (you land authenticated in the
-SPA), but every proxied API call the dashboard makes 401s — the gateway
-rejects the Keycloak token outright. If you only see this symptom, check
+Without **both** of these, the gateway rejects the Keycloak token outright.
+The login then ends on `/app/login?error=sso_gateway_token_rejected`, and the
+BFF logs `Gateway rejected the SSO access token`. If you see this, check
 `SSO_API_TOKEN_AUTH_ENABLED` first, then the provider's
 `trusted_for_api_auth`/`api_audience`.
 

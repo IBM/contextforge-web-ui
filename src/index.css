@@ -91,6 +91,8 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
   /* Table rows on the page and in drawers */
+  --color-segmented: var(--segmented);
+  --color-segmented-foreground: var(--segmented-foreground);
   --color-row: var(--row);
   --color-row-hover: var(--row-hover);
   --color-row-drawer: var(--row-drawer);
@@ -145,7 +147,9 @@
   --secondary-foreground: var(--color-neutral-800);
   --secondary-hover: var(--color-neutral-300);
 
-  --muted: oklch(0.97 0 0);
+  --muted: oklch(0.983 0 0);
+  --segmented: oklch(0.97 0 0);
+  --segmented-foreground: var(--color-neutral-600);
   --muted-foreground: oklch(0.556 0 0);
 
   --accent: oklch(0.97 0 0);
@@ -255,6 +259,8 @@
   --secondary-foreground: var(--color-neutral-200);
   --secondary-hover: var(--color-neutral-700);
   --muted: oklch(0.269 0 0);
+  --segmented: oklch(0.269 0 0);
+  --segmented-foreground: var(--color-neutral-400);
   --muted-foreground: oklch(0.708 0 0);
   --accent: oklch(0.269 0 0);
   --accent-foreground: var(--color-white);

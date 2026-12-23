@@ -75,7 +75,7 @@ function CatalogViewToggle({
     <div
       role="group"
       aria-label={intl.formatMessage({ id: "mcpServer.catalog.viewOptions" })}
-      className="flex h-10 w-full gap-0 rounded-md bg-muted p-1 sm:w-[292px]"
+      className="flex h-10 w-full gap-0 rounded-md bg-segmented p-1 sm:w-[292px]"
     >
       <Button
         type="button"

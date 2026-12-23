@@ -297,6 +297,7 @@ describe("ToolTryItTab", () => {
 
     render(
       <ToolTryItTab
+        onClear={vi.fn()}
         serverScope={{ serverId: "virtual-server-1", serverName: "Developer tools" }}
         selectedTool={selectedTool}
       />,
@@ -328,6 +329,7 @@ describe("ToolTryItTab", () => {
 
     render(
       <ToolTryItTab
+        onClear={vi.fn()}
         serverScope={{ serverId: "virtual-server-1", serverName: "Developer tools" }}
         selectedTool={selectedTool}
       />,
@@ -363,6 +365,7 @@ describe("ToolTryItTab", () => {
 
     render(
       <ToolTryItTab
+        onClear={vi.fn()}
         serverScope={{ serverId: "virtual-server-1", serverName: "Developer tools" }}
         selectedTool={selectedTool}
       />,
@@ -388,6 +391,7 @@ describe("ToolTryItTab", () => {
     const secondTool = makeTool({ id: "tool-two", name: "list_issues" });
     const { rerender } = render(
       <ToolTryItTab
+        onClear={vi.fn()}
         serverScope={{ serverId: "virtual-server-1", serverName: "Developer tools" }}
         selectedTool={firstTool}
       />,
@@ -398,6 +402,7 @@ describe("ToolTryItTab", () => {
 
     rerender(
       <ToolTryItTab
+        onClear={vi.fn()}
         serverScope={{ serverId: "virtual-server-1", serverName: "Developer tools" }}
         selectedTool={secondTool}
       />,
@@ -435,6 +440,7 @@ describe("ToolTryItTab", () => {
 
     render(
       <ToolTryItTab
+        onClear={vi.fn()}
         serverScope={{ serverId: "virtual-server-1", serverName: "Developer tools" }}
         selectedTool={selectedTool}
       />,
@@ -462,6 +468,7 @@ describe("ToolTryItTab", () => {
 
     render(
       <ToolTryItTab
+        onClear={vi.fn()}
         serverScope={{ serverId: "virtual-server-1", serverName: "Developer tools" }}
         selectedTool={selectedTool}
       />,

@@ -142,7 +142,6 @@
   "tools.details.invoke.rawResponse": "Resposta bruta em tempo real",
   "tools.details.invoke.copyRawResponse": "Copiar resposta bruta em tempo real",
   "tools.details.test.title": "Testar ferramenta",
-  "tools.details.test.clear": "Limpar",
   "tools.details.test.clearAccessible": "Limpar a ferramenta selecionada e voltar aos componentes",
   "tools.details.test.liveMode": "Invocação em tempo real",
   "tools.details.test.liveModeDescription": "Gravações, solicitações externas e uso de cota acontecem imediatamente.",

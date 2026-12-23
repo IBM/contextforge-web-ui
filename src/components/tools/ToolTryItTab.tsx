@@ -4,6 +4,7 @@ import { useIntl } from "react-intl";
 import { Info, Tag, TriangleAlert, Wrench } from "lucide-react";
 
 import { useAuth } from "@/auth/useAuth";
+import { ComponentTestHeader } from "@/components/common/ComponentTestHeader";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
@@ -42,16 +43,21 @@ const DEFAULT_SNIPPET_LANGUAGE: ToolSnippetLanguage = "curl";
  * panel. */
 const TOOL_DESCRIPTION_TRUNCATE_LENGTH = 130;
 
-export interface ToolTryItTabProps {
+interface ToolTryItTabBaseProps {
   headingRef?: Ref<HTMLHeadingElement>;
   invalidGatewayId?: boolean;
-  onClear?: () => void;
   resultContext?: ComponentProps<typeof ToolLiveInvokeResult>["context"];
-  serverScope?: { serverId: string; serverName: string };
   tools?: Tool[];
   selectedTool: Tool;
   onSelectTool?: (tool: Tool) => void;
 }
+
+/** Scoped (virtual server) testing always renders a Clear button. */
+export type ToolTryItTabProps = ToolTryItTabBaseProps &
+  (
+    | { serverScope: { serverId: string; serverName: string }; onClear: () => void }
+    | { serverScope?: undefined; onClear?: undefined }
+  );
 
 export function ToolTryItTab({
   headingRef,
@@ -162,34 +168,15 @@ export function ToolTryItTab({
 
   return (
     <div className="space-y-6">
-      {scopedMode ? (
-        <div className="space-y-2 border-t border-border pt-4">
-          <div className="flex items-center justify-between gap-4">
-            <h3 ref={headingRef} tabIndex={-1} className="text-sm font-semibold text-foreground">
-              {intl.formatMessage({ id: "tools.details.test.title" })}
-            </h3>
-            {onClear && (
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                aria-label={intl.formatMessage({ id: "tools.details.test.clearAccessible" })}
-                onClick={onClear}
-              >
-                {intl.formatMessage({ id: "tools.details.test.clear" })}
-              </Button>
-            )}
-          </div>
-          <Badge
-            variant="secondary"
-            className="inline-flex max-w-full items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs text-muted-foreground"
-          >
-            <Wrench className="size-3 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 truncate" title={selectedToolLabel}>
-              {selectedToolLabel}
-            </span>
-          </Badge>
-        </div>
+      {serverScope ? (
+        <ComponentTestHeader
+          title={intl.formatMessage({ id: "tools.details.test.title" })}
+          icon={Wrench}
+          label={selectedToolLabel}
+          onClear={onClear}
+          clearAccessibleLabel={intl.formatMessage({ id: "tools.details.test.clearAccessible" })}
+          headingRef={headingRef}
+        />
       ) : (
         <div className="space-y-3">
           <h3 ref={headingRef} className="text-sm font-semibold text-foreground">

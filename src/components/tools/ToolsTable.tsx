@@ -71,7 +71,7 @@ export function ToolsTable({
             <TableRow
               key={tool.id}
               data-state={selectedToolId === tool.id ? "selected" : undefined}
-              className="border-0 bg-neutral-50 hover:bg-neutral-50 data-[state=selected]:bg-neutral-50 dark:bg-neutral-800/50 dark:hover:bg-neutral-800/50 dark:data-[state=selected]:bg-neutral-800/50 [&>td:first-child]:rounded-l-lg [&>td:last-child]:rounded-r-lg"
+              className="border-0 bg-row-drawer hover:bg-row-drawer data-[state=selected]:bg-row-drawer [&>td:first-child]:rounded-l-lg [&>td:last-child]:rounded-r-lg"
             >
               <TableCell className="px-4 py-3 text-sm text-foreground">
                 <TruncatedText asChild tooltipContent={tool.displayName || tool.title || tool.name}>

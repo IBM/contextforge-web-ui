@@ -35,8 +35,7 @@
   /* Main content area token */
   --color-main: var(--main);
 
-  /* App frame behind the sidebar and header (the AppShell area). Figma's
-     "Colors / UI" calls this token canvas. */
+  /* App frame behind the sidebar and header. */
   --color-shell: var(--shell);
   --color-shell-muted-foreground: var(--shell-muted-foreground);
   --color-shell-hover: var(--shell-hover);
@@ -91,6 +90,10 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  /* Table rows on the page and in drawers */
+  --color-row: var(--row);
+  --color-row-hover: var(--row-hover);
+  --color-row-drawer: var(--row-drawer);
   /* Tool-specific semantic tokens */
   --color-tool-icon-bg: var(--tool-icon-bg);
   --color-prompt-icon-bg: var(--prompt-icon-bg);
@@ -164,7 +167,6 @@
   --floating: var(--color-white);
   --floating-border: var(--color-neutral-200);
   --floating-muted: var(--color-neutral-100);
-  --tooltip-muted: var(--color-neutral-800);
 
   /* Main content area — slightly off-white to distinguish from sidebar */
   --main: oklch(0.985 0 0);
@@ -178,6 +180,9 @@
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
   --card: oklch(0.985 0 0);
+  --row: color-mix(in oklab, var(--color-white) 80%, transparent);
+  --row-hover: var(--color-neutral-100);
+  --row-drawer: color-mix(in oklab, var(--color-neutral-50) 60%, transparent);
   --card-foreground: var(--color-black);
   --popover: var(--color-white);
   --popover-foreground: var(--color-black);
@@ -237,6 +242,9 @@
   --background: var(--color-neutral-900);
   --foreground: var(--color-white);
   --card: var(--color-neutral-900);
+  --row: color-mix(in oklab, var(--color-neutral-800) 50%, transparent);
+  --row-hover: color-mix(in oklab, var(--color-neutral-700) 60%, transparent);
+  --row-drawer: color-mix(in oklab, var(--color-neutral-800) 50%, transparent);
   --card-foreground: var(--color-white);
   --popover: var(--color-neutral-900);
   --popover-foreground: var(--color-white);
@@ -260,7 +268,6 @@
   --floating: var(--color-neutral-800);
   --floating-border: oklch(1 0 0 / 10%);
   --floating-muted: var(--color-neutral-700);
-  --tooltip-muted: var(--color-neutral-600);
   --destructive: oklch(0.704 0.191 22.216);
   --success: var(--color-green-400);
   --warning: var(--color-amber-400);
@@ -295,13 +302,6 @@
   --status-icon: #70f9ff;
   --sparkline-stroke: #70f9ff;
 }
-/* Trial on the MCP servers page: a floating surface that takes the tooltip
-   colour in dark mode. Light mode is unchanged. */
-.dark .floating-tooltip {
-  --floating: var(--tooltip);
-  --floating-muted: var(--tooltip-muted);
-}
-
 /* A transparent track so the scrollbar doesn't paint a solid bar over the
    rounded corners of the box it scrolls in. */
 @utility scrollbar-thin {

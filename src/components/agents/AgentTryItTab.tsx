@@ -92,7 +92,7 @@ export function AgentTryItTab({ agentId, protocolVersion }: AgentTryItTabProps) 
                 send(true);
               }
             }}
-            className="min-h-10 resize-none rounded-none border-0 px-2 py-1 leading-5 text-foreground shadow-none [field-sizing:fixed] placeholder:text-neutral-400 focus-visible:ring-0 focus-visible:ring-offset-0 dark:placeholder:text-neutral-500"
+            className="min-h-10 resize-none rounded-none border-0 px-2 py-1 leading-5 text-foreground shadow-none [field-sizing:fixed] focus-visible:ring-0 focus-visible:ring-offset-0"
           />
           <div className="flex justify-end">
             <Button

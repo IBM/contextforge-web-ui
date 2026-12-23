@@ -90,7 +90,7 @@ export function PromptArgsForm({ args, schema, onChange }: PromptArgsFormProps) 
                   onChange={(event) => handleChange(arg.name, event.target.value)}
                   placeholder={toPlaceholder(arg.description)}
                   required={required}
-                  className="placeholder:text-neutral-400 dark:placeholder:text-neutral-500"
+                  className="placeholder:text-placeholder-foreground"
                 />
               )}
             </Field>

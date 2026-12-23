@@ -118,7 +118,7 @@ export function ResourceTryItTab({
                     { id: "resources.details.selectResource.moreCount" },
                     { count: hiddenCount },
                   )}
-                  className="inline-flex cursor-default items-center rounded-full border border-transparent bg-muted px-3 py-1.5 font-mono text-[12px] text-muted-foreground"
+                  className="inline-flex cursor-default items-center rounded-full border border-transparent bg-muted px-3 py-1.5 font-mono text-[12px] text-chip-foreground"
                 >
                   +{hiddenCount}
                 </span>

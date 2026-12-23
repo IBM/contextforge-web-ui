@@ -27,6 +27,8 @@ interface ServerStatusIndicatorProps {
   onRetry?: () => void;
   authorizationManagementHint?: boolean;
   className?: string;
+  /** Extra classes for the status popover surface. */
+  popoverClassName?: string;
 }
 
 export function ServerStatusIndicator({
@@ -39,6 +41,7 @@ export function ServerStatusIndicator({
   onRetry,
   authorizationManagementHint = false,
   className,
+  popoverClassName,
 }: ServerStatusIndicatorProps) {
   const intl = useIntl();
   const statusDescriptionId = useId();
@@ -171,6 +174,7 @@ export function ServerStatusIndicator({
         { name: server.name },
       )}
       className={className}
+      contentClassName={popoverClassName}
     >
       {interactive ? (
         <ServerStatusDetail

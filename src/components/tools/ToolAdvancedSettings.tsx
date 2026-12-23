@@ -247,7 +247,7 @@ export function ToolAdvancedSettings({
             value={responseFilter}
             onChange={(e) => onResponseFilterChange(e.target.value)}
             placeholder="Optional jq expression applied to the upstream response..."
-            className="rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-neutral-400 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
+            className="rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-placeholder-foreground dark:border-neutral-700 dark:text-neutral-100"
           />
         )}
       </Field>

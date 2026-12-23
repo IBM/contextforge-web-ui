@@ -217,6 +217,7 @@ export function ServersTable({
                       onAuthorize={onAuthorize && (() => onAuthorize(server.id))}
                       onRetry={onRetryOAuthStatus && (() => onRetryOAuthStatus(server.id))}
                       compact
+                      popoverClassName="floating-tooltip"
                     />
                     {renderOAuthValidation?.(server, "actions")}
                   </TableCell>

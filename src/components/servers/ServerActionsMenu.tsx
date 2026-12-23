@@ -49,7 +49,7 @@ export function ServerActionsMenu({
           </span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" role="menu">
+      <DropdownMenuContent align="end" role="menu" className="floating-tooltip">
         {onViewDetails && (
           <DropdownMenuItem onClick={() => onViewDetails(server.id)} role="menuitem">
             {intl.formatMessage({ id: "mcpServer.table.actions.viewDetails" })}

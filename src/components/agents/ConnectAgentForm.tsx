@@ -74,7 +74,7 @@ export function ConnectAgentForm({ onCancel, onCreated }: ConnectAgentFormProps)
       <BackButton onClick={handleBack} />
 
       {form.step === "url" && (
-        <Card>
+        <Card className="rounded-xl border border-border shadow-sm ring-0 dark:border-floating-border dark:inset-shadow-highlight">
           <CardContent>
             <form
               className="space-y-4"

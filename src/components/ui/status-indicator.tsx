@@ -29,6 +29,8 @@ interface StatusIndicatorProps {
   /** Fires on open and on close, for a caller that treats reading the popover as an action. */
   onOpenChange?: (open: boolean) => void;
   className?: string;
+  /** Extra classes for the popover surface. */
+  contentClassName?: string;
 }
 
 const LAYOUT_CLASS = "inline-flex items-center gap-1.5";
@@ -69,6 +71,7 @@ export function StatusIndicator({
   children,
   onOpenChange,
   className,
+  contentClassName,
 }: StatusIndicatorProps) {
   const isAbbreviated = Boolean(fullLabel && fullLabel !== label);
   const layout = cn(LAYOUT_CLASS, SIZE_CLASS[size]);
@@ -101,7 +104,7 @@ export function StatusIndicator({
         align="end"
         // `||` not `??`: a blank label must fall through rather than leave the dialog unnamed.
         aria-label={contentAriaLabel || fullLabel || label}
-        className="w-auto max-w-xs p-3"
+        className={cn("w-auto max-w-xs p-3", contentClassName)}
       >
         {children}
       </PopoverContent>

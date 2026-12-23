@@ -59,7 +59,7 @@ export interface SystemStats {
  * - `executions` sums every type's execution count (plus A2A interactions).
  * - `avgResponseTime` is execution-count weighted, so it is a true mean rather
  *   than a mean-of-means; buckets with no timing data are skipped.
- * - `min`/`max` are the extremes across all types.
+ * - `min`/`max` are the extremes across buckets with executions.
  *
  * Returns `null` when metrics are unavailable (e.g. the request failed or the
  * caller lacks `admin.metrics`).
@@ -84,12 +84,14 @@ export function aggregateSystemStats(metrics: MetricsResponse | undefined): Syst
     const lo = secondsToMs(loSeconds);
     const hi = secondsToMs(hiSeconds);
     executions += total;
-    if (avg != null && total > 0) {
-      weightedAvgSum += avg * total;
-      weightedAvgWeight += total;
+    if (total > 0) {
+      if (avg != null) {
+        weightedAvgSum += avg * total;
+        weightedAvgWeight += total;
+      }
+      if (lo != null) min = min == null ? lo : Math.min(min, lo);
+      if (hi != null) max = max == null ? hi : Math.max(max, hi);
     }
-    if (lo != null) min = min == null ? lo : Math.min(min, lo);
-    if (hi != null) max = max == null ? hi : Math.max(max, hi);
   };
 
   for (const entity of [metrics.tools, metrics.resources, metrics.servers, metrics.prompts]) {

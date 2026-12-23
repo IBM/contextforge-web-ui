@@ -92,6 +92,63 @@ describe("aggregateSystemStats", () => {
     expect(result?.maxResponseTime).toBeCloseTo(5000, 6);
   });
 
+  it("ignores min/max from buckets with no executions", () => {
+    const result = aggregateSystemStats(
+      metrics({
+        tools: entity({
+          totalExecutions: 1,
+          minResponseTime: 0.25,
+          maxResponseTime: 0.25,
+          avgResponseTime: 0.25,
+        }),
+        a2aAgents: {
+          totalInteractions: 0,
+          successRate: 0,
+          minResponseTime: 0,
+          maxResponseTime: 0,
+          avgResponseTime: 0,
+        },
+      }),
+    );
+    expect(result?.minResponseTime).toBeCloseTo(250, 6);
+    expect(result?.maxResponseTime).toBeCloseTo(250, 6);
+  });
+
+  it("keeps a measured zero response time and hides all-idle extrema", () => {
+    const measuredZero = aggregateSystemStats(
+      metrics({
+        tools: entity({
+          totalExecutions: 1,
+          minResponseTime: 0.25,
+          maxResponseTime: 0.25,
+          avgResponseTime: 0.25,
+        }),
+        a2aAgents: {
+          totalInteractions: 1,
+          successRate: 100,
+          minResponseTime: 0,
+          maxResponseTime: 0,
+          avgResponseTime: 0,
+        },
+      }),
+    );
+    expect(measuredZero?.minResponseTime).toBe(0);
+
+    const allIdle = aggregateSystemStats(
+      metrics({
+        a2aAgents: {
+          totalInteractions: 0,
+          minResponseTime: 0,
+          maxResponseTime: 0,
+          avgResponseTime: 0,
+        },
+      }),
+    );
+    expect(allIdle?.minResponseTime).toBeNull();
+    expect(allIdle?.maxResponseTime).toBeNull();
+    expect(formatResponseTime(allIdle?.minResponseTime)).toBe(UNAVAILABLE);
+  });
+
   it("yields a null average when no type has timing data", () => {
     const result = aggregateSystemStats(metrics({ tools: entity({ totalExecutions: 4 }) }));
     expect(result?.avgResponseTime).toBeNull();

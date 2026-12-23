@@ -37,11 +37,18 @@ function TabsList({
 function TabsTrigger({
   className,
   variant = "default",
+  onMouseDown,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Trigger> & { variant?: "default" | "line" }) {
   return (
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
+      onMouseDown={(event) => {
+        onMouseDown?.(event);
+        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey) return;
+        event.preventDefault();
+        event.currentTarget.focus({ focusVisible: false } as FocusOptions);
+      }}
       className={cn(
         "whitespace-nowrap text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-foreground",
         variant === "line" &&

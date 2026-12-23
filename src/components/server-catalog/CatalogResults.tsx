@@ -584,7 +584,7 @@ export function CatalogServerDetailsDialog({
               <ul className="flex flex-wrap gap-2">
                 {tagLabels.map((tag) => (
                   <li key={tag}>
-                    <CardTag variant="neutral">{tag}</CardTag>
+                    <CardTag>{tag}</CardTag>
                   </li>
                 ))}
               </ul>

@@ -166,7 +166,7 @@ export function TagInput({
       onClick={() => inputRef.current?.focus()}
     >
       {value.map((tag, index) => (
-        <CardTag key={`${tag}-${index}`} variant="neutral" className="gap-1">
+        <CardTag key={`${tag}-${index}`} className="gap-1">
           {tag}
           <button
             type="button"

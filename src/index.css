@@ -45,8 +45,6 @@
   /* Compact chips (CardTag and chip-shaped labels). */
   --color-chip: var(--chip);
   --color-chip-foreground: var(--chip-foreground);
-  --color-chip-subtle: var(--chip-subtle);
-  --color-chip-subtle-foreground: var(--chip-subtle-foreground);
   --color-tooltip: var(--tooltip);
   --color-tooltip-foreground: var(--tooltip-foreground);
   --color-primary-hover: var(--primary-hover);
@@ -160,9 +158,7 @@
   --shell-hover: var(--color-neutral-200);
   --placeholder-foreground: var(--color-neutral-400);
   --chip: var(--color-neutral-100);
-  --chip-foreground: var(--color-neutral-800);
-  --chip-subtle: var(--color-neutral-100);
-  --chip-subtle-foreground: var(--color-neutral-700);
+  --chip-foreground: var(--color-neutral-600);
   --tooltip: var(--color-black);
   --tooltip-foreground: var(--color-white);
   --floating: var(--color-white);
@@ -257,9 +253,7 @@
   --shell-hover: var(--color-neutral-800);
   --placeholder-foreground: var(--color-neutral-500);
   --chip: var(--color-neutral-800);
-  --chip-foreground: var(--color-white);
-  --chip-subtle: var(--color-neutral-800);
-  --chip-subtle-foreground: var(--color-white);
+  --chip-foreground: var(--color-neutral-300);
   --tooltip: var(--color-neutral-700);
   --tooltip-foreground: var(--color-white);
   --floating: var(--color-neutral-800);

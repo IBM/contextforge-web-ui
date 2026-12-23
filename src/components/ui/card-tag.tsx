@@ -1,26 +1,12 @@
 import * as React from "react";
-import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-const cardTagVariants = cva(
-  "inline-flex items-center rounded px-1.5 py-1 text-[10px] font-medium leading-none",
-  {
-    variants: {
-      variant: {
-        default: "bg-chip text-chip-foreground",
-        neutral: "bg-chip-subtle text-chip-subtle-foreground",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-    },
-  },
-);
+const CARD_TAG_CLASS =
+  "inline-flex items-center rounded bg-chip px-1.5 py-1 text-xxs font-medium leading-none text-chip-foreground";
 
-export interface CardTagProps
-  extends React.HTMLAttributes<HTMLSpanElement>, VariantProps<typeof cardTagVariants> {
+export interface CardTagProps extends React.HTMLAttributes<HTMLSpanElement> {
   /** Optional text shown in an accessible tooltip on hover/focus. */
   tooltip?: string | null;
 }
@@ -32,9 +18,9 @@ export interface CardTagProps
  * the hint works for keyboard and touch users instead of relying on native
  * `title`.
  */
-export function CardTag({ className, variant, tooltip, children, ...props }: CardTagProps) {
+export function CardTag({ className, tooltip, children, ...props }: CardTagProps) {
   const tag = (
-    <span className={cn(cardTagVariants({ variant }), className)} {...props}>
+    <span className={cn(CARD_TAG_CLASS, className)} {...props}>
       {children}
     </span>
   );
@@ -45,12 +31,10 @@ export function CardTag({ className, variant, tooltip, children, ...props }: Car
 
   return (
     <Tooltip>
-      <TooltipTrigger className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <TooltipTrigger className="inline-flex rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {tag}
       </TooltipTrigger>
       <TooltipContent>{tooltip}</TooltipContent>
     </Tooltip>
   );
 }
-
-export { cardTagVariants };

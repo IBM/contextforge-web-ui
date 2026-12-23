@@ -29,6 +29,7 @@ import type { ConfigExport, ExportEntityType } from "@/api/importExport";
 import { importOutcome, useImportConfig } from "@/hooks/useImportConfig";
 import { useExportConfig } from "@/hooks/useExportConfig";
 import { useAuth } from "@/auth/useAuth";
+import { CardTag } from "@/components/ui/card-tag";
 
 const OUTCOME_TOAST = { success: toast.success, partial: toast.warning, failed: toast.error };
 const IMPORT_MESSAGE = {
@@ -175,13 +176,10 @@ function ExportSection() {
                     aria-labelledby={`${uid}-${type}-label`}
                     aria-describedby={`${uid}-${type}-desc`}
                   />
-                  <span
-                    id={`${uid}-${type}-label`}
-                    className="flex w-fit items-center gap-1.5 rounded-sm bg-chip px-1.5 py-0.5 text-xs font-normal text-chip-foreground"
-                  >
-                    <Icon className="size-3.5" aria-hidden />
+                  <CardTag id={`${uid}-${type}-label`} className="w-fit gap-1">
+                    <Icon className="size-3" aria-hidden />
                     {intl.formatMessage({ id: `settings.configuration.export.label.${type}` })}
-                  </span>
+                  </CardTag>
                   <span
                     id={`${uid}-${type}-desc`}
                     className="truncate text-muted-foreground"

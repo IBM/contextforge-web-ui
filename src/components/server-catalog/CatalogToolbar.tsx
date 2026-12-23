@@ -177,7 +177,7 @@ function CatalogFilterSectionFields({
           </Label>
           {selected.length > 0 && (
             <>
-              <CardTag variant="neutral" className="rounded-full" aria-hidden="true">
+              <CardTag className="rounded-full" aria-hidden="true">
                 {selected.length}
               </CardTag>
               <span id={countId} className="sr-only">
@@ -300,7 +300,7 @@ function CatalogFiltersPopover({
           <Filter className="size-3.5" aria-hidden="true" />
           {intl.formatMessage({ id: "mcpServer.catalog.filters" })}
           {activeFilterCount > 0 && (
-            <CardTag variant="neutral" className="rounded-full" aria-hidden="true">
+            <CardTag className="rounded-full" aria-hidden="true">
               {activeFilterCount}
             </CardTag>
           )}

@@ -24,12 +24,6 @@ describe("CardTag", () => {
     expect(screen.getByText("mime")).toHaveClass("bg-chip", "text-chip-foreground");
   });
 
-  it("applies the neutral variant tokens", () => {
-    renderTag(<CardTag variant="neutral">tag</CardTag>);
-
-    expect(screen.getByText("tag")).toHaveClass("bg-chip-subtle", "text-chip-subtle-foreground");
-  });
-
   it("exposes an accessible tooltip when tooltip text is provided", async () => {
     renderTag(<CardTag tooltip="More info">chip</CardTag>);
 

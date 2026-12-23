@@ -180,7 +180,7 @@ export function PluginDetailsDialog({
               <ul className="flex flex-wrap gap-2">
                 {plugin.hooks.map((hook) => (
                   <li key={hook}>
-                    <CardTag variant="neutral">{hook}</CardTag>
+                    <CardTag>{hook}</CardTag>
                   </li>
                 ))}
               </ul>
@@ -195,7 +195,7 @@ export function PluginDetailsDialog({
               <ul className="flex flex-wrap gap-2">
                 {tagLabels.map((tag) => (
                   <li key={tag}>
-                    <CardTag variant="neutral">{tag}</CardTag>
+                    <CardTag>{tag}</CardTag>
                   </li>
                 ))}
               </ul>

@@ -181,7 +181,7 @@
   --sidebar-ring: oklch(0.708 0 0);
   --card: oklch(0.985 0 0);
   --row: color-mix(in oklab, var(--color-white) 80%, transparent);
-  --row-hover: var(--color-neutral-100);
+  --row-hover: var(--color-white);
   --row-drawer: color-mix(in oklab, var(--color-neutral-50) 60%, transparent);
   --card-foreground: var(--color-black);
   --popover: var(--color-white);
@@ -243,7 +243,7 @@
   --foreground: var(--color-white);
   --card: var(--color-neutral-900);
   --row: color-mix(in oklab, var(--color-neutral-800) 50%, transparent);
-  --row-hover: color-mix(in oklab, var(--color-neutral-700) 60%, transparent);
+  --row-hover: color-mix(in oklab, var(--color-neutral-800) 75%, transparent);
   --row-drawer: color-mix(in oklab, var(--color-neutral-800) 50%, transparent);
   --card-foreground: var(--color-white);
   --popover: var(--color-neutral-900);

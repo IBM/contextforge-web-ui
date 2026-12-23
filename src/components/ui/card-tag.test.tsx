@@ -18,10 +18,16 @@ describe("CardTag", () => {
     expect(tag.closest("button")).toBeNull();
   });
 
-  it("applies the neutral variant classes", () => {
-    renderTag(<CardTag variant="neutral">mime</CardTag>);
+  it("applies the chip token classes", () => {
+    renderTag(<CardTag>mime</CardTag>);
 
-    expect(screen.getByText("mime")).toHaveClass("bg-neutral-100");
+    expect(screen.getByText("mime")).toHaveClass("bg-chip", "text-chip-foreground");
+  });
+
+  it("applies the neutral variant tokens", () => {
+    renderTag(<CardTag variant="neutral">tag</CardTag>);
+
+    expect(screen.getByText("tag")).toHaveClass("bg-chip-subtle", "text-chip-subtle-foreground");
   });
 
   it("exposes an accessible tooltip when tooltip text is provided", async () => {

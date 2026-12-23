@@ -227,15 +227,15 @@ export function PromptDetailsPanel({
                         <Button
                           key={p.id}
                           type="button"
-                          variant={isSelected ? "secondary" : "outline"}
+                          variant={isSelected ? "outline" : "secondary"}
                           size="sm"
                           aria-pressed={isSelected}
                           onClick={() => setSelectedId(p.id)}
                           className={cn(
                             "rounded-full font-mono text-[12px]",
                             isSelected
-                              ? "border-transparent bg-muted text-foreground"
-                              : "text-muted-foreground",
+                              ? "bg-background text-foreground shadow-xs"
+                              : "border-transparent bg-muted text-muted-foreground hover:bg-muted hover:text-foreground dark:bg-muted/50 dark:hover:bg-muted/50",
                           )}
                         >
                           {p.name}

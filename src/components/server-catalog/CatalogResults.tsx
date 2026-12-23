@@ -283,19 +283,19 @@ function CatalogCard({
             <div className="flex items-start justify-between gap-3">
               <CatalogLogo server={server} />
               {oauthState.authRequired || (!server.is_registered && requiresAuthentication) ? (
-                <span className="inline-flex items-center gap-2 rounded-sm bg-muted p-1 text-[10px] font-medium leading-[14px] text-chip-foreground">
+                <CardTag className="gap-2">
                   <KeyRound className="size-3" aria-hidden="true" />
                   {intl.formatMessage({ id: "mcpServer.catalog.authRequired" })}
-                </span>
+                </CardTag>
               ) : server.is_registered ? (
-                <span
+                <CardTag
                   role="img"
                   aria-label={intl.formatMessage({ id: "mcpServer.catalog.authenticated" })}
                   title={intl.formatMessage({ id: "mcpServer.catalog.authenticated" })}
-                  className="inline-flex size-5 items-center justify-center rounded-sm bg-muted text-chip-foreground"
+                  className="size-5 justify-center p-0"
                 >
                   <Lock className="size-3" aria-hidden="true" />
-                </span>
+                </CardTag>
               ) : null}
             </div>
 

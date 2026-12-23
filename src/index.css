@@ -42,8 +42,11 @@
   --color-shell-hover: var(--shell-hover);
 
   --color-placeholder-foreground: var(--placeholder-foreground);
-  /* Text on muted chips, a step above muted-foreground. */
+  /* Compact chips (CardTag and chip-shaped labels). */
+  --color-chip: var(--chip);
   --color-chip-foreground: var(--chip-foreground);
+  --color-chip-subtle: var(--chip-subtle);
+  --color-chip-subtle-foreground: var(--chip-subtle-foreground);
   --color-tooltip: var(--tooltip);
   --color-tooltip-foreground: var(--tooltip-foreground);
   --color-primary-hover: var(--primary-hover);
@@ -103,8 +106,6 @@
   --color-catalog-icon-backing: var(--catalog-icon-backing);
   --color-tool-status-active: var(--tool-status-active);
   --color-tool-status-inactive: var(--tool-status-inactive);
-  --color-tool-badge-bg: var(--tool-badge-bg);
-  --color-tool-badge-fg: var(--tool-badge-fg);
   --color-tool-add-icon-bg: var(--tool-add-icon-bg);
   --color-tool-add-icon-fg: var(--tool-add-icon-fg);
 
@@ -158,7 +159,10 @@
   --shell-muted-foreground: var(--color-neutral-600);
   --shell-hover: var(--color-neutral-200);
   --placeholder-foreground: var(--color-neutral-400);
-  --chip-foreground: var(--color-neutral-600);
+  --chip: var(--color-neutral-100);
+  --chip-foreground: var(--color-neutral-800);
+  --chip-subtle: var(--color-neutral-100);
+  --chip-subtle-foreground: var(--color-neutral-700);
   --tooltip: var(--color-black);
   --tooltip-foreground: var(--color-white);
   --floating: var(--color-white);
@@ -211,8 +215,6 @@
   /* emerald-400 falls under 3:1 on white; .dark restores it */
   --tool-status-active: var(--color-emerald-600);
   --tool-status-inactive: var(--color-neutral-500);
-  --tool-badge-bg: var(--color-neutral-200);
-  --tool-badge-fg: var(--color-neutral-800);
   --tool-add-icon-bg: var(--color-neutral-900);
   --tool-add-icon-fg: var(--color-white);
   /* Status-headline icon accent — cyan for the light background; the .dark
@@ -254,7 +256,10 @@
   --shell-muted-foreground: var(--color-neutral-400);
   --shell-hover: var(--color-neutral-800);
   --placeholder-foreground: var(--color-neutral-500);
-  --chip-foreground: var(--color-neutral-300);
+  --chip: var(--color-neutral-800);
+  --chip-foreground: var(--color-white);
+  --chip-subtle: var(--color-neutral-800);
+  --chip-subtle-foreground: var(--color-white);
   --tooltip: var(--color-neutral-700);
   --tooltip-foreground: var(--color-white);
   --floating: var(--color-neutral-800);
@@ -283,8 +288,6 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
-  --tool-badge-bg: var(--color-neutral-800);
-  --tool-badge-fg: var(--color-white);
   --tool-add-icon-bg: var(--color-white);
   --tool-add-icon-fg: var(--color-neutral-900);
   --tool-status-active: var(--color-emerald-400);

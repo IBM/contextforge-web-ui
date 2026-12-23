@@ -9,8 +9,8 @@ const cardTagVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-tool-badge-bg text-tool-badge-fg",
-        neutral: "bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-white",
+        default: "bg-chip text-chip-foreground",
+        neutral: "bg-chip-subtle text-chip-subtle-foreground",
       },
     },
     defaultVariants: {
@@ -26,7 +26,7 @@ export interface CardTagProps
 }
 
 /**
- * A compact tag chip used inside the tool/resource/prompt cards. Matches the
+ * A compact tag chip, the one chip style for cards, toolbars and labels. Matches the
  * Figma card-tag style (a small squared chip, not the pill-shaped `Badge`).
  * When `tooltip` is provided the chip becomes an accessible tooltip trigger, so
  * the hint works for keyboard and touch users instead of relying on native

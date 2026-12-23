@@ -42,7 +42,7 @@
   --color-shell-hover: var(--shell-hover);
 
   --color-placeholder-foreground: var(--placeholder-foreground);
-  /* Compact chips (CardTag and chip-shaped labels). */
+  /* Chips */
   --color-chip: var(--chip);
   --color-chip-foreground: var(--chip-foreground);
   --color-tooltip: var(--tooltip);

@@ -22,6 +22,7 @@ import {
 } from "@/components/common/VisibilityInfoPopover";
 import { MCPIcon } from "@/components/icons/MCPIcon";
 import { Badge } from "@/components/ui/badge";
+import { CardTag } from "@/components/ui/card-tag";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { InlineTagAdd } from "@/components/ui/inline-tag-add";
@@ -975,15 +976,12 @@ export function VirtualServerDetailsPanel({
                                 key={`${component.type}-${component.id}`}
                                 className="grid min-h-10 grid-cols-[128px_minmax(0,1fr)_minmax(180px,0.9fr)_24px] items-center gap-4 py-1 text-sm"
                               >
-                                <Badge
-                                  variant="draft"
-                                  className="w-fit rounded-md px-2 py-0.5 text-[12px] font-medium text-muted-foreground"
-                                >
-                                  <span className="mr-1.5 inline-flex">
+                                <CardTag className="w-fit gap-1.5 py-0.5 text-xs">
+                                  <span className="inline-flex">
                                     {getComponentIcon(component.type)}
                                   </span>
                                   {getComponentLabel(component.type)}
-                                </Badge>
+                                </CardTag>
                                 {title ? (
                                   <>
                                     <TruncatedText className="min-w-0 text-muted-foreground">

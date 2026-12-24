@@ -176,8 +176,8 @@ function ExportSection() {
                     aria-labelledby={`${uid}-${type}-label`}
                     aria-describedby={`${uid}-${type}-desc`}
                   />
-                  <CardTag id={`${uid}-${type}-label`} className="w-fit gap-1">
-                    <Icon className="size-3" aria-hidden />
+                  <CardTag id={`${uid}-${type}-label`} className="w-fit gap-1.5 py-0.5 text-xs">
+                    <Icon className="size-3.5" aria-hidden />
                     {intl.formatMessage({ id: `settings.configuration.export.label.${type}` })}
                   </CardTag>
                   <span

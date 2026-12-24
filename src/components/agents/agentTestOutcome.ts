@@ -32,6 +32,8 @@ export type AgentTestOutcome =
       kind: "waiting";
       waitingFor: "input" | "auth";
       text: string | null;
+      /** The question alone: the reply message and the task's status message, without artifacts. */
+      statusText: string | null;
       rawRole: string | null;
       task: AgentTestTask | null;
     }
@@ -188,6 +190,10 @@ export function interpretTestResult(result: unknown): AgentTestOutcome {
     statusMessage ? partsText(statusMessage.parts) : null,
     ...artifactTexts,
   ]);
+  const statusText = joinText([
+    messageDoc ? partsText(messageDoc.parts) : null,
+    statusMessage ? partsText(statusMessage.parts) : null,
+  ]);
   const rawRole =
     asString(messageDoc?.role) ?? (statusMessage ? asString(statusMessage.role) : null);
 
@@ -196,6 +202,7 @@ export function interpretTestResult(result: unknown): AgentTestOutcome {
       kind: "waiting",
       waitingFor: task.state === "input-required" ? "input" : "auth",
       text,
+      statusText,
       rawRole,
       task,
     };

@@ -21,7 +21,6 @@ import {
   getVisibilityIcon,
 } from "@/components/common/VisibilityInfoPopover";
 import { MCPIcon } from "@/components/icons/MCPIcon";
-import { Badge } from "@/components/ui/badge";
 import { CardTag } from "@/components/ui/card-tag";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -1192,13 +1191,7 @@ export function VirtualServerDetailsPanel({
                         }
                       >
                         {tags.map((tag) => (
-                          <Badge
-                            key={tag.key}
-                            variant="outline"
-                            className="rounded-full px-2 py-0 text-[11px] font-medium text-muted-foreground"
-                          >
-                            {tag.label}
-                          </Badge>
+                          <CardTag key={tag.key}>{tag.label}</CardTag>
                         ))}
                       </InlineTagAdd>
                     );

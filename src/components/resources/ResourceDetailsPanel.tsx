@@ -6,7 +6,7 @@ import {
   VisibilityInfoPopover,
   getVisibilityIcon,
 } from "@/components/common/VisibilityInfoPopover";
-import { Badge } from "@/components/ui/badge";
+import { CardTag } from "@/components/ui/card-tag";
 import { Button } from "@/components/ui/button";
 import { CopyValue } from "@/components/ui/copy-value";
 import { InlineTagAdd } from "@/components/ui/inline-tag-add";
@@ -329,13 +329,7 @@ export function ResourceDetailsPanel({
                             }
                           >
                             {tagLabels.map((tag, index) => (
-                              <Badge
-                                key={`${tag}-${index}`}
-                                variant="outline"
-                                className="rounded-full px-2 py-0 text-[11px] font-medium text-muted-foreground"
-                              >
-                                {tag}
-                              </Badge>
+                              <CardTag key={`${tag}-${index}`}>{tag}</CardTag>
                             ))}
                           </InlineTagAdd>
                         );

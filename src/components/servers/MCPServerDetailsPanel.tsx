@@ -17,7 +17,6 @@ import {
   VisibilityInfoPopover,
   getVisibilityIcon,
 } from "@/components/common/VisibilityInfoPopover";
-import { Badge } from "@/components/ui/badge";
 import { CardTag } from "@/components/ui/card-tag";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -737,13 +736,7 @@ export function MCPServerDetailsPanel({
                         }
                       >
                         {tagLabels.map((tagLabel, index) => (
-                          <Badge
-                            key={`${tagLabel}-${index}`}
-                            variant="outline"
-                            className="rounded-full px-2 py-0 text-[11px] font-medium text-muted-foreground"
-                          >
-                            {tagLabel}
-                          </Badge>
+                          <CardTag key={`${tagLabel}-${index}`}>{tagLabel}</CardTag>
                         ))}
                       </InlineTagAdd>
                     );

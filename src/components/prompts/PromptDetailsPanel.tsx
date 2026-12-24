@@ -7,7 +7,7 @@ import {
   getVisibilityIcon,
 } from "@/components/common/VisibilityInfoPopover";
 import type { PromptRead } from "@/generated/types";
-import { Badge } from "@/components/ui/badge";
+import { CardTag } from "@/components/ui/card-tag";
 import { Button } from "@/components/ui/button";
 import { InlineTagAdd } from "@/components/ui/inline-tag-add";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -358,15 +358,7 @@ export function PromptDetailsPanel({
                         >
                           {(selected.tags || []).map((tag, index) => {
                             const { key, label } = getTagDisplay(tag, index);
-                            return (
-                              <Badge
-                                key={key}
-                                variant="outline"
-                                className="rounded-full px-2 py-0 text-[11px] font-medium text-muted-foreground"
-                              >
-                                {label}
-                              </Badge>
-                            );
+                            return <CardTag key={key}>{label}</CardTag>;
                           })}
                         </InlineTagAdd>
                       );

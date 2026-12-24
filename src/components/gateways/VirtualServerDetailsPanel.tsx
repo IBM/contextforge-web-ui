@@ -1317,15 +1317,12 @@ function VirtualServerResourceTestView({
               {intl.formatMessage({ id: "resources.details.read.clear" })}
             </Button>
           </div>
-          <Badge
-            variant="secondary"
-            className="inline-flex max-w-full items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs text-muted-foreground"
-          >
-            <Box className="size-3 shrink-0" aria-hidden="true" />
+          <CardTag className="max-w-full gap-1.5 py-0.5 text-xs">
+            <Box className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 truncate" title={resourceLabel}>
               {resourceLabel}
             </span>
-          </Badge>
+          </CardTag>
         </div>
         {isSourceBacked && (
           <p className="mt-4 text-[13px] leading-4 text-muted-foreground">

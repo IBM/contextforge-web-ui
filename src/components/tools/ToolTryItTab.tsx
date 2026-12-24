@@ -6,6 +6,7 @@ import { Info, Tag, TriangleAlert, Wrench } from "lucide-react";
 import { useAuth } from "@/auth/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { CardTag } from "@/components/ui/card-tag";
 import { Label } from "@/components/ui/label";
 import { CodeBlock } from "@/components/ui/code-block";
 import { Switch } from "@/components/ui/switch";
@@ -180,15 +181,12 @@ export function ToolTryItTab({
               </Button>
             )}
           </div>
-          <Badge
-            variant="secondary"
-            className="inline-flex max-w-full items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs text-muted-foreground"
-          >
-            <Wrench className="size-3 shrink-0" aria-hidden="true" />
+          <CardTag className="max-w-full gap-1.5 py-0.5 text-xs">
+            <Wrench className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 truncate" title={selectedToolLabel}>
               {selectedToolLabel}
             </span>
-          </Badge>
+          </CardTag>
         </div>
       ) : (
         <div className="space-y-3">

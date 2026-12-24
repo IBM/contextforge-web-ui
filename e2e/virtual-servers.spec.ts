@@ -1782,7 +1782,9 @@ test.describe("Virtual Servers page", () => {
     await expect(cards.nth(0)).toHaveAttribute("data-server-name", "peach-thistle-shark");
     await expect(cards.nth(1)).toHaveAttribute("data-server-name", "testVS");
     await expect(cards.nth(0)).not.toHaveClass(/col-span-full/);
-    await expect(cards.nth(0).getByRole("button", { name: "Add source" })).toBeVisible();
+    await expect(
+      cards.nth(0).getByRole("button", { name: "Add sources and components" }),
+    ).toBeVisible();
   });
 
   test("connect source card is keyboard accessible", async ({ page }) => {
@@ -1851,7 +1853,7 @@ test.describe("Virtual Servers page", () => {
     const card = page.getByTestId("virtual-server-card").filter({ hasText: "testVS" });
 
     await expect(card).not.toHaveClass(/col-span-full/);
-    await expect(card.getByRole("button", { name: "Add source" })).toBeVisible();
+    await expect(card.getByRole("button", { name: "Add sources and components" })).toBeVisible();
     await expect(card.getByTestId("tool-count")).toHaveCount(0);
     await expect(card.getByTestId("resource-count")).toHaveCount(0);
     await expect(card.getByTestId("prompt-count")).toHaveCount(0);
@@ -1880,7 +1882,7 @@ test.describe("Virtual Servers page", () => {
     await page
       .getByTestId("virtual-server-card")
       .filter({ hasText: "testVS" })
-      .getByRole("button", { name: "Add source" })
+      .getByRole("button", { name: "Add sources and components" })
       .click();
 
     await expect(page).toHaveURL(

@@ -140,7 +140,7 @@ describe("VirtualServerCard", () => {
         onViewDetails={vi.fn()}
       />,
     );
-    expect(screen.queryByText("Add source")).toBeNull();
+    expect(screen.queryByText("Add sources and components")).toBeNull();
     expect(screen.getByTestId("skill-count")).toHaveTextContent("2 skills");
   });
 

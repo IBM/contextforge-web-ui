@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, waitFor, act, fireEvent, within } from "@testing-library/react";
+import { screen, waitFor, act, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { renderWithProviders, byTextContent } from "@/test/test-utils";
@@ -541,7 +541,7 @@ describe("Gateways", () => {
 
     expect(screen.getByTestId("virtual-server-card")).not.toHaveClass("col-span-full");
     expect(screen.getByText("peach-thistle-shark")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add source" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add sources and components" })).toBeInTheDocument();
     expect(screen.queryByTestId("tool-count")).not.toBeInTheDocument();
     expect(screen.queryByTestId("last-updated")).not.toBeInTheDocument();
   });
@@ -669,7 +669,7 @@ describe("Gateways", () => {
 
     renderWithProviders(<Gateways />);
 
-    await user.click(screen.getByRole("button", { name: "Add source" }));
+    await user.click(screen.getByRole("button", { name: "Add sources and components" }));
 
     expect(mockNavigate).toHaveBeenCalledWith(
       "/app/gateways/create-server?editServerId=gateway-empty",
@@ -828,7 +828,7 @@ describe("Gateways", () => {
     expect(screen.getByText("Server ID")).toBeInTheDocument();
     expect(screen.getByLabelText("Copy URL")).toBeInTheDocument();
     expect(screen.getByText("Activity")).toBeInTheDocument();
-    const drawerAddSourcesButton = within(detailsPanel).getByRole("button", { name: "Add source" });
+    const drawerAddSourcesButton = screen.getByRole("button", { name: "Add source" });
     expect(drawerAddSourcesButton).toBeInTheDocument();
     await user.click(drawerAddSourcesButton);
     expect(mockNavigate).toHaveBeenCalledWith(
@@ -1195,7 +1195,7 @@ describe("Gateways", () => {
     const card = screen.getByTestId("virtual-server-card");
     expect(card).toBeInTheDocument();
     expect(card).not.toHaveClass("col-span-full");
-    expect(screen.getByRole("button", { name: "Add source" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add sources and components" })).toBeInTheDocument();
     expect(card.querySelector('[data-testid="tool-count"]')).not.toBeInTheDocument();
     expect(card.querySelector('[data-testid="resource-count"]')).not.toBeInTheDocument();
     expect(card.querySelector('[data-testid="prompt-count"]')).not.toBeInTheDocument();

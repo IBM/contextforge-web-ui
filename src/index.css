@@ -49,9 +49,7 @@
   --color-primary-hover: var(--primary-hover);
   --color-secondary-hover: var(--secondary-hover);
 
-  /* Floating surfaces (popovers, overflow menus). Light mode relies on the
-     drop shadow; dark mode steps the surface up, keeps a faint light edge and
-     adds a top highlight, since a shadow does not read on a dark page. */
+  /* Popovers, menus and selects */
   --color-floating: var(--floating);
   --color-floating-border: var(--floating-border);
   --inset-shadow-highlight: inset 0 1px 0 rgb(255 255 255 / 0.05);

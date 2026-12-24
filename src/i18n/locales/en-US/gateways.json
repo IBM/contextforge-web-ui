@@ -83,7 +83,7 @@
   "gateways.card.viewDetailsFor": "View details for {name}",
   "gateways.card.testConnection": "Test connection",
   "gateways.card.editServer": "Edit server",
-  "gateways.card.addSource": "Add source",
+  "gateways.card.addSourcesAndComponents": "Add sources and components",
   "gateways.card.toolCount": "{count, plural, one {# tool} other {# tools}}",
   "gateways.card.resourceCount": "{count, plural, one {# resource} other {# resources}}",
   "gateways.card.promptCount": "{count, plural, one {# prompt} other {# prompts}}",

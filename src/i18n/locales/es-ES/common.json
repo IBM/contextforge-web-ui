@@ -1,6 +1,7 @@
 {
   "common.button.save": "Guardar",
   "common.button.saving": "Guardando...",
+  "common.button.clear": "Limpiar",
   "common.button.cancel": "Cancelar",
   "common.button.delete": "Eliminar",
   "common.button.edit": "Editar",

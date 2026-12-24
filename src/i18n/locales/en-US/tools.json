@@ -142,7 +142,6 @@
   "tools.details.invoke.rawResponse": "Raw live response",
   "tools.details.invoke.copyRawResponse": "Copy raw live response",
   "tools.details.test.title": "Test tool",
-  "tools.details.test.clear": "Clear",
   "tools.details.test.clearAccessible": "Clear selected tool and return to components",
   "tools.details.test.liveMode": "Live invocation",
   "tools.details.test.liveModeDescription": "Writes, external requests, and quota use happen immediately.",

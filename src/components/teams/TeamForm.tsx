@@ -68,7 +68,7 @@ export function TeamForm({ isOpen, onToggle, onSuccess, team }: TeamFormProps) {
       <Button
         variant="ghost"
         size="sm"
-        className="mb-4 gap-1.5 px-2 text-sm text-neutral-400 hover:text-neutral-700 dark:text-neutral-300 dark:hover:text-white"
+        className="mb-4 gap-1.5 px-2 text-sm text-muted-foreground hover:text-foreground"
         onClick={handleCancel}
         type="button"
       >
@@ -76,7 +76,7 @@ export function TeamForm({ isOpen, onToggle, onSuccess, team }: TeamFormProps) {
         {intl.formatMessage({ id: "common.button.back" })}
       </Button>
 
-      <div className="rounded-xl border border-neutral-200 bg-inherit shadow-[0_12px_40px_rgba(15,23,42,0.12)] dark:border-neutral-800">
+      <div className="rounded-xl border border-neutral-200 bg-inherit shadow-sm dark:border-floating-border dark:inset-shadow-highlight">
         <div className="flex flex-col gap-8 p-6 sm:p-8">
           {/* Header */}
           <div className="flex flex-col gap-3">

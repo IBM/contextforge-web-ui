@@ -102,7 +102,7 @@ export function UserForm({
     <div className="mx-auto w-full max-w-3xl">
       <BackButton onClick={onToggle} />
 
-      <div className="rounded-xl border border-neutral-200 bg-inherit p-0 shadow-[0_12px_40px_rgba(15,23,42,0.12)] dark:border-neutral-800">
+      <div className="rounded-xl border border-neutral-200 bg-inherit p-0 shadow-sm dark:border-floating-border dark:inset-shadow-highlight">
         <div className="flex flex-col gap-8 p-6 sm:p-8">
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2.5">

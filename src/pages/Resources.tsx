@@ -539,7 +539,7 @@ export function Resources() {
   return (
     <div className="p-6">
       {showForm && editingResource && isLoadingResourceContent ? (
-        <div className="mx-auto mt-6 flex w-full max-w-3xl items-center justify-center rounded-xl border border-neutral-200 bg-inherit p-12 shadow-[0_12px_40px_rgba(15,23,42,0.12)] dark:border-neutral-800">
+        <div className="mx-auto mt-6 flex w-full max-w-3xl items-center justify-center rounded-xl border border-neutral-200 bg-inherit p-12 shadow-sm dark:border-floating-border dark:inset-shadow-highlight">
           <span className="sr-only">
             {intl.formatMessage({ id: "resources.form.loadingContent" })}
           </span>
@@ -561,7 +561,7 @@ export function Resources() {
           </div>
         </div>
       ) : showForm && editingResource && isEditingBinaryResource ? (
-        <div className="mx-auto mt-6 w-full max-w-3xl rounded-xl border border-neutral-200 bg-inherit p-6 shadow-[0_12px_40px_rgba(15,23,42,0.12)] dark:border-neutral-800">
+        <div className="mx-auto mt-6 w-full max-w-3xl rounded-xl border border-neutral-200 bg-inherit p-6 shadow-sm dark:border-floating-border dark:inset-shadow-highlight">
           <h3 className="mb-1 font-semibold text-foreground">
             {intl.formatMessage({ id: "resources.form.binaryUnsupported" })}
           </h3>

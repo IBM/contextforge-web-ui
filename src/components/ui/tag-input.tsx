@@ -207,7 +207,7 @@ export function TagInput({
           onPaste={handlePaste}
           onBlur={handleBlur}
           onFocus={() => setFocused(true)}
-          className="w-full bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-400 disabled:cursor-not-allowed dark:text-neutral-100 dark:placeholder:text-neutral-500"
+          className="w-full bg-transparent text-sm text-neutral-900 outline-none placeholder:text-placeholder-foreground disabled:cursor-not-allowed dark:text-neutral-100"
         />
         {open && (
           <ul

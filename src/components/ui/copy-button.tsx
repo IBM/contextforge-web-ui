@@ -75,7 +75,7 @@ export function CopyButton({
             ref={refs.setFloating}
             style={floatingStyles}
             aria-hidden="true"
-            className="z-[60] inline-flex w-fit max-w-xs items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-xs text-background"
+            className="z-[60] inline-flex w-fit max-w-xs items-center gap-1.5 rounded-md bg-tooltip px-3 py-1.5 text-xs text-tooltip-foreground"
           >
             {copied ? copiedLabel : failedLabel}
           </span>,

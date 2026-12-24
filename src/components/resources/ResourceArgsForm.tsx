@@ -56,7 +56,7 @@ export function ResourceArgsForm({ args, placeholders, onChange }: ResourceArgsF
                   value={args[name] ?? ""}
                   onChange={(event) => handleChange(name, event.target.value)}
                   required
-                  className="placeholder:text-neutral-400 dark:placeholder:text-neutral-500"
+                  className="placeholder:text-placeholder-foreground"
                 />
               )}
             </Field>

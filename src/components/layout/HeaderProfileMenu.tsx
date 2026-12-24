@@ -36,11 +36,11 @@ export function HeaderProfileMenu() {
         <Button
           variant="ghost"
           size="sm"
-          className="h-8 gap-1.5 rounded-lg px-1.5 hover:bg-muted"
+          className="h-8 gap-1.5 rounded-lg px-1.5 hover:bg-shell-hover"
           aria-label={displayName}
         >
-          <UserAvatar />
-          <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
+          <UserAvatar className="[&_[data-slot=avatar-fallback]]:text-shell-muted-foreground" />
+          <ChevronDown className="size-4 text-shell-muted-foreground" aria-hidden="true" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" aria-label={displayName} className="rounded-xl p-2">

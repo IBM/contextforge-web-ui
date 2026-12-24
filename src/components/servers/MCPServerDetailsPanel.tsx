@@ -422,7 +422,7 @@ export function MCPServerDetailsPanel({
                 onValueChange={(v) => setTopTab(v as TopTab)}
                 aria-label="Server details view"
               >
-                <TabsList className="inline-flex h-10 w-[248px] items-center gap-0 rounded-md bg-muted p-1">
+                <TabsList className="inline-flex h-10 w-[248px] items-center gap-0 rounded-md bg-muted p-1 shadow-2xs">
                   <TabsTrigger value="tryit" className={SEGMENTED_TRIGGER_CLASS}>
                     Try it
                   </TabsTrigger>

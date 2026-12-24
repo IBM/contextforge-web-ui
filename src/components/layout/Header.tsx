@@ -22,7 +22,7 @@ export function Header() {
   const liveApiVersion = versionData?.app?.version;
 
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between border-b border-border bg-background px-4">
+    <header className="flex h-12 shrink-0 items-center justify-between border-b border-border bg-shell px-4">
       <SidebarTrigger />
       <div className="flex items-center gap-2">
         <PendingInvitationsChip />
@@ -31,7 +31,7 @@ export function Header() {
           <HoverCardTrigger asChild>
             <span
               tabIndex={0}
-              className="hidden cursor-default text-sm font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline"
+              className="hidden cursor-default text-sm font-medium text-shell-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline"
             >
               v{__APP_VERSION__}
             </span>
@@ -57,7 +57,7 @@ export function Header() {
           href={GITHUB_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="hidden size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:inline-flex"
+          className="hidden size-8 items-center justify-center rounded-lg text-shell-muted-foreground transition-colors hover:bg-shell-hover hover:text-foreground sm:inline-flex"
           aria-label="GitHub"
         >
           <GitHubIcon className="size-4" aria-hidden="true" />
@@ -66,7 +66,7 @@ export function Header() {
           href={DOCS_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="hidden size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:inline-flex"
+          className="hidden size-8 items-center justify-center rounded-lg text-shell-muted-foreground transition-colors hover:bg-shell-hover hover:text-foreground sm:inline-flex"
           aria-label="Documentation"
         >
           <BookOpen className="size-4" aria-hidden="true" />

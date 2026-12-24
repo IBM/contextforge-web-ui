@@ -165,7 +165,7 @@ export function VirtualServerCard({
           <Button
             type="button"
             variant="secondary"
-            className="h-10 w-full justify-start rounded-sm px-3 text-left text-xsm text-muted-foreground"
+            className="h-10 w-full justify-start rounded-sm px-3 text-left text-xsm text-muted-foreground hover:bg-secondary hover:text-foreground"
             onClick={() => onAddComponents?.(server)}
           >
             <Plus className="size-4" />

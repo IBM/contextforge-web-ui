@@ -201,7 +201,7 @@ export function PromptDetailsPanel({
             <div className="my-8 h-px bg-border" />
 
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="inline-flex h-10 w-[248px] items-center gap-0 rounded-md bg-muted p-1">
+              <TabsList className="inline-flex h-10 w-[248px] items-center gap-0 rounded-md bg-muted p-1 shadow-2xs">
                 <TabsTrigger value="tryIt" className={SEGMENTED_TRIGGER_CLASS}>
                   {intl.formatMessage({ id: "prompts.details.tab.tryIt" })}
                 </TabsTrigger>

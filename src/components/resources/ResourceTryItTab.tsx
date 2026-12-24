@@ -100,7 +100,7 @@ export function ResourceTryItTab({
                 className={cn(
                   "rounded-full font-mono text-[12px]",
                   isSelected
-                    ? "bg-background text-foreground shadow-xs"
+                    ? "bg-background text-foreground shadow-xs hover:bg-background"
                     : "border-transparent bg-muted text-muted-foreground hover:bg-muted hover:text-foreground dark:bg-muted/50 dark:hover:bg-muted/50",
                 )}
               >

@@ -17,7 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import { TruncatedText } from "@/components/ui/truncated-text";
 import type { VirtualServer } from "@/types/server";
-import { Bot, Box, EllipsisVertical, MessageSquareCode, Plus, Wrench } from "lucide-react";
+import { Bot, Box, EllipsisVertical, MessageSquareCode, Wrench } from "lucide-react";
 import { useIntl } from "react-intl";
 
 export function VirtualServerCard({
@@ -164,12 +164,11 @@ export function VirtualServerCard({
         <CardContent>
           <Button
             type="button"
-            variant="secondary"
-            className="h-10 w-full justify-start rounded-sm px-3 text-left text-xsm text-muted-foreground"
+            variant="outline"
+            size="xs"
             onClick={() => onAddComponents?.(server)}
           >
-            <Plus className="size-4" />
-            {intl.formatMessage({ id: "gateways.card.addSourcesAndComponents" })}
+            {intl.formatMessage({ id: "gateways.card.addSource" })}
           </Button>
         </CardContent>
       ) : (

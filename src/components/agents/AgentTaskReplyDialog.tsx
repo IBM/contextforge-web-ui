@@ -248,6 +248,8 @@ function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
   const submit = async (event?: FormEvent) => {
     event?.preventDefault();
     if (isSending || !answer.trim()) return;
+    // Never submit a credential from a type="text" input: browsers may keep it as form history.
+    setRevealed(false);
     const send = deadline(SEND_TIMEOUT_MS);
     sending.current = send;
     setIsSending(true);
@@ -300,7 +302,9 @@ function ReplyForm({ agentId, task, onClose, onTaskChange }: ReplyFormProps) {
         if (send.expired()) await handleTimedOut();
         return;
       }
-      setError((err instanceof ApiError && extractApiErrorDetail(err.body)) || failed());
+      // Like the agent's own message above, an error body may echo the credential.
+      const detail = err instanceof ApiError ? extractApiErrorDetail(err.body) : null;
+      setError((!isMasked && detail) || failed());
     } finally {
       setIsSending(false);
     }

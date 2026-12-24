@@ -476,6 +476,40 @@ describe("AgentTasksTab reply", () => {
     );
   });
 
+  it("hides the credential again before it is sent", async () => {
+    server.use(
+      serveTasks([waiting("t1", "auth-required", "Sign in to GitHub")]),
+      http.post(MESSAGES_URL("t1"), () => HttpResponse.json({ detail: "nope" }, { status: 400 })),
+    );
+    renderWithProviders(<AgentTasksTab agentId="agent-1" canCancel canReply />);
+    const dialog = await openReply();
+    const field = within(dialog).getByLabelText(/^Credential/);
+    await userEvent.type(field, "FAKE-TOKEN-0000"); // pragma: allowlist secret
+    await userEvent.click(within(dialog).getByRole("button", { name: "Show credential" }));
+    expect(field).toHaveAttribute("type", "text");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Send answer" }));
+    // The send failed and the dialog stayed open, so only the submit can have hidden it.
+    await within(dialog).findByRole("alert");
+    expect(field).toHaveAttribute("type", "password");
+  });
+
+  it("keeps an error detail that may echo the credential out of the dialog", async () => {
+    const secret = "FAKE-TOKEN-not-a-real-secret-0000"; // pragma: allowlist secret
+    server.use(
+      serveTasks([waiting("t1", "auth-required", "Sign in to GitHub")]),
+      http.post(MESSAGES_URL("t1"), () =>
+        HttpResponse.json({ detail: `Bad token '${secret}'` }, { status: 400 }),
+      ),
+    );
+    renderWithProviders(<AgentTasksTab agentId="agent-1" canCancel canReply />);
+    const dialog = await openReply();
+    await userEvent.type(within(dialog).getByLabelText(/^Credential/), secret);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Send answer" }));
+
+    expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(secret))).not.toBeInTheDocument();
+  });
+
   it("keeps the dialog open when the agent reports an error in a 200 reply", async () => {
     server.use(
       serveTasks([waiting("t1", "input-required", "Which repo?")]),

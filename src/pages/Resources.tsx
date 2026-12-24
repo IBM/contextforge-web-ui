@@ -166,17 +166,12 @@ const ResourceGroupCard = memo(function ResourceGroupCard({
       <CardContent>
         <div className="flex flex-wrap gap-1">
           {visibleResources.map((resource) => (
-            <CardTag
-              key={resource.id}
-              variant="neutral"
-              tooltip={resource.description ?? undefined}
-            >
+            <CardTag key={resource.id} tooltip={resource.description ?? undefined}>
               {resource.name}
             </CardTag>
           ))}
           {remainingCount > 0 && (
             <CardTag
-              variant="neutral"
               tooltip={intl.formatMessage(
                 { id: "resources.card.moreResources" },
                 { count: remainingCount },

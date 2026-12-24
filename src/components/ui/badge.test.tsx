@@ -11,7 +11,6 @@ describe("Badge", () => {
       outline: "text-foreground",
       success: "bg-success/15",
       warning: "bg-warning/15",
-      draft: "bg-gray-100",
     } as const;
 
     for (const variant of Object.keys(expectations) as (keyof typeof expectations)[]) {

@@ -59,7 +59,7 @@ export function SkillDetailsDialog({
                     key={`${tag}-${index}`}
                     className="min-w-0 max-w-full [overflow-wrap:anywhere]"
                   >
-                    <CardTag variant="neutral">{tag}</CardTag>
+                    <CardTag>{tag}</CardTag>
                   </li>
                 ))}
               </ul>

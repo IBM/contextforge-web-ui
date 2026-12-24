@@ -29,12 +29,18 @@ function item(over: Partial<ActivityItem> = {}): ActivityItem {
   };
 }
 
-function feed(items: ActivityItem[], over: { isLoading?: boolean; error?: Error | null } = {}) {
+function feed(items: ActivityItem[], over: Partial<ReturnType<typeof useRecentActivity>> = {}) {
   mockUseRecentActivity.mockReturnValue({
     items,
     isLoading: false,
+    isRefreshing: false,
     error: null,
+    hasMore: false,
+    isLoadingMore: false,
+    loadMoreError: null,
+    loadMore: vi.fn(),
     refetch: vi.fn(),
+    refresh: vi.fn(),
     ...over,
   });
 }
@@ -113,13 +119,55 @@ describe("ActivityView", () => {
   });
 
   it("counts errors and warnings on the filter tabs, and info only under All", () => {
-    feed(ITEMS);
+    feed(ITEMS, { hasMore: true });
     renderWithProviders(<ActivityView />);
 
     expect(screen.getByRole("tab", { name: "All activity" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Errors/ })).toHaveTextContent("Errors 2");
     expect(screen.getByRole("tab", { name: /Warnings/ })).toHaveTextContent("Warnings 1");
+    expect(screen.getByText("Counts reflect loaded activity.")).toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: /Info/ })).not.toBeInTheDocument();
+  });
+
+  it("offers a refresh after the last page", async () => {
+    const refresh = vi.fn();
+    feed(ITEMS, { refresh });
+    renderWithProviders(<ActivityView />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Refresh activity" }));
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("offers older pages when the current filter has no matches", async () => {
+    const loadMore = vi.fn();
+    feed([ITEMS[0]], { hasMore: true, loadMore });
+    renderWithProviders(<ActivityView />);
+
+    await userEvent.click(screen.getByRole("tab", { name: /Errors/ }));
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "View more" }));
+    expect(loadMore).toHaveBeenCalledOnce();
+  });
+
+  it("shows progress and retry, then removes the control at the end", () => {
+    feed(ITEMS, { hasMore: true, isLoadingMore: true });
+    const { rerender } = renderWithProviders(<ActivityView />);
+    expect(screen.getByRole("button", { name: "Loading more activity…" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(screen.getAllByRole("listitem")).toHaveLength(ITEMS.length);
+
+    feed(ITEMS, { hasMore: true, loadMoreError: new Error("page failed") });
+    rerender(<ActivityView />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not load older activity.");
+    expect(screen.getByRole("button", { name: "View more" })).toBeEnabled();
+
+    feed(ITEMS);
+    rerender(<ActivityView />);
+    expect(screen.queryByRole("button", { name: "View more" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByText("Counts reflect loaded activity.")).not.toBeInTheDocument();
   });
 
   it("narrows the list to the selected severity", async () => {

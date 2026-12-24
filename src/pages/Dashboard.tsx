@@ -186,13 +186,22 @@ function NonDefaultState({
   systemHealth: SystemHealthResult;
 }) {
   const intl = useIntl();
-  const { hasPermission, permissionsLoading } = useAuth();
+  const { hasPermission, permissionsLoading, user, selectedTeamId } = useAuth();
   const state = HOME_STATES[active];
   const rightColumnCards = getRightColumnCards(active);
   const TitleIcon = getViewIcon(active);
 
   const gated = Boolean(state.requiredPermission);
   const allowed = !state.requiredPermission || hasPermission(state.requiredPermission);
+  const activityContextKey =
+    active === "activity"
+      ? JSON.stringify([
+          user?.email,
+          user?.is_admin,
+          selectedTeamId,
+          hasPermission("security:read"),
+        ])
+      : "";
 
   return (
     <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
@@ -210,7 +219,11 @@ function NonDefaultState({
         {gated && permissionsLoading ? (
           <Skeleton className="h-40 w-full rounded-lg" />
         ) : allowed ? (
-          <MainContent active={active} systemHealth={systemHealth} />
+          <MainContent
+            active={active}
+            systemHealth={systemHealth}
+            activityContextKey={activityContextKey}
+          />
         ) : (
           <PermissionDenied />
         )}
@@ -231,14 +244,18 @@ function NonDefaultState({
 function MainContent({
   active,
   systemHealth,
+  activityContextKey,
 }: {
   active: HomeViewId;
   systemHealth: SystemHealthResult;
+  activityContextKey: string;
 }) {
   if (active === "system") return <SystemView />;
   if (active === "mcp") return <McpHealthCard health={systemHealth} />;
   if (active === "a2a") return <A2aRuntimeCard health={systemHealth} />;
-  if (active === "activity") return <ActivityView />;
+  if (active === "activity") {
+    return <ActivityView key={activityContextKey} contextKey={activityContextKey} />;
+  }
   return <EmptyStatePlaceholder messageId={PLACEHOLDER_MESSAGE[active]} />;
 }
 

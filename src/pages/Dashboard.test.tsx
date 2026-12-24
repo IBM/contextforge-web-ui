@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { useQuery } from "@/hooks/useQuery";
+import { RECENT_ACTIVITY_FIXTURE } from "@/mocks/recentActivity";
+import { server } from "@/test/mocks/server";
 import { renderWithProviders } from "@/test/test-utils";
 import { Dashboard } from "./Dashboard";
 
@@ -14,8 +17,13 @@ vi.mock("@/router", () => ({
 
 const mockHasPermission = vi.fn((_perm: string) => true);
 let mockPermissionsLoading = false;
+let mockSelectedTeamId = "team-1";
 vi.mock("@/auth/useAuth", () => ({
-  useAuth: () => ({ hasPermission: mockHasPermission, permissionsLoading: mockPermissionsLoading }),
+  useAuth: () => ({
+    hasPermission: mockHasPermission,
+    permissionsLoading: mockPermissionsLoading,
+    selectedTeamId: mockSelectedTeamId,
+  }),
 }));
 
 // Trivial stubs so exercising the system/mcp views doesn't pull in their heavy
@@ -177,6 +185,7 @@ describe("Dashboard home views (non-default states)", () => {
     mockNavigate.mockClear();
     mockPath = "/app/";
     mockPermissionsLoading = false;
+    mockSelectedTeamId = "team-1";
     mockHasPermission.mockReturnValue(true);
     // Past onboarding: at least one MCP server exists.
     mockUseQuery.mockReturnValue({
@@ -212,6 +221,38 @@ describe("Dashboard home views (non-default states)", () => {
     renderWithProviders(<Dashboard />);
     expect(screen.getByText("mcp health card")).toBeInTheDocument();
   });
+
+  it.each(["selected team", "security:read"])(
+    "discards loaded activity on a %s change",
+    async (change) => {
+      mockPath = "/app/?view=activity";
+      const [head, , older, , fresh] = RECENT_ACTIVITY_FIXTURE;
+      let switched = false;
+      server.use(
+        http.get("*/api/logs/activity", ({ request }) => {
+          if (switched) return HttpResponse.json({ items: [fresh] });
+          if (new URL(request.url).searchParams.has("before_id")) {
+            return HttpResponse.json({ items: [older] });
+          }
+          return HttpResponse.json({ items: [head], has_more: true });
+        }),
+      );
+      const user = userEvent.setup();
+      const { rerender } = renderWithProviders(<Dashboard />);
+      await user.click(await screen.findByRole("button", { name: "View more" }));
+      expect(await screen.findByText(older.title)).toBeInTheDocument();
+      expect(screen.getByText(head.title)).toBeInTheDocument();
+
+      switched = true;
+      if (change === "selected team") mockSelectedTeamId = "team-2";
+      else mockHasPermission.mockImplementation((permission) => permission !== "security:read");
+      rerender(<Dashboard />);
+
+      expect(screen.queryByText(head.title)).not.toBeInTheDocument();
+      expect(screen.queryByText(older.title)).not.toBeInTheDocument();
+      expect(await screen.findByText(fresh.title)).toBeInTheDocument();
+    },
+  );
 
   it("shows PermissionDenied for a gated view without permission", () => {
     mockPath = "/app/?view=system";

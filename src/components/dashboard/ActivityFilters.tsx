@@ -13,7 +13,7 @@
 import { useIntl } from "react-intl";
 
 import { ListSearch } from "@/components/ui/list-search";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const ACTIVITY_FILTERS = ["all", "error", "warning"] as const;
 
@@ -26,38 +26,28 @@ const FILTER_LABEL: Record<ActivityFilter, string> = {
 };
 
 interface ActivityFiltersProps {
-  filter: ActivityFilter;
-  onFilterChange: (filter: ActivityFilter) => void;
   counts: Record<ActivityFilter, number>;
   search: string;
   onSearchChange: (search: string) => void;
 }
 
-export function ActivityFilters({
-  filter,
-  onFilterChange,
-  counts,
-  search,
-  onSearchChange,
-}: ActivityFiltersProps) {
+export function ActivityFilters({ counts, search, onSearchChange }: ActivityFiltersProps) {
   const intl = useIntl();
 
   return (
     <div className="flex items-center justify-between gap-3">
-      <Tabs value={filter} onValueChange={(value) => onFilterChange(value as ActivityFilter)}>
-        <TabsList>
-          {ACTIVITY_FILTERS.map((id) => (
-            <TabsTrigger
-              key={id}
-              value={id}
-              className="inline-flex items-center gap-1.5 text-xs font-medium"
-            >
-              {intl.formatMessage({ id: FILTER_LABEL[id] })}{" "}
-              {id !== "all" && <span>{counts[id]}</span>}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      <TabsList>
+        {ACTIVITY_FILTERS.map((id) => (
+          <TabsTrigger
+            key={id}
+            value={id}
+            className="inline-flex items-center gap-1.5 text-xs font-medium"
+          >
+            {intl.formatMessage({ id: FILTER_LABEL[id] })}{" "}
+            {id !== "all" && <span>{counts[id]}</span>}
+          </TabsTrigger>
+        ))}
+      </TabsList>
       <ListSearch
         value={search}
         onChange={onSearchChange}

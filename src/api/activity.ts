@@ -8,7 +8,7 @@
  */
 
 import { api } from "./client";
-import type { ActivityListResponse } from "../types/activity";
+import type { ActivityItem, ActivityListResponse } from "../types/activity";
 
 export const activityApi = {
   /**
@@ -16,10 +16,12 @@ export const activityApi = {
    *
    * @param params.limit Max items to return (server clamps).
    * @param params.since ISO 8601 timestamp — only return items strictly after.
+   * @param params.before The timestamp and ID of the last item on the previous page.
    */
   list: (params?: {
     limit?: number;
     since?: string;
+    before?: Pick<ActivityItem, "timestamp" | "id">;
     signal?: AbortSignal;
   }): Promise<ActivityListResponse> => {
     const searchParams = new URLSearchParams();
@@ -33,6 +35,11 @@ export const activityApi = {
 
     if (params?.since) {
       searchParams.set("since", params.since);
+    }
+
+    if (params?.before) {
+      searchParams.set("before", params.before.timestamp);
+      searchParams.set("before_id", params.before.id);
     }
 
     const query = searchParams.toString();

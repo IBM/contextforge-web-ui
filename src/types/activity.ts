@@ -30,4 +30,6 @@ export interface ActivityItem {
 
 export interface ActivityListResponse {
   items: ActivityItem[];
+  has_more?: boolean;
+  visibility_scope?: string;
 }

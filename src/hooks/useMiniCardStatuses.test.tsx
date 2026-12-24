@@ -76,8 +76,14 @@ beforeEach(() => {
   mockUseRecentActivity.mockReturnValue({
     items: [],
     isLoading: false,
+    isRefreshing: false,
     error: null,
+    hasMore: false,
+    isLoadingMore: false,
+    loadMoreError: null,
+    loadMore: vi.fn(),
     refetch: vi.fn(),
+    refresh: vi.fn(),
   });
 });
 

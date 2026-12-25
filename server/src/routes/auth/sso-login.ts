@@ -69,9 +69,9 @@ export default async function ssoLoginRoute(fastify: FastifyInstance): Promise<v
 
       let authorizationEndpoint: string;
       try {
-        authorizationEndpoint = (await getDiscoveryDocument()).authorizationEndpoint;
+        authorizationEndpoint = (await getDiscoveryDocument(request.log)).authorizationEndpoint;
       } catch (err) {
-        // err.message can leak the internal Keycloak URL -- log only, never return it.
+        // err.message can leak the internal OIDC URL -- log only, never return it.
         request.log.error({ err }, "SSO discovery failed");
         return reply.redirect(loginErrorRedirect("discovery_failed", returnTo));
       }
@@ -85,9 +85,9 @@ export default async function ssoLoginRoute(fastify: FastifyInstance): Promise<v
 
       const authorizeUrl = new URL(authorizationEndpoint);
       authorizeUrl.searchParams.set("response_type", "code");
-      authorizeUrl.searchParams.set("client_id", config.ssoKeycloakClientId!);
+      authorizeUrl.searchParams.set("client_id", config.ssoOidcClientId!);
       authorizeUrl.searchParams.set("redirect_uri", redirectUri);
-      authorizeUrl.searchParams.set("scope", config.ssoKeycloakScopes);
+      authorizeUrl.searchParams.set("scope", config.ssoOidcScopes);
       authorizeUrl.searchParams.set("state", state);
       authorizeUrl.searchParams.set("code_challenge", codeChallenge);
       authorizeUrl.searchParams.set("code_challenge_method", "S256");

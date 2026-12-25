@@ -76,7 +76,7 @@ export default async function ssoCallbackRoute(fastify: FastifyInstance): Promis
 
       let tokenEndpoint: string;
       try {
-        tokenEndpoint = (await getDiscoveryDocument()).tokenEndpoint;
+        tokenEndpoint = (await getDiscoveryDocument(request.log)).tokenEndpoint;
       } catch (err) {
         request.log.error({ err }, "SSO discovery failed");
         return reply.redirect(loginErrorRedirect("discovery_failed", loginState.returnTo));
@@ -102,7 +102,7 @@ export default async function ssoCallbackRoute(fastify: FastifyInstance): Promis
 
       let claims;
       try {
-        claims = await verifySsoIdToken(tokens.idToken);
+        claims = await verifySsoIdToken(tokens.idToken, request.log);
       } catch (err) {
         request.log.error({ err }, "SSO ID token verification failed");
         return reply.redirect(loginErrorRedirect("id_token_invalid", loginState.returnTo));

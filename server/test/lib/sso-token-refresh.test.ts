@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const ENV_KEYS = [
   "SSO_ENABLED",
+  "SSO_OIDC_ISSUER_URL",
+  "SSO_OIDC_CLIENT_ID",
+  "SSO_OIDC_CLIENT_SECRET",
   "SSO_KEYCLOAK_BASE_URL",
   "SSO_KEYCLOAK_REALM",
   "SSO_KEYCLOAK_CLIENT_ID",
@@ -186,5 +189,20 @@ describe("refreshSsoSession", () => {
     const { refreshSsoSession, SsoTokenRefreshError } = await freshImport();
 
     await expect(refreshSsoSession(PARAMS)).rejects.toBeInstanceOf(SsoTokenRefreshError);
+  });
+
+  it("sends generic SSO_OIDC_CLIENT_ID and SSO_OIDC_CLIENT_SECRET instead of stale Keycloak credentials", async () => {
+    process.env.SSO_OIDC_ISSUER_URL = "https://auth.example.com/application/o/contextforge/";
+    process.env.SSO_OIDC_CLIENT_ID = "generic-client";
+    process.env.SSO_OIDC_CLIENT_SECRET = "generic-secret"; // pragma: allowlist secret
+    const fetchMock = mockTokenFetch({ access_token: "new-at" }); // pragma: allowlist secret
+    const { refreshSsoSession } = await freshImport();
+
+    await refreshSsoSession(PARAMS);
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const form = new URLSearchParams(init.body as string);
+    expect(form.get("client_id")).toBe("generic-client");
+    expect(form.get("client_secret")).toBe("generic-secret"); // pragma: allowlist secret
   });
 });

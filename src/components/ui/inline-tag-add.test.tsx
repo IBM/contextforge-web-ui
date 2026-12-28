@@ -38,8 +38,8 @@ describe("InlineTagAdd", () => {
     expect(screen.getByPlaceholderText(PLACEHOLDER)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
-    // Trigger is gone while editing.
-    expect(screen.queryByRole("button", { name: "add" })).not.toBeInTheDocument();
+    // Trigger is hidden while editing.
+    expect(screen.queryByRole("button", { name: "Add tags" })).not.toBeInTheDocument();
   });
 
   it("Cancel collapses back to the trigger without calling onAdd", async () => {

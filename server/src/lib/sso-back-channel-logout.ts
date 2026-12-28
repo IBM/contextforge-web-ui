@@ -22,7 +22,7 @@ export async function backChannelLogoutSso(
 ): Promise<void> {
   let endSessionEndpoint: string | undefined;
   try {
-    ({ endSessionEndpoint } = await getDiscoveryDocument());
+    ({ endSessionEndpoint } = await getDiscoveryDocument(request.log));
   } catch (err) {
     request.log.warn({ err }, "SSO back-channel logout: discovery failed");
     return;

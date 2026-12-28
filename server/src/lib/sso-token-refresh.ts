@@ -2,7 +2,7 @@
 // Copyright contributors to the MCP-CONTEXT-FORGE project
 // SPDX-License-Identifier: Apache-2.0
 //
-// Refreshes a Keycloak-issued access token via the refresh_token grant, so a
+// Refreshes an OIDC-issued access token via the refresh_token grant, so a
 // session doesn't have to re-run the full browser redirect flow just because
 // its access token expired. Used by plugins/session.ts's sessionAuth.
 
@@ -18,7 +18,7 @@ export interface SsoTokenRefreshResult {
 }
 
 export class SsoTokenRefreshError extends Error {
-  // "rejected" = Keycloak said no (4xx, dead token). "unreachable" =
+  // "rejected" = IdP said no (4xx invalid_grant, dead token). "unreachable" =
   // network/timeout/5xx/malformed -- the refresh token may still be fine.
   readonly code: "rejected" | "unreachable";
   constructor(message: string, code: "rejected" | "unreachable", options?: { cause?: unknown }) {
@@ -32,15 +32,15 @@ export async function refreshSsoSession(params: {
   tokenEndpoint: string;
   refreshToken: string;
 }): Promise<SsoTokenRefreshResult> {
-  if (!config.ssoEnabled || !config.ssoKeycloakClientId || !config.ssoKeycloakClientSecret) {
+  if (!config.ssoEnabled || !config.ssoOidcClientId || !config.ssoOidcClientSecret) {
     throw new SsoTokenRefreshError("SSO is not configured", "unreachable");
   }
 
   const body = new URLSearchParams({
     grant_type: "refresh_token",
     refresh_token: params.refreshToken,
-    client_id: config.ssoKeycloakClientId,
-    client_secret: config.ssoKeycloakClientSecret, // pragma: allowlist secret
+    client_id: config.ssoOidcClientId,
+    client_secret: config.ssoOidcClientSecret, // pragma: allowlist secret
   });
 
   let response: Response;
@@ -56,8 +56,8 @@ export async function refreshSsoSession(params: {
     });
   } catch (err) {
     // Network/timeout -- not necessarily that the refresh token is bad,
-    // distinct from the non-2xx branch below (Keycloak's own error code).
-    throw new SsoTokenRefreshError("Keycloak token request failed", "unreachable", { cause: err });
+    // distinct from the non-2xx branch below (the provider's own error code).
+    throw new SsoTokenRefreshError("OIDC token request failed", "unreachable", { cause: err });
   }
 
   let json: unknown;
@@ -66,28 +66,26 @@ export async function refreshSsoSession(params: {
   } catch (err) {
     if (!response.ok) {
       throw new SsoTokenRefreshError(
-        `Keycloak token endpoint returned ${response.status}`,
+        `OIDC token endpoint returned ${response.status}`,
         "unreachable",
         { cause: err },
       );
     }
-    throw new SsoTokenRefreshError(
-      "Keycloak token endpoint returned a non-JSON body",
-      "unreachable",
-      { cause: err },
-    );
+    throw new SsoTokenRefreshError("OIDC token endpoint returned a non-JSON body", "unreachable", {
+      cause: err,
+    });
   }
 
   if (json === null || typeof json !== "object") {
     throw new SsoTokenRefreshError(
-      "Keycloak token endpoint returned a non-object JSON body",
+      "OIDC token endpoint returned a non-object JSON body",
       "unreachable",
     );
   }
   const responseBody = json as Record<string, unknown>;
 
   if (!response.ok) {
-    // Keycloak's own RFC 6749 error code is the actual verdict on the
+    // The provider's own RFC 6749 error code is the actual verdict on the
     // token, not the HTTP status class -- a 4xx can be rate-limiting
     // (429), a desynced client_secret (invalid_client), or a momentary
     // temporarily_unavailable, none of which say the refresh token itself
@@ -96,13 +94,13 @@ export async function refreshSsoSession(params: {
     const errorCode = typeof responseBody.error === "string" ? responseBody.error : "unknown_error";
     const code = errorCode === "invalid_grant" ? "rejected" : "unreachable";
     throw new SsoTokenRefreshError(
-      `Keycloak token endpoint returned ${response.status} (${errorCode})`,
+      `OIDC token endpoint returned ${response.status} (${errorCode})`,
       code,
     );
   }
 
   if (typeof responseBody.access_token !== "string" || !responseBody.access_token) {
-    throw new SsoTokenRefreshError("Keycloak token response missing access_token", "unreachable");
+    throw new SsoTokenRefreshError("OIDC token response missing access_token", "unreachable");
   }
 
   return {

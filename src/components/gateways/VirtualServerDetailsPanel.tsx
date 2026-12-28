@@ -1197,9 +1197,10 @@ export function VirtualServerDetailsPanel({
                           <Badge
                             key={tag.key}
                             variant="outline"
-                            className="rounded-full px-2 py-0 text-[11px] font-medium text-muted-foreground"
+                            className="max-w-full rounded-full px-2 py-0 text-[11px] font-medium text-muted-foreground"
+                            title={tag.label}
                           >
-                            {tag.label}
+                            <span className="truncate">{tag.label}</span>
                           </Badge>
                         ))}
                       </InlineTagAdd>

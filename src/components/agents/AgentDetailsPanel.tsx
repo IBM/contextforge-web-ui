@@ -938,9 +938,10 @@ export function AgentDetailsPanel({
                         <Badge
                           key={`${tag}-${index}`}
                           variant="outline"
-                          className="rounded-full px-2 py-0 text-[11px] font-medium text-muted-foreground"
+                          className="max-w-full rounded-full px-2 py-0 text-[11px] font-medium text-muted-foreground"
+                          title={tag}
                         >
-                          {tag}
+                          <span className="truncate">{tag}</span>
                         </Badge>
                       ))}
                     </InlineTagAdd>

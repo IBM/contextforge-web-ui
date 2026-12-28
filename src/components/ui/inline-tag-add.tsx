@@ -129,6 +129,8 @@ export function InlineTagAdd({
     <div className="grid grid-cols-[96px_minmax(0,1fr)] items-start gap-x-4 gap-y-3">
       <dt className="flex min-h-8 items-center text-muted-foreground">{label}</dt>
       <dd className="flex min-w-0 flex-wrap items-center gap-2 text-foreground">
+        {/* Holds the first row at 32px so the label stays centered on it. */}
+        <span aria-hidden="true" className="-mr-2 h-8 w-0" />
         {children}
         {!editing && (
           <Button

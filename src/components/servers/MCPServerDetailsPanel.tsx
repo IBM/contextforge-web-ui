@@ -742,9 +742,10 @@ export function MCPServerDetailsPanel({
                           <Badge
                             key={`${tagLabel}-${index}`}
                             variant="outline"
-                            className="rounded-full px-2 py-0 text-[11px] font-medium text-muted-foreground"
+                            className="max-w-full rounded-full px-2 py-0 text-[11px] font-medium text-muted-foreground"
+                            title={tagLabel}
                           >
-                            {tagLabel}
+                            <span className="truncate">{tagLabel}</span>
                           </Badge>
                         ))}
                       </InlineTagAdd>

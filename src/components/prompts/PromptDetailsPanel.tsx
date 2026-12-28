@@ -362,9 +362,10 @@ export function PromptDetailsPanel({
                               <Badge
                                 key={key}
                                 variant="outline"
-                                className="rounded-full px-2 py-0 text-[11px] font-medium text-muted-foreground"
+                                className="max-w-full rounded-full px-2 py-0 text-[11px] font-medium text-muted-foreground"
+                                title={label}
                               >
-                                {label}
+                                <span className="truncate">{label}</span>
                               </Badge>
                             );
                           })}

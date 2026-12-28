@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { Children, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { Plus } from "lucide-react";
 
@@ -127,26 +127,31 @@ export function InlineTagAdd({
 
   return (
     <div className="grid grid-cols-[96px_minmax(0,1fr)] items-start gap-x-4 gap-y-3">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="flex min-w-0 flex-wrap items-center gap-2 text-foreground">
-        {children}
-        {!editing && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={!onAdd}
-            onClick={() => setEditing(true)}
-            aria-label={ariaLabel}
-            className={cn(
-              "flex items-center gap-1 rounded text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
-              triggerClassName,
-            )}
-          >
-            <Plus className="size-3" aria-hidden="true" />
-            {addLabel}
-          </Button>
-        )}
+      <dt className="flex min-h-6 items-center text-muted-foreground">{label}</dt>
+      <dd className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-foreground">
+        {/* Every chip sits in a 24px row so rows space evenly. */}
+        {Children.map(children, (child) => (
+          <span className="flex h-6 min-w-0 max-w-full items-center">{child}</span>
+        ))}
+        {/* Hidden rather than unmounted while editing so the chip rows keep their height. */}
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          disabled={!onAdd}
+          onClick={() => setEditing(true)}
+          aria-label={ariaLabel}
+          aria-hidden={editing || undefined}
+          inert={editing}
+          className={cn(
+            "flex items-center gap-1 rounded text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+            editing && "invisible",
+            triggerClassName,
+          )}
+        >
+          <Plus className="size-3" aria-hidden="true" />
+          {addLabel}
+        </Button>
       </dd>
 
       {editing && (

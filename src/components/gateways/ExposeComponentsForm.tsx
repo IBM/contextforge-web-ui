@@ -286,7 +286,7 @@ export function ExposeComponentsForm({
     return (
       <div className="mx-auto mt-6 w-full max-w-5xl rounded-xl border border-neutral-200 bg-inherit p-0 shadow-[0_12px_40px_rgba(15,23,42,0.12)] dark:border-neutral-800">
         <div className="flex items-center justify-center p-12">
-          <Loading />
+          <Loading variant="block" />
         </div>
       </div>
     );

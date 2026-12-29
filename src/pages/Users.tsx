@@ -17,6 +17,7 @@ import { createOptimisticUser } from "@/hooks/useUserForm";
 import { useAuthContext } from "@/auth/AuthContext";
 import { useRouter } from "@/router";
 import type { User, CreateUserRequest, UpdateUserRequest } from "@/types/user";
+import { Loading } from "@/components/ui/loading";
 
 const DEFAULT_PAGE_SIZE = 10;
 
@@ -248,7 +249,7 @@ export function Users() {
               className="flex items-center justify-center p-12"
             >
               <span className="sr-only">{intl.formatMessage({ id: "users.loading.sr" })}</span>
-              <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
+              <Loading announce={false} />
             </div>
           ) : (
             <>

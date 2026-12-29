@@ -15,6 +15,7 @@ import { tokensApi } from "@/api/tokens";
 import { parseApiError } from "@/lib/errorUtils";
 import { useTeams } from "@/hooks/useTeams";
 import type { TokenListResponse, TokenResponse } from "@/types/token";
+import { Loading } from "@/components/ui/loading";
 
 export function Tokens() {
   const intl = useIntl();
@@ -112,7 +113,7 @@ export function Tokens() {
           className="flex items-center justify-center p-12"
         >
           <span className="sr-only">{intl.formatMessage({ id: "tokens.loading" })}</span>
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
+          <Loading announce={false} />
         </div>
       ) : error ? (
         <div

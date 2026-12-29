@@ -13,6 +13,7 @@ import { Button } from "../ui/button";
 import { Combobox } from "../ui/combobox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { AVAILABLE_ROLES, useTeamMembersForm } from "@/hooks/useTeamMembersForm";
+import { Loading } from "@/components/ui/loading";
 
 interface ManageTeamMembersDialogProps {
   open: boolean;
@@ -79,7 +80,7 @@ export function ManageTeamMembersDialog({
               <span className="sr-only">
                 {intl.formatMessage({ id: "teams.members.loading.sr" })}
               </span>
-              <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
+              <Loading variant="block" announce={false} />
             </div>
           ) : (
             <>

@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { PendingInvitationItem } from "./PendingInvitationItem";
 import type { TeamInvitation } from "@/types/team";
 import type { InvitationAction, InvitationResolution } from "@/types/invitation";
+import { Loading } from "@/components/ui/loading";
 
 /** Sonner's default toast duration, so confirmations dwell alike. */
 const DEFAULT_AUTO_CLOSE_MS = 4000;
@@ -207,7 +208,7 @@ export function PendingInvitationsDialog({
             className="flex items-center justify-center py-8"
           >
             <span className="sr-only">{intl.formatMessage({ id: "invitations.loading.sr" })}</span>
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
+            <Loading variant="block" announce={false} />
           </div>
         ) : (
           <>

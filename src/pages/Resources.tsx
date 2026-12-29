@@ -27,6 +27,7 @@ import {
 import { ResourceForm } from "@/components/resources/ResourceForm";
 import { ResourceDetailsPanel } from "@/components/resources/ResourceDetailsPanel";
 import { ConfirmDialog } from "@/components/servers/ConfirmDialog";
+import { Loading } from "@/components/ui/loading";
 
 const OPTIMISTIC_RESOURCE_ID = "__optimistic__";
 /** Maximum number of resource badges to display before showing "+N more" overflow indicator */
@@ -539,11 +540,15 @@ export function Resources() {
   return (
     <div className="p-6">
       {showForm && editingResource && isLoadingResourceContent ? (
-        <div className="mx-auto mt-6 flex w-full max-w-3xl items-center justify-center rounded-xl border border-neutral-200 bg-inherit p-12 shadow-[0_12px_40px_rgba(15,23,42,0.12)] dark:border-neutral-800">
+        <div
+          role="status"
+          aria-live="polite"
+          className="mx-auto mt-6 flex w-full max-w-3xl items-center justify-center rounded-xl border border-neutral-200 bg-inherit p-12 shadow-[0_12px_40px_rgba(15,23,42,0.12)] dark:border-neutral-800"
+        >
           <span className="sr-only">
             {intl.formatMessage({ id: "resources.form.loadingContent" })}
           </span>
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-muted border-t-foreground" />
+          <Loading variant="block" announce={false} />
         </div>
       ) : showForm && editingResource && resourceContentError ? (
         <div className="mx-auto mt-6 w-full max-w-3xl rounded-xl border border-red-200 bg-red-50 p-6 dark:border-red-800 dark:bg-red-900/20">
@@ -602,7 +607,7 @@ export function Resources() {
               className="flex items-center justify-center p-12"
             >
               <span className="sr-only">{intl.formatMessage({ id: "resources.loading" })}</span>
-              <div className="h-8 w-8 animate-spin rounded-full border-4 border-muted border-t-foreground" />
+              <Loading announce={false} />
             </div>
           )}
 

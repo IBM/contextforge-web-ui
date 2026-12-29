@@ -456,13 +456,11 @@ export function SourceSelection({
                   </div>
 
                   {sourcesLoading && (
-                    <div
-                      role="status"
-                      aria-live="polite"
-                      className="flex items-center justify-center gap-2 py-10 text-xsm text-muted-foreground"
-                    >
-                      <Loading />
-                      <span>{intl.formatMessage({ id: "gateways.source.loadingSources" })}</span>
+                    <div role="status" aria-live="polite">
+                      <Loading variant="block" announce={false} />
+                      <span className="sr-only">
+                        {intl.formatMessage({ id: "gateways.source.loadingSources" })}
+                      </span>
                     </div>
                   )}
 

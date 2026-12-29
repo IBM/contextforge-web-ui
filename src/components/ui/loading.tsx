@@ -1,26 +1,39 @@
+/**
+ * ContextForge loader. `page` centers in the AppShell content area, `block` sits in a
+ * card or dialog, `inline` is icon-sized.
+ */
 import { useIntl } from "react-intl";
 import { cn } from "@/lib/utils";
 
-export function Loading({ variant = "page" }: { variant?: "page" | "inline" }) {
+export function Loading({
+  variant = "page",
+  announce = true,
+}: {
+  variant?: "page" | "block" | "inline";
+  announce?: boolean;
+}) {
   const intl = useIntl();
   const label = intl.formatMessage({ id: "common.loading" });
   const isInline = variant === "inline";
+  const isPage = variant === "page";
 
   return (
     <div
       className={cn(
         "flex items-center justify-center",
-        isInline ? "size-4" : "min-h-[calc(100vh-200px)]",
+        isInline && "size-4",
+        isPage && "pointer-events-none absolute inset-0",
+        variant === "block" && "py-8",
       )}
     >
       <div
-        role="status"
-        aria-live="polite"
-        aria-label={label}
+        role={announce ? "status" : undefined}
+        aria-live={announce ? "polite" : undefined}
+        aria-label={announce ? label : undefined}
         className={cn("flex items-center justify-center", isInline ? "size-4" : "flex-col gap-4")}
       >
         <svg
-          className={cn(isInline ? "size-4" : "h-16 w-16")}
+          className={cn(isInline ? "size-4" : isPage ? "h-16 w-16" : "h-10 w-10")}
           xmlns="http://www.w3.org/2000/svg"
           width="22"
           height="20"
@@ -42,7 +55,7 @@ export function Loading({ variant = "page" }: { variant?: "page" | "inline" }) {
             style={{ animationDuration: "1.5s" }}
           />
         </svg>
-        {!isInline && (
+        {isPage && (
           <div
             aria-hidden="true"
             className="text-xl font-extrabold leading-none tracking-normal text-center animate-pulse"

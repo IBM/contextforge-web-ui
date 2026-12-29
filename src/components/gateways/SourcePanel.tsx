@@ -1,7 +1,6 @@
 /** The collapsible panel that holds the connected-source list. The caller owns the open state. */
 import type { ReactNode } from "react";
-import { ChevronDown, ChevronRight, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
 export function SourcePanel({
   label,
@@ -19,23 +18,23 @@ export function SourcePanel({
   const Chevron = open ? ChevronDown : ChevronRight;
 
   return (
-    <div className="rounded-2xl border border-border">
-      <Button
+    <div className="rounded-lg border border-border">
+      <button
         type="button"
-        variant="ghost"
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={panelId}
-        className="flex h-auto w-full items-center gap-3 rounded-2xl p-5 text-left hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="flex w-full items-center gap-2 rounded-lg p-4 text-left text-xsm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
-          <Plus className="size-4" aria-hidden="true" />
-        </span>
-        <span className="min-w-0 flex-1 text-xsm font-semibold text-muted-foreground">{label}</span>
-        <Chevron className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      </Button>
+        <Chevron className="size-3.5 shrink-0" aria-hidden="true" />
+        {label}
+      </button>
 
-      {open && children}
+      {open && (
+        <div id={panelId} role="region" aria-label={label} className="px-4 pb-4">
+          {children}
+        </div>
+      )}
     </div>
   );
 }

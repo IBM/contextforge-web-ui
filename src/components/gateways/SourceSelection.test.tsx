@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Bot, Code2, Grid3x3, Wrench } from "lucide-react";
 import { http, HttpResponse } from "msw";
@@ -75,7 +75,7 @@ describe("SourceSelection", () => {
     authState.permissionsLoading = false;
   });
 
-  it("lazy-loads selectable MCP servers and hides sources already in the virtual server", async () => {
+  it("loads selectable MCP servers on mount and hides sources already in the virtual server", async () => {
     const user = userEvent.setup();
     let gatewaysRequestCount = 0;
     server.use(
@@ -127,11 +127,9 @@ describe("SourceSelection", () => {
       />,
     );
 
-    expect(gatewaysRequestCount).toBe(0);
-
     await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
       }),
     );
 
@@ -154,14 +152,13 @@ describe("SourceSelection", () => {
     expect(screen.getByRole("button", { name: "Skip for now" })).toBeInTheDocument();
   });
 
-  it("shows an empty message when no MCP servers are available", async () => {
-    const user = userEvent.setup();
+  it("hides the source panel when there is nothing to add", async () => {
+    let gatewaysRequested = false;
     server.use(
-      http.get("*/v1/mcp-servers", () =>
-        HttpResponse.json({
-          gateways: [],
-        }),
-      ),
+      http.get("*/v1/mcp-servers", () => {
+        gatewaysRequested = true;
+        return HttpResponse.json({ gateways: [] });
+      }),
     );
 
     renderWithProviders(
@@ -174,17 +171,16 @@ describe("SourceSelection", () => {
       />,
     );
 
-    await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
-      }),
+    await waitFor(() => expect(gatewaysRequested).toBe(true));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Add tools, resources, prompts, or agents" }),
+      ).not.toBeInTheDocument(),
     );
-
-    expect(await screen.findByText("No MCP servers or agents found.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Skip for now" })).toBeInTheDocument();
   });
 
   it("shows an alert when MCP server loading fails", async () => {
-    const user = userEvent.setup();
     server.use(
       http.get("*/v1/mcp-servers", () =>
         HttpResponse.json({ detail: "Gateway list failed" }, { status: 500 }),
@@ -201,17 +197,10 @@ describe("SourceSelection", () => {
       />,
     );
 
-    await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
-      }),
-    );
-
     expect(await screen.findByRole("alert")).toHaveTextContent("HTTP 500");
   });
 
   it("does not load MCP servers without gateways.read", async () => {
-    const user = userEvent.setup();
     const gatewaysRequest = vi.fn();
     const oauthStatusRequest = vi.fn();
     authState.hasPermission.mockReturnValue(false);
@@ -232,13 +221,10 @@ describe("SourceSelection", () => {
         createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
       />,
     );
-    await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
-      }),
-    );
 
-    expect(await screen.findByText("No MCP servers or agents found.")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add tools, resources, prompts, or agents" }),
+    ).not.toBeInTheDocument();
     expect(gatewaysRequest).not.toHaveBeenCalled();
     expect(oauthStatusRequest).not.toHaveBeenCalled();
   });
@@ -288,8 +274,8 @@ describe("SourceSelection", () => {
       />,
     );
     await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
       }),
     );
 
@@ -398,8 +384,8 @@ describe("SourceSelection", () => {
     );
 
     await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
       }),
     );
 
@@ -451,8 +437,8 @@ describe("SourceSelection", () => {
     );
 
     await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
       }),
     );
     await screen.findByText("full-src");
@@ -494,8 +480,8 @@ describe("SourceSelection", () => {
     );
 
     await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
       }),
     );
     await screen.findByText("alpha");
@@ -528,8 +514,8 @@ describe("SourceSelection", () => {
     );
 
     await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
       }),
     );
     await screen.findByText("beta");
@@ -590,8 +576,8 @@ describe("SourceSelection", () => {
       />,
     );
     await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
       }),
     );
 
@@ -641,8 +627,8 @@ describe("SourceSelection", () => {
     );
 
     await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
       }),
     );
 
@@ -711,8 +697,8 @@ describe("SourceSelection", () => {
     );
 
     await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
       }),
     );
 
@@ -747,8 +733,8 @@ describe("SourceSelection", () => {
     );
 
     await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
       }),
     );
 

@@ -25,7 +25,7 @@ export const SOURCE_LIST_CLASS =
   "grid grid-cols-[auto_minmax(180px,1fr)_minmax(220px,1fr)_auto_auto] gap-y-1";
 
 const SOURCE_ROW_CLASS =
-  "col-span-full grid min-h-10 grid-cols-subgrid items-center gap-x-4 rounded-lg bg-muted/25 py-2.5 text-xsm";
+  "col-span-full grid min-h-10 grid-cols-subgrid items-center gap-x-3 rounded-lg bg-row py-2.5 text-xsm hover:bg-row-hover";
 
 type SourceVisibility = ListedMCPServer["visibility"] | ListedAgent["visibility"];
 
@@ -74,10 +74,10 @@ export function SourceRow({
         className="ml-3 border-muted-foreground dark:border-muted-foreground"
       />
       <div className="flex min-w-0 items-center gap-2">
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-primary text-primary-foreground">
+        <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-muted text-foreground">
           {icon}
         </span>
-        <TruncatedText className="min-w-0 text-sm font-medium text-foreground">
+        <TruncatedText className="min-w-0 text-xsm font-medium text-foreground">
           {name}
         </TruncatedText>
       </div>
@@ -119,7 +119,7 @@ export function MCPServerSourceRow({
         { name: server.name },
       )}
       name={server.name}
-      icon={<MCPIcon className="size-4 [&_path]:fill-current" />}
+      icon={<MCPIcon className="size-3.5 [&_path]:fill-current" />}
       visibility={server.visibility}
       counts={
         <>
@@ -175,7 +175,7 @@ export function AgentSourceRow({
       onCheckedChange={onCheckedChange}
       selectLabel={intl.formatMessage({ id: "gateways.source.selectSource" }, { name: agent.name })}
       name={agent.name}
-      icon={<Bot className="size-4" aria-hidden="true" />}
+      icon={<Bot className="size-3.5" aria-hidden="true" />}
       visibility={agent.visibility}
       counts={
         <>

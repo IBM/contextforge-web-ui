@@ -2051,6 +2051,7 @@ test.describe("Virtual Servers page", () => {
       "data-state",
       "indeterminate",
     );
+    await expect(page.getByText(/^1 of \d+ selected$/)).toBeVisible();
     await page.getByRole("button", { name: "Continue" }).click();
 
     await expect.poll(() => createPayload).not.toBeNull();

@@ -26,6 +26,7 @@
   "gateways.source.addComponents": "Adicionar ferramentas, recursos, prompts ou agentes",
   "gateways.source.loadingSources": "Carregando fontes...",
   "gateways.source.skillCount": "{count, plural, one {# skill} other {# skills}}",
+  "gateways.source.selectedCount": "{selected} de {total} selecionados",
   "gateways.source.restToolsNoHost": "Outras ferramentas REST",
   "gateways.source.restToolsLoadFailed": "Não foi possível carregar as ferramentas REST: {detail}",
   "gateways.source.agentsLoadFailed": "Não foi possível carregar os agentes: {detail}",

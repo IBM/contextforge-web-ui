@@ -1,10 +1,6 @@
 /**
- * The ContextForge loader.
- *
- * `page` fills the nearest positioned ancestor, which inside the app is the AppShell
- * content area, so a route fallback and a page's own loading state put the logo in the
- * same place whatever their mount depth. `block` sits in the flow of a card or dialog.
- * `inline` is icon-sized. Pass `announce={false}` when the caller already renders a status region.
+ * ContextForge loader. `page` centers in the AppShell content area, `block` sits in a
+ * card or dialog, `inline` is icon-sized.
  */
 import { useIntl } from "react-intl";
 import { cn } from "@/lib/utils";

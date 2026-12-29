@@ -307,7 +307,7 @@ export function Gateways() {
 
   return (
     <div className="p-6">
-      <div className="mb-6 flex items-center justify-between gap-4">
+      <div className="mb-6 flex min-h-8 items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           <h1 ref={headingRef} tabIndex={-1} className="text-base font-semibold text-foreground">
             {intl.formatMessage({ id: "gateways.title" })}

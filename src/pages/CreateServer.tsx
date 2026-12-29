@@ -407,7 +407,7 @@ const MCPServerAccordionItem = memo(function MCPServerAccordionItem({
     isLoading: toolsLoading,
     refetch: refetchTools,
   } = useQuery<GatewayTool[] | { tools: GatewayTool[] }>(
-    `/tools?limit=1000&include_inactive=true&gateway_id=${encodeURIComponent(server.id)}`,
+    `/tools?limit=0&include_inactive=true&gateway_id=${encodeURIComponent(server.id)}`,
     { enabled: isOpen },
   );
   const {
@@ -416,7 +416,7 @@ const MCPServerAccordionItem = memo(function MCPServerAccordionItem({
     isLoading: resourcesLoading,
     refetch: refetchResources,
   } = useQuery<GatewayResource[] | { resources: GatewayResource[] }>(
-    `/resources?limit=1000&include_inactive=true&gateway_id=${encodeURIComponent(server.id)}`,
+    `/resources?limit=0&include_inactive=true&gateway_id=${encodeURIComponent(server.id)}`,
     { enabled: isOpen },
   );
   const {
@@ -425,7 +425,7 @@ const MCPServerAccordionItem = memo(function MCPServerAccordionItem({
     isLoading: promptsLoading,
     refetch: refetchPrompts,
   } = useQuery<GatewayPrompt[] | { prompts: GatewayPrompt[] }>(
-    `/prompts?limit=1000&include_inactive=true&gateway_id=${encodeURIComponent(server.id)}`,
+    `/prompts?limit=0&include_inactive=true&gateway_id=${encodeURIComponent(server.id)}`,
     { enabled: isOpen },
   );
 

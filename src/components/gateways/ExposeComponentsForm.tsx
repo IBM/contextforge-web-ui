@@ -156,6 +156,10 @@ export function ExposeComponentsForm({
   const [isCreating, setIsCreating] = useState(false);
   useEffect(() => onSubmittingChange?.(isCreating), [isCreating, onSubmittingChange]);
   const [createError, setCreateError] = useState<string | null>(null);
+  const [discoveryFailed, setDiscoveryFailed] = useState(false);
+  useEffect(() => {
+    if (fetchToolsNotification?.type === "error") setDiscoveryFailed(true);
+  }, [fetchToolsNotification]);
 
   const queries = {
     tools: useQuery<ExposableItem[]>(`/tools?limit=0&gateway_id=${gatewayId}`),
@@ -165,10 +169,12 @@ export function ExposeComponentsForm({
 
   const sections = SECTIONS.map((section) => {
     const query = queries[section.kind];
-    return { ...section, query, items: asItems(query.data) };
+    // A timed-out request ends with neither data nor an error.
+    const failed = Boolean(query.error) || (!query.isLoading && !Array.isArray(query.data));
+    return { ...section, query, failed, items: asItems(query.data) };
   });
   const visibleSections = sections.filter(
-    ({ query, items }) => query.isLoading || query.error || items.length > 0,
+    ({ query, failed, items }) => query.isLoading || failed || items.length > 0,
   );
   const isInitialLoad = sections.every(
     ({ query }) => query.isLoading && query.data === undefined && !query.error,
@@ -179,6 +185,10 @@ export function ExposeComponentsForm({
     ? (sections.find(({ items }) => items.length > 0)?.kind ?? null)
     : undefined;
   const expandedSection = chosenSection === undefined ? firstNonEmpty : chosenSection;
+
+  useEffect(() => {
+    if (chosenSection === undefined && firstNonEmpty !== undefined) setChosenSection(firstNonEmpty);
+  }, [chosenSection, firstNonEmpty]);
 
   // A list the user hasn't changed counts as fully selected.
   const selectedFor = (kind: ComponentKind, items: ExposableItem[]) =>
@@ -281,7 +291,7 @@ export function ExposeComponentsForm({
           </p>
         ) : (
           <div className="space-y-4">
-            {visibleSections.map(({ kind, icon: Icon, countId, labelId, query, items }) => {
+            {visibleSections.map(({ kind, icon: Icon, countId, labelId, query, failed, items }) => {
               const isExpanded = expandedSection === kind;
               const regionId = `${kind}-region`;
               const errorLabel = intl.formatMessage({
@@ -303,12 +313,12 @@ export function ExposeComponentsForm({
                       <span
                         className={cn(
                           "text-xsm font-semibold",
-                          query.error ? STATUS_TONE_CLASS.error : "text-muted-foreground",
+                          failed ? STATUS_TONE_CLASS.error : "text-muted-foreground",
                         )}
                       >
                         {query.isLoading
                           ? intl.formatMessage({ id: "common.loading" })
-                          : query.error
+                          : failed
                             ? errorLabel
                             : intl.formatMessage({ id: countId }, { count: items.length })}
                       </span>
@@ -320,15 +330,15 @@ export function ExposeComponentsForm({
                     )}
                   </button>
 
-                  {query.error && (
+                  {failed && (
                     <div className="px-5 pb-4">
                       <InlineNotification
                         type="error"
                         message={
-                          query.error.message
+                          query.error?.message
                             ? intl.formatMessage(
                                 { id: `gateways.exposeComponents.error.${kind}WithDetail` },
-                                { detail: query.error.message },
+                                { detail: query.error?.message },
                               )
                             : errorLabel
                         }
@@ -418,7 +428,7 @@ export function ExposeComponentsForm({
         )}
 
         <div className="flex items-center justify-end gap-3">
-          {!hasNoComponents && (
+          {(!hasNoComponents || discoveryFailed) && (
             <Button
               type="button"
               variant="ghost"
@@ -431,7 +441,12 @@ export function ExposeComponentsForm({
               })}
             </Button>
           )}
-          <Button type="button" size="xs" onClick={handleExposeComponents} disabled={isCreating}>
+          <Button
+            type="button"
+            size="xs"
+            onClick={handleExposeComponents}
+            disabled={isCreating || !settled}
+          >
             {intl.formatMessage({
               id: isCreating
                 ? "gateways.createServer.creating"

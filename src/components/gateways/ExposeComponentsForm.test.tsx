@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, beforeAll, afterAll, afterEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { ExposeComponentsForm } from "./ExposeComponentsForm";
 import { RouterProvider } from "@/router";
@@ -566,6 +566,91 @@ describe("ExposeComponentsForm", () => {
       expect(screen.getByText("Failed to load prompts")).toBeInTheDocument();
       // The section whose request succeeded keeps showing its real count.
       expect(screen.getByText("2 resources")).toBeInTheDocument();
+    });
+  });
+
+  describe("Review follow-ups", () => {
+    it("keeps submit disabled until every list has loaded", async () => {
+      server.use(
+        http.get("/api/resources", async () => {
+          await delay("infinite");
+          return HttpResponse.json([]);
+        }),
+      );
+
+      renderWithProviders(<ExposeComponentsForm {...defaultProps} />);
+
+      await screen.findByText("3 tools");
+      expect(screen.getByRole("button", { name: /expose components/i })).toBeDisabled();
+    });
+
+    it("treats a timed-out list as failed with Retry", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        server.use(
+          http.get("/api/tools", async () => {
+            await delay("infinite");
+            return HttpResponse.json([]);
+          }),
+        );
+
+        renderWithProviders(<ExposeComponentsForm {...defaultProps} />);
+        await screen.findByText("2 resources");
+        await vi.advanceTimersByTimeAsync(31_000);
+
+        const alert = await screen.findByRole("alert");
+        expect(alert).toHaveTextContent("Failed to load tools");
+        expect(within(alert).getByRole("button", { name: "Retry" })).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("keeps Skip when discovery failed and nothing was found", async () => {
+      server.use(
+        http.get("/api/tools", () => HttpResponse.json([])),
+        http.get("/api/resources", () => HttpResponse.json([])),
+        http.get("/api/prompts", () => HttpResponse.json([])),
+      );
+
+      renderWithProviders(
+        <ExposeComponentsForm
+          {...defaultProps}
+          fetchToolsNotification={{ type: "error", message: "Discovery failed" }}
+        />,
+      );
+
+      expect(await screen.findByText(/No components were detected/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /skip/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
+    });
+
+    it("keeps the open section while another section retries", async () => {
+      server.use(http.get("/api/tools", () => new HttpResponse(null, { status: 500 })));
+      const user = userEvent.setup();
+
+      renderWithProviders(<ExposeComponentsForm {...defaultProps} />);
+
+      const alert = await screen.findByRole("alert");
+      const resources = screen.getByRole("button", { name: /2 resources/i });
+      expect(resources).toHaveAttribute("aria-expanded", "true");
+
+      server.use(
+        http.get("/api/tools", async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          return HttpResponse.json(mockTools);
+        }),
+      );
+      await user.click(within(alert).getByRole("button", { name: "Retry" }));
+
+      await screen.findByText("Loading...");
+      expect(resources).toHaveAttribute("aria-expanded", "true");
+      await screen.findByText("3 tools");
+      expect(resources).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByRole("button", { name: /3 tools/i })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
     });
   });
 });

@@ -27,6 +27,7 @@ import type { AgentSkill } from "@/components/agents/agentSkills";
 import { ConnectAgentForm } from "@/components/agents/ConnectAgentForm";
 import { EditAgentForm } from "@/components/agents/EditAgentForm";
 import { getAgentSkillNames, type AgentSkillSource } from "@/components/agents/agentSkills";
+import { Loading } from "@/components/ui/loading";
 
 // Only the fields the card actually renders — `Agent` also carries credential
 // fields (authToken, authPassword, ...) that must never reach the UI. Typing
@@ -438,7 +439,7 @@ export function Agents() {
           className="flex items-center justify-center p-12"
         >
           <span className="sr-only">{intl.formatMessage({ id: "agents.loading" })}</span>
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-muted border-t-foreground" />
+          <Loading announce={false} />
         </div>
       )}
 

@@ -22,6 +22,7 @@ import {
 import { ToolDetailsPanel } from "@/components/tools/ToolDetailsPanel";
 import { ToolForm } from "@/components/tools/ToolForm";
 import { ConfirmDialog } from "@/components/servers/ConfirmDialog";
+import { Loading } from "@/components/ui/loading";
 
 function buildGroups(
   tools: Tool[],
@@ -437,7 +438,7 @@ export function Tools() {
               className="flex items-center justify-center p-12"
             >
               <span className="sr-only">{intl.formatMessage({ id: "tools.loading" })}</span>
-              <div className="h-8 w-8 animate-spin rounded-full border-4 border-muted border-t-foreground" />
+              <Loading announce={false} />
             </div>
           )}
 

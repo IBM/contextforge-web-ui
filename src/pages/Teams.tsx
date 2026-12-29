@@ -17,6 +17,7 @@ import { api } from "@/api/client";
 import { deleteTeam } from "@/api/teams";
 import type { Team, TeamsResponse } from "@/types/team";
 import { sanitizeError } from "@/utils/errors";
+import { Loading } from "@/components/ui/loading";
 
 const DEFAULT_PAGE_SIZE = 10;
 
@@ -219,7 +220,7 @@ export function Teams() {
               className="flex items-center justify-center p-12"
             >
               <span className="sr-only">{intl.formatMessage({ id: "teams.loading.sr" })}</span>
-              <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
+              <Loading announce={false} />
             </div>
           ) : (
             <>

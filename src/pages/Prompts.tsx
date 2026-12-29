@@ -22,6 +22,7 @@ import { extractApiErrorDetail, sanitizeError } from "@/utils/errors";
 import { parseApiError } from "@/lib/errorUtils";
 import { toast } from "sonner";
 import type { PromptGroup } from "@/types/prompts";
+import { Loading } from "@/components/ui/loading";
 
 const MAX_VISIBLE_PROMPTS = 8;
 
@@ -514,7 +515,7 @@ export function Prompts() {
               className="flex items-center justify-center p-12"
             >
               <span className="sr-only">{intl.formatMessage({ id: "prompts.loading" })}</span>
-              <div className="h-8 w-8 animate-spin rounded-full border-4 border-muted border-t-foreground" />
+              <Loading announce={false} />
             </div>
           ) : (
             <>

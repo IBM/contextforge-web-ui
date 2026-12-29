@@ -282,15 +282,17 @@ async function getComponentsForSelectedMCPServers(
   };
 }
 
-function SourcesLoadingStatus({ message }: { message: string }) {
+function SourcesLoadingStatus({
+  message,
+  variant = "block",
+}: {
+  message: string;
+  variant?: "page" | "block";
+}) {
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="flex items-center justify-center gap-2 py-10 text-muted-foreground"
-    >
-      <Loading />
-      <span>{message}</span>
+    <div role="status" aria-live="polite">
+      <Loading variant={variant} announce={false} />
+      <span className="sr-only">{message}</span>
     </div>
   );
 }
@@ -1005,9 +1007,7 @@ export function CreateServer() {
 
   if (isEditMode && editServerLoading) {
     return (
-      <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-6 py-10">
-        <SourcesLoadingStatus message={intl.formatMessage({ id: "common.loading" })} />
-      </main>
+      <SourcesLoadingStatus message={intl.formatMessage({ id: "common.loading" })} variant="page" />
     );
   }
 

@@ -978,11 +978,13 @@ export function CreateServer() {
           associatedA2aAgents={serverDetails?.associatedA2aAgents}
           initialSelectedMCPServerIds={selectedSourceIds}
           initialSelectedAgentIds={selectedAgentIds}
+          initialSelectedToolIds={selectedComponents.tools}
           initialSelectedNames={selectedSourceNames}
-          onSelectSources={(ids, namesById, agentIds) => {
+          onSelectSources={(ids, namesById, agentIds, toolIds) => {
             setSelectedSourceIds(ids);
             setSelectedSourceNames(namesById);
             setSelectedAgentIds(agentIds);
+            setSelectedComponents((current) => ({ ...current, tools: toolIds }));
           }}
           createServerActions={{
             onBack: () => setStep("details"),
@@ -1061,10 +1063,12 @@ export function CreateServer() {
               onComponentSelectionChange={handleComponentSelectionChange}
             />
           )}
-          <RestToolsSection
-            selectedToolIds={selectedComponents.tools}
-            onComponentSelectionChange={handleComponentSelectionChange}
-          />
+          {isEditMode && (
+            <RestToolsSection
+              selectedToolIds={selectedComponents.tools}
+              onComponentSelectionChange={handleComponentSelectionChange}
+            />
+          )}
         </CreateServerForm>
       </div>
     </main>

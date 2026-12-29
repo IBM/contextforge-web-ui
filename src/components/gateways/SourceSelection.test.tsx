@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Bot, Code2, Grid3x3, Wrench } from "lucide-react";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { SourceSelection } from "@/components/gateways/SourceSelection";
 import type { ActionCard } from "@/components/gateways/types";
 import { server } from "@/test/mocks/server";
@@ -73,9 +73,10 @@ describe("SourceSelection", () => {
   beforeEach(() => {
     authState.hasPermission.mockReturnValue(true);
     authState.permissionsLoading = false;
+    server.use(http.get("*/tools", () => HttpResponse.json([])));
   });
 
-  it("lazy-loads selectable MCP servers and hides sources already in the virtual server", async () => {
+  it("loads selectable MCP servers on mount and hides sources already in the virtual server", async () => {
     const user = userEvent.setup();
     let gatewaysRequestCount = 0;
     server.use(
@@ -127,11 +128,9 @@ describe("SourceSelection", () => {
       />,
     );
 
-    expect(gatewaysRequestCount).toBe(0);
-
     await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
       }),
     );
 
@@ -154,14 +153,13 @@ describe("SourceSelection", () => {
     expect(screen.getByRole("button", { name: "Skip for now" })).toBeInTheDocument();
   });
 
-  it("shows an empty message when no MCP servers are available", async () => {
-    const user = userEvent.setup();
+  it("hides the source panel when there is nothing to add", async () => {
+    let gatewaysRequested = false;
     server.use(
-      http.get("*/v1/mcp-servers", () =>
-        HttpResponse.json({
-          gateways: [],
-        }),
-      ),
+      http.get("*/v1/mcp-servers", () => {
+        gatewaysRequested = true;
+        return HttpResponse.json({ gateways: [] });
+      }),
     );
 
     renderWithProviders(
@@ -174,17 +172,16 @@ describe("SourceSelection", () => {
       />,
     );
 
-    await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
-      }),
-    );
-
-    expect(await screen.findByText("No MCP servers or agents found.")).toBeInTheDocument();
+    expect(await screen.findByText("Loading sources...")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Loading sources...")).not.toBeInTheDocument());
+    expect(gatewaysRequested).toBe(true);
+    expect(
+      screen.queryByRole("button", { name: "Add tools, resources, prompts, or agents" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Skip for now" })).toBeInTheDocument();
   });
 
   it("shows an alert when MCP server loading fails", async () => {
-    const user = userEvent.setup();
     server.use(
       http.get("*/v1/mcp-servers", () =>
         HttpResponse.json({ detail: "Gateway list failed" }, { status: 500 }),
@@ -201,17 +198,10 @@ describe("SourceSelection", () => {
       />,
     );
 
-    await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
-      }),
-    );
-
     expect(await screen.findByRole("alert")).toHaveTextContent("HTTP 500");
   });
 
   it("does not load MCP servers without gateways.read", async () => {
-    const user = userEvent.setup();
     const gatewaysRequest = vi.fn();
     const oauthStatusRequest = vi.fn();
     authState.hasPermission.mockReturnValue(false);
@@ -232,13 +222,10 @@ describe("SourceSelection", () => {
         createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
       />,
     );
-    await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
-      }),
-    );
 
-    expect(await screen.findByText("No MCP servers or agents found.")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add tools, resources, prompts, or agents" }),
+    ).not.toBeInTheDocument();
     expect(gatewaysRequest).not.toHaveBeenCalled();
     expect(oauthStatusRequest).not.toHaveBeenCalled();
   });
@@ -288,8 +275,8 @@ describe("SourceSelection", () => {
       />,
     );
     await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
       }),
     );
 
@@ -318,12 +305,16 @@ describe("SourceSelection", () => {
     expect(checkbox).toBeChecked();
   });
 
-  it("shows the connect button only on the initially selected card", () => {
+  const connectButton = (title: string) =>
+    within(screen.getByTestId(`action-card-${title}`)).getByRole("button", { name: "Connect" });
+
+  it("shows the connect button on the initially selected card and keeps the others focusable", () => {
     const { cards } = buildFourActionCards();
 
     renderWithProviders(<SourceSelection actionCards={cards} />);
 
-    expect(screen.getAllByRole("button", { name: "Connect" })).toHaveLength(1);
+    expect(connectButton("MCP server")).not.toHaveClass("opacity-0");
+    expect(connectButton("Agent")).toHaveClass("opacity-0");
   });
 
   it("moves the connect button when a different enabled card is selected", async () => {
@@ -333,10 +324,45 @@ describe("SourceSelection", () => {
     renderWithProviders(<SourceSelection actionCards={cards} />);
 
     await user.click(screen.getByTestId("action-card-Agent"));
-    expect(screen.getAllByRole("button", { name: "Connect" })).toHaveLength(1);
+    expect(connectButton("Agent")).not.toHaveClass("opacity-0");
+    expect(connectButton("MCP server")).toHaveClass("opacity-0");
 
-    await user.click(screen.getByRole("button", { name: "Connect" }));
+    await user.click(connectButton("Agent"));
     expect(aiAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("reaches every enabled card's connect button from the keyboard", async () => {
+    const user = userEvent.setup();
+    const { cards, aiAction } = buildFourActionCards();
+
+    renderWithProviders(<SourceSelection actionCards={cards} />);
+
+    await user.tab();
+    expect(connectButton("MCP server")).toHaveFocus();
+    await user.tab();
+    expect(connectButton("Agent")).toHaveFocus();
+    expect(connectButton("Agent")).not.toHaveClass("opacity-0");
+
+    await user.keyboard("{Enter}");
+    expect(aiAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("selects the first enabled card when the selected one becomes disabled", () => {
+    const { cards } = buildFourActionCards();
+    const { rerender } = renderWithProviders(<SourceSelection actionCards={cards} />);
+
+    rerender(
+      <SourceSelection
+        actionCards={cards.map((card) =>
+          card.title === "MCP server" ? { ...card, disabled: true } : card,
+        )}
+      />,
+    );
+
+    expect(
+      within(screen.getByTestId("action-card-MCP server")).queryByRole("button"),
+    ).not.toBeInTheDocument();
+    expect(connectButton("Agent")).not.toHaveClass("opacity-0");
   });
 
   it("keeps disabled cards non-interactive and free of a connect button", async () => {
@@ -359,7 +385,8 @@ describe("SourceSelection", () => {
 
     expect(restAction).not.toHaveBeenCalled();
     expect(grpcAction).not.toHaveBeenCalled();
-    expect(screen.getAllByRole("button", { name: "Connect" })).toHaveLength(1);
+    expect(within(restCard).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(grpcCard).queryByRole("button")).not.toBeInTheDocument();
   });
   it("keeps every source selectable and explains its state", async () => {
     const user = userEvent.setup();
@@ -398,8 +425,8 @@ describe("SourceSelection", () => {
     );
 
     await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
       }),
     );
 
@@ -451,8 +478,8 @@ describe("SourceSelection", () => {
     );
 
     await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
       }),
     );
     await screen.findByText("full-src");
@@ -494,14 +521,18 @@ describe("SourceSelection", () => {
     );
 
     await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
       }),
     );
     await screen.findByText("alpha");
     await user.click(screen.getByRole("checkbox", { name: "Select alpha" }));
 
-    expect(onSelectSources).toHaveBeenCalledWith(["s-1"], { "s-1": "alpha" }, []);
+    expect(onSelectSources).toHaveBeenCalledWith(["s-1"], { "s-1": "alpha" }, [], []);
+
+    await user.click(screen.getByText("alpha"));
+    expect(screen.getByRole("checkbox", { name: "Select alpha" })).not.toBeChecked();
+    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, [], []);
   });
 
   it("keeps the name of a selected source that has dropped out of the list", async () => {
@@ -528,8 +559,8 @@ describe("SourceSelection", () => {
     );
 
     await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
       }),
     );
     await screen.findByText("beta");
@@ -551,6 +582,7 @@ describe("SourceSelection", () => {
     expect(onSelectSources).toHaveBeenLastCalledWith(
       ["s-2", "s-1"],
       { "s-1": "alpha", "s-2": "beta" },
+      [],
       [],
     );
   });
@@ -590,8 +622,8 @@ describe("SourceSelection", () => {
       />,
     );
     await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
       }),
     );
 
@@ -599,7 +631,7 @@ describe("SourceSelection", () => {
     expect(screen.getByRole("checkbox", { name: "Select router agent" })).toBeChecked();
 
     await user.click(screen.getByRole("checkbox", { name: "Select router agent" }));
-    expect(onSelectSources).toHaveBeenLastCalledWith(["s-1"], { "s-1": "alpha" }, []);
+    expect(onSelectSources).toHaveBeenLastCalledWith(["s-1"], { "s-1": "alpha" }, [], []);
   });
 
   it("lists unassociated agents beside MCP servers and reports the selected agent ids", async () => {
@@ -641,8 +673,8 @@ describe("SourceSelection", () => {
     );
 
     await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
       }),
     );
 
@@ -655,8 +687,74 @@ describe("SourceSelection", () => {
 
     await user.click(screen.getByRole("checkbox", { name: "Select router agent" }));
 
-    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, ["a-1"]);
+    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, ["a-1"], []);
     expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
+  });
+
+  it("gives agents the same status icons and labels as MCP servers", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/v1/mcp-servers", () => HttpResponse.json({ gateways: [] })),
+      http.get("*/v1/a2a", () =>
+        HttpResponse.json([
+          {
+            id: "a-active",
+            name: "reachable agent",
+            endpointUrl: "https://a.example.com",
+            enabled: true,
+            reachable: true,
+            visibility: "public",
+          },
+          {
+            id: "a-offline",
+            name: "seen before agent",
+            endpointUrl: "https://b.example.com",
+            enabled: true,
+            reachable: false,
+            lastInteraction: "2026-01-01T00:00:00Z",
+            visibility: "public",
+          },
+          {
+            id: "a-new",
+            name: "never observed agent",
+            endpointUrl: "https://c.example.com",
+            enabled: true,
+            reachable: false,
+            lastInteraction: null,
+            visibility: "public",
+          },
+          {
+            id: "a-disabled",
+            name: "disabled agent",
+            endpointUrl: "https://d.example.com",
+            enabled: false,
+            reachable: false,
+            visibility: "public",
+          },
+        ]),
+      ),
+    );
+
+    renderWithProviders(
+      <SourceSelection
+        actionCards={actionCards}
+        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+      />,
+    );
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
+      }),
+    );
+
+    expect(await screen.findByText("reachable agent")).toBeInTheDocument();
+    expect(screen.getByText("Active")).toBeInTheDocument();
+    expect(screen.getByText("Offline")).toBeInTheDocument();
+    // Nothing probes an agent on a schedule, so one never observed reads inactive
+    // rather than the "Connecting" an unseen MCP server would show.
+    expect(screen.getAllByText("Inactive")).toHaveLength(2);
+    expect(screen.queryByText("Connecting")).not.toBeInTheDocument();
   });
 
   it("keeps MCP servers selectable when the agent list fails to load", async () => {
@@ -681,13 +779,169 @@ describe("SourceSelection", () => {
     );
 
     await user.click(
-      screen.getByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+      await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
       }),
     );
 
     expect(await screen.findByText("alpha")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByText(/Could not load agents/)).toBeInTheDocument();
+  });
+
+  it("groups REST tools by host and selects a whole group or single tools", async () => {
+    const user = userEvent.setup();
+    const onSelectSources = vi.fn();
+    server.use(
+      http.get("*/v1/mcp-servers", () => HttpResponse.json({ gateways: [] })),
+      http.get("*/v1/a2a", () => HttpResponse.json([])),
+      http.get("*/tools", ({ request }) =>
+        new URL(request.url).searchParams.get("gateway_id") === "null"
+          ? HttpResponse.json([
+              {
+                id: "t-1",
+                name: "list_issues",
+                integrationType: "REST",
+                requestType: "GET",
+                url: "https://api.github.com/repos/{owner}/{repo}/issues",
+                description: "List issues for a repository",
+              },
+              {
+                id: "t-2",
+                name: "create_issue",
+                integrationType: "REST",
+                requestType: "POST",
+                url: "https://api.github.com/repos/{owner}/{repo}/issues",
+              },
+              {
+                id: "t-3",
+                name: "random_joke",
+                integrationType: "REST",
+                requestType: "GET",
+                url: "https://official-joke-api.appspot.com/random_joke",
+              },
+              { id: "a-tool", name: "agent_tool", integrationType: "A2A" },
+            ])
+          : undefined,
+      ),
+    );
+
+    renderWithProviders(
+      <SourceSelection
+        actionCards={actionCards}
+        onSelectSources={onSelectSources}
+        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+      />,
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add tools, resources, prompts, or agents" }),
+    );
+
+    const githubGroup = screen.getByRole("checkbox", { name: "Select api.github.com" });
+    expect(
+      screen.getByRole("checkbox", { name: "Select official-joke-api.appspot.com" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("agent_tool")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /2 tools api\.github\.com/ }));
+    const tools = screen.getByRole("group", { name: "api.github.com" });
+    expect(
+      within(tools).getAllByText(
+        (_, element) =>
+          element?.classList.contains("font-mono") === true &&
+          element.textContent === "/repos/{owner}/{repo}/issues",
+      ),
+    ).toHaveLength(2);
+    expect(within(tools).getByText("POST")).toBeInTheDocument();
+    expect(within(tools).getByText("List issues for a repository")).toBeInTheDocument();
+
+    await user.click(within(tools).getByRole("checkbox", { name: "Select list_issues" }));
+    expect(githubGroup).toHaveAttribute("data-state", "indeterminate");
+    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, [], ["t-1"]);
+    expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
+
+    await user.click(githubGroup);
+    expect(githubGroup).toBeChecked();
+    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, [], ["t-1", "t-2"]);
+
+    await user.click(githubGroup);
+    expect(githubGroup).not.toBeChecked();
+    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, [], []);
+
+    await user.click(within(tools).getByText("create_issue"));
+    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, [], ["t-2"]);
+
+    await user.click(screen.getByText("api.github.com", { selector: "label *" }));
+    expect(githubGroup).toBeChecked();
+  });
+
+  it("shows loaded sources while another source request is pending", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/v1/mcp-servers", () =>
+        HttpResponse.json({
+          gateways: [
+            { id: "s-1", name: "alpha", enabled: true, reachable: true, visibility: "public" },
+          ],
+        }),
+      ),
+      http.get("*/v1/a2a", async () => {
+        await delay("infinite");
+        return HttpResponse.json([]);
+      }),
+      http.get("*/oauth/status", () => HttpResponse.json({})),
+    );
+
+    renderWithProviders(
+      <SourceSelection
+        actionCards={actionCards}
+        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+      />,
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add tools, resources, prompts, or agents" }),
+    );
+
+    expect(await screen.findByText("alpha")).toBeInTheDocument();
+    expect(screen.getByText("Loading sources...")).toBeInTheDocument();
+  });
+
+  it("drops the selected card's emphasis while the source panel is open", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/v1/mcp-servers", () =>
+        HttpResponse.json({
+          gateways: [
+            { id: "s-1", name: "alpha", enabled: true, reachable: true, visibility: "public" },
+          ],
+        }),
+      ),
+      http.get("*/oauth/status", () => HttpResponse.json({})),
+    );
+    const { cards } = buildFourActionCards();
+
+    renderWithProviders(
+      <SourceSelection
+        actionCards={cards}
+        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+      />,
+    );
+
+    const mcpCard = screen.getByTestId("action-card-MCP server");
+    expect(mcpCard).toHaveClass("border-selection");
+    expect(connectButton("MCP server")).not.toHaveClass("opacity-0");
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add tools, resources, prompts, or agents" }),
+    );
+
+    expect(mcpCard).toHaveClass("border-border");
+    expect(mcpCard).not.toHaveClass("border-selection");
+    expect(connectButton("MCP server")).toHaveClass("opacity-0");
+
+    await user.hover(mcpCard);
+    expect(connectButton("MCP server")).not.toHaveClass("opacity-0");
   });
 });

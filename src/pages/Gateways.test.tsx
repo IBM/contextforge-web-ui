@@ -226,7 +226,7 @@ describe("Gateways", () => {
     expect(screen.queryByRole("button", { name: "Skip for now" })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", {
-        name: "Add tools, resources, prompts, or agents.",
+        name: "Add tools, resources, prompts, or agents",
       }),
     ).not.toBeInTheDocument();
   });

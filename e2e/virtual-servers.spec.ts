@@ -387,6 +387,7 @@ test.describe("Virtual Servers page", () => {
     await page.getByRole("button", { name: "Continue" }).click();
 
     await expect(page.getByRole("button", { name: "Skip for now" })).toBeVisible();
+    await expect(page.getByText("Loading sources...")).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: "Add tools, resources, prompts, or agents" }),
     ).toHaveCount(0);

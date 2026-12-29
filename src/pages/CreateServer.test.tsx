@@ -634,7 +634,11 @@ describe("CreateServer", () => {
     await user.click(screen.getByRole("button", { name: /Continue/ }));
     await screen.findByRole("heading", { name: "Connect a source" });
 
-    await user.click(screen.getByRole("button", { name: "Connect" }));
+    await user.click(
+      within(screen.getByTestId("action-card-MCP server")).getByRole("button", {
+        name: "Connect",
+      }),
+    );
 
     expect(await screen.findByRole("heading", { name: /Connect MCP server/i })).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();

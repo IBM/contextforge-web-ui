@@ -72,6 +72,7 @@ export function SourceSelection({
     oauthStatuses,
     retryOAuthStatus,
     mcpServersError,
+    mcpServersLoading,
     agentsError,
     agentsLoading,
     restToolsError,
@@ -165,7 +166,11 @@ export function SourceSelection({
 
         {createServerActions && (
           <div className="mx-auto w-full max-w-[796px] space-y-4">
-            {!sourcesLoading && mcpServersError && (
+            <span role="status" className="sr-only">
+              {sourcesLoading ? intl.formatMessage({ id: "gateways.source.loadingSources" }) : ""}
+            </span>
+
+            {!mcpServersLoading && mcpServersError && (
               <p
                 role="alert"
                 className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xsm text-destructive"
@@ -174,7 +179,7 @@ export function SourceSelection({
               </p>
             )}
 
-            {!sourcesLoading && hasAvailableSources && (
+            {hasAvailableSources && (
               <SourcePanel
                 label={intl.formatMessage({ id: "gateways.source.addComponents" })}
                 open={isComponentsPanelOpen}

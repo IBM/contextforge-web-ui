@@ -1,6 +1,7 @@
 /**
- * The row of source types to connect (MCP server, agent, REST API, gRPC). The selected
- * or hovered card shows its Connect button; disabled cards explain why in their label.
+ * The row of source types to connect (MCP server, agent, REST API, gRPC). Every enabled
+ * card renders its Connect button so it can take keyboard focus; the button shows on the
+ * selected, hovered or focused card. Disabled cards explain why in their label.
  */
 import { useState } from "react";
 import { useIntl } from "react-intl";
@@ -12,9 +13,9 @@ import { cn } from "@/lib/utils";
 export function SourceTypeCards({ actionCards }: { actionCards: ActionCard[] }) {
   const intl = useIntl();
   const firstEnabledIndex = actionCards.findIndex((card) => !card.disabled);
-  const [selectedIndex, setSelectedIndex] = useState(
-    firstEnabledIndex === -1 ? 0 : firstEnabledIndex,
-  );
+  const [chosenIndex, setChosenIndex] = useState<number | null>(null);
+  const selectedIndex =
+    chosenIndex !== null && !actionCards[chosenIndex]?.disabled ? chosenIndex : firstEnabledIndex;
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   return (
@@ -54,15 +55,10 @@ export function SourceTypeCards({ actionCards }: { actionCards: ActionCard[] }) 
             }}
             onMouseLeave={() => setHoveredIndex(null)}
             onFocusCapture={() => {
-              if (!isDisabled) setHoveredIndex(index);
-            }}
-            onBlurCapture={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                setHoveredIndex(null);
-              }
+              if (!isDisabled) setChosenIndex(index);
             }}
             onClick={() => {
-              if (!isDisabled) setSelectedIndex(index);
+              if (!isDisabled) setChosenIndex(index);
             }}
           >
             <div
@@ -87,7 +83,7 @@ export function SourceTypeCards({ actionCards }: { actionCards: ActionCard[] }) 
             >
               {card.description}
             </p>
-            {isEmphasized && (
+            {!isDisabled && (
               <Button
                 variant="default"
                 size="sm"
@@ -95,7 +91,10 @@ export function SourceTypeCards({ actionCards }: { actionCards: ActionCard[] }) 
                   event.stopPropagation();
                   card.onAction();
                 }}
-                className="mt-auto h-8 w-full shrink-0 gap-2 rounded-sm px-2 hover:bg-primary/85"
+                className={cn(
+                  "mt-auto h-8 w-full shrink-0 gap-2 rounded-sm px-2 hover:bg-primary/85",
+                  !isEmphasized && "pointer-events-none opacity-0",
+                )}
               >
                 <Plus className="size-3" aria-hidden="true" />
                 {card.buttonText}

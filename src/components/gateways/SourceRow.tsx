@@ -1,17 +1,26 @@
 /**
  * Selectable rows in the source list. `SourceRow` is the shared layout; the MCP server
- * and agent rows fill in their own icon, counts and status.
+ * and agent rows fill in their own icon, counts and status. `SourceGroupRow` expands to
+ * child rows, used for REST tools grouped by host.
  */
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
-import { Bot, Building2, Lock, Users } from "lucide-react";
+import { Bot, Building2, ChevronDown, ChevronRight, Lock, Users, Wrench } from "lucide-react";
 import { MCPIcon } from "@/components/icons/MCPIcon";
+import { CardTag } from "@/components/ui/card-tag";
 import { Checkbox } from "@/components/ui/checkbox";
 import { StatusIndicator } from "@/components/ui/status-indicator";
+import { TruncatedMiddleText } from "@/components/ui/truncated-middle-text";
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { ServerStatusIndicator } from "@/components/servers/ServerStatusIndicator";
 import { getAvailabilityPresentation } from "@/lib/serverStatus";
 import type { OAuthStatusEntry } from "@/api/oauth";
+import {
+  getRestToolName,
+  splitToolUrl,
+  type RestTool,
+  type RestToolGroup,
+} from "@/components/gateways/restToolGroups";
 import {
   getAgentAvailability,
   getPromptCount,
@@ -22,10 +31,23 @@ import {
 } from "@/components/gateways/useSourceOptions";
 
 export const SOURCE_LIST_CLASS =
-  "grid grid-cols-[auto_minmax(180px,1fr)_minmax(220px,1fr)_auto_auto] gap-y-1";
+  "grid grid-cols-[auto_minmax(180px,1fr)_minmax(220px,1fr)_minmax(80px,auto)_minmax(80px,auto)] gap-y-1";
 
 const SOURCE_ROW_CLASS =
   "col-span-full grid min-h-10 grid-cols-subgrid items-center gap-x-3 rounded-lg bg-row py-2.5 text-xsm hover:bg-row-hover";
+
+const ROW_CHECKBOX_CLASS = "ml-3 border-muted-foreground dark:border-muted-foreground";
+
+function SourceName({ icon, name }: { icon: ReactNode; name: string }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-muted text-foreground">
+        {icon}
+      </span>
+      <TruncatedText className="min-w-0 text-xsm font-medium text-foreground">{name}</TruncatedText>
+    </div>
+  );
+}
 
 type SourceVisibility = ListedMCPServer["visibility"] | ListedAgent["visibility"];
 
@@ -71,16 +93,9 @@ export function SourceRow({
         checked={checked}
         onCheckedChange={(value) => onCheckedChange(value === true)}
         aria-label={selectLabel}
-        className="ml-3 border-muted-foreground dark:border-muted-foreground"
+        className={ROW_CHECKBOX_CLASS}
       />
-      <div className="flex min-w-0 items-center gap-2">
-        <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-muted text-foreground">
-          {icon}
-        </span>
-        <TruncatedText className="min-w-0 text-xsm font-medium text-foreground">
-          {name}
-        </TruncatedText>
-      </div>
+      <SourceName icon={icon} name={name} />
       <div className="flex min-w-0 items-center gap-2 text-muted-foreground">{counts}</div>
       <span className="mr-2 flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
         <VisibilityIcon className="size-3" />
@@ -201,5 +216,122 @@ export function AgentSourceRow({
         />
       }
     />
+  );
+}
+
+function RestToolRow({
+  tool,
+  checked,
+  onCheckedChange,
+}: {
+  tool: RestTool;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}) {
+  const intl = useIntl();
+  const name = getRestToolName(tool);
+  const { path } = splitToolUrl(tool.url);
+
+  return (
+    <div className={SOURCE_ROW_CLASS}>
+      <span />
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="flex size-5 shrink-0 items-center justify-center">
+          <Checkbox
+            checked={checked}
+            onCheckedChange={(value) => onCheckedChange(value === true)}
+            aria-label={intl.formatMessage({ id: "gateways.source.selectSource" }, { name })}
+            className="border-muted-foreground dark:border-muted-foreground"
+          />
+        </span>
+        <TruncatedText className="min-w-0 text-xsm text-foreground">{name}</TruncatedText>
+      </div>
+      {path ? (
+        <TruncatedMiddleText
+          value={path}
+          maxLength={40}
+          className="min-w-0 font-mono text-xsm text-muted-foreground"
+        />
+      ) : (
+        <span />
+      )}
+      <div className="col-span-2 mr-4 flex min-w-0 items-center justify-end gap-3">
+        {tool.description && (
+          <TruncatedText className="w-0 min-w-0 flex-1 text-xs text-muted-foreground">
+            {tool.description}
+          </TruncatedText>
+        )}
+        {tool.requestType && <CardTag className="shrink-0 uppercase">{tool.requestType}</CardTag>}
+      </div>
+    </div>
+  );
+}
+
+export function RestToolGroupRow({
+  group,
+  selectedToolIds,
+  onToolsCheckedChange,
+}: {
+  group: RestToolGroup;
+  selectedToolIds: ReadonlySet<string>;
+  onToolsCheckedChange: (toolIds: string[], checked: boolean) => void;
+}) {
+  const intl = useIntl();
+  const [expanded, setExpanded] = useState(false);
+  const childrenId = useId();
+  const Chevron = expanded ? ChevronDown : ChevronRight;
+  const name = group.host || intl.formatMessage({ id: "gateways.source.restToolsNoHost" });
+  const selectedCount = group.tools.filter((tool) => selectedToolIds.has(tool.id)).length;
+  const checked =
+    selectedCount === 0 ? false : selectedCount === group.tools.length ? true : "indeterminate";
+
+  return (
+    <>
+      <div className={SOURCE_ROW_CLASS}>
+        <Checkbox
+          checked={checked}
+          onCheckedChange={(value) =>
+            onToolsCheckedChange(
+              group.tools.map((tool) => tool.id),
+              value === true,
+            )
+          }
+          aria-label={intl.formatMessage({ id: "gateways.source.selectSource" }, { name })}
+          className={ROW_CHECKBOX_CLASS}
+        />
+        <SourceName icon={<Wrench className="size-3.5" aria-hidden="true" />} name={name} />
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={childrenId}
+          onClick={() => setExpanded((open) => !open)}
+          className="flex w-fit items-center gap-1 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="whitespace-nowrap">
+            {intl.formatMessage({ id: "gateways.card.toolCount" }, { count: group.tools.length })}
+          </span>
+          <span className="sr-only">{name}</span>
+          <Chevron className="size-3.5" aria-hidden="true" />
+        </button>
+        <span className="col-span-2" />
+      </div>
+      {expanded && (
+        <div
+          id={childrenId}
+          role="group"
+          aria-label={name}
+          className="col-span-full grid grid-cols-subgrid gap-y-1"
+        >
+          {group.tools.map((tool) => (
+            <RestToolRow
+              key={tool.id}
+              tool={tool}
+              checked={selectedToolIds.has(tool.id)}
+              onCheckedChange={(value) => onToolsCheckedChange([tool.id], value)}
+            />
+          ))}
+        </div>
+      )}
+    </>
   );
 }

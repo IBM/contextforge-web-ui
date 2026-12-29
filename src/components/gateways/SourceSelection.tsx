@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import {
   AgentSourceRow,
   MCPServerSourceRow,
+  RestToolGroupRow,
   SOURCE_LIST_CLASS,
 } from "@/components/gateways/SourceRow";
 import { SourcePanel } from "@/components/gateways/SourcePanel";
@@ -24,6 +25,7 @@ export function SourceSelection({
   associatedA2aAgents = [],
   initialSelectedMCPServerIds = [],
   initialSelectedAgentIds = [],
+  initialSelectedToolIds = [],
   initialSelectedNames = {},
   defaultPanelOpen = false,
   onSelectSources,
@@ -34,6 +36,7 @@ export function SourceSelection({
   // Selections made before a Back navigation remounted this component.
   initialSelectedMCPServerIds?: string[];
   initialSelectedAgentIds?: string[];
+  initialSelectedToolIds?: string[];
   initialSelectedNames?: Record<string, string>;
   /** Opens the components panel on mount, for a return from a connect form. */
   defaultPanelOpen?: boolean;
@@ -41,6 +44,7 @@ export function SourceSelection({
     selectedIds: string[],
     namesById: Record<string, string>,
     selectedAgentIds: string[],
+    selectedToolIds: string[],
   ) => void;
   createServerActions?: {
     onBack: () => void;
@@ -57,15 +61,21 @@ export function SourceSelection({
   const [selectedAgentIds, setSelectedAgentIds] = useState<Set<string>>(
     () => new Set(initialSelectedAgentIds),
   );
+  const [selectedToolIds, setSelectedToolIds] = useState<Set<string>>(
+    () => new Set(initialSelectedToolIds),
+  );
   const selectedNamesRef = useRef<Record<string, string>>({ ...initialSelectedNames });
   const {
     availableMCPServers,
     availableAgents,
+    restToolGroups,
     oauthStatuses,
     retryOAuthStatus,
     mcpServersError,
     agentsError,
     agentsLoading,
+    restToolsError,
+    restToolsLoading,
     sourcesLoading,
     hasAvailableSources,
   } = useSourceOptions({
@@ -73,7 +83,8 @@ export function SourceSelection({
     associatedMCPServerIds,
     associatedA2aAgents,
   });
-  const hasSelectedSources = selectedMCPServerIds.size > 0 || selectedAgentIds.size > 0;
+  const hasSelectedSources =
+    selectedMCPServerIds.size > 0 || selectedAgentIds.size > 0 || selectedToolIds.size > 0;
   const panelId = "connected-sources-panel";
 
   const toggleMCPServerSelection = (serverId: string, checked: boolean) => {
@@ -90,7 +101,12 @@ export function SourceSelection({
     } else {
       delete names[serverId];
     }
-    onSelectSources?.(Array.from(next), { ...names }, Array.from(selectedAgentIds));
+    onSelectSources?.(
+      Array.from(next),
+      { ...names },
+      Array.from(selectedAgentIds),
+      Array.from(selectedToolIds),
+    );
   };
 
   const toggleAgentSelection = (agentId: string, checked: boolean) => {
@@ -101,6 +117,22 @@ export function SourceSelection({
     onSelectSources?.(
       Array.from(selectedMCPServerIds),
       { ...selectedNamesRef.current },
+      Array.from(next),
+      Array.from(selectedToolIds),
+    );
+  };
+
+  const toggleToolSelection = (toolIds: string[], checked: boolean) => {
+    const next = new Set(selectedToolIds);
+    for (const toolId of toolIds) {
+      if (checked) next.add(toolId);
+      else next.delete(toolId);
+    }
+    setSelectedToolIds(next);
+    onSelectSources?.(
+      Array.from(selectedMCPServerIds),
+      { ...selectedNamesRef.current },
+      Array.from(selectedAgentIds),
       Array.from(next),
     );
   };
@@ -150,6 +182,14 @@ export function SourceSelection({
                 panelId={panelId}
               >
                 <div className={SOURCE_LIST_CLASS}>
+                  {restToolGroups.map((group) => (
+                    <RestToolGroupRow
+                      key={`rest-${group.host}`}
+                      group={group}
+                      selectedToolIds={selectedToolIds}
+                      onToolsCheckedChange={toggleToolSelection}
+                    />
+                  ))}
                   {availableMCPServers.map((server) => (
                     <MCPServerSourceRow
                       key={server.id}
@@ -170,6 +210,15 @@ export function SourceSelection({
                   ))}
                 </div>
               </SourcePanel>
+            )}
+
+            {!restToolsLoading && restToolsError && (
+              <p role="status" className="text-xsm text-muted-foreground">
+                {intl.formatMessage(
+                  { id: "gateways.source.restToolsLoadFailed" },
+                  { detail: restToolsError.message },
+                )}
+              </p>
             )}
 
             {!agentsLoading && agentsError && (

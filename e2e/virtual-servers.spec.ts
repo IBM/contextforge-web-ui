@@ -194,8 +194,18 @@ test.describe("Virtual Servers page", () => {
     await apiMock.mockSession();
     await apiMock.mockPermissions();
 
-    // The server form lists gateway-less (REST) tools; default to none.
+    // The source step loads its sources when it opens; default to none.
     await page.route("**/tools?*gateway_id=null*", async (route) => {
+      await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    });
+    await page.route("**/v1/mcp-servers?*", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ gateways: [] }),
+      });
+    });
+    await page.route("**/v1/a2a?*", async (route) => {
       await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
     });
 
@@ -1974,6 +1984,77 @@ test.describe("Virtual Servers page", () => {
         associated_prompts: ["prompt-from-mcp"],
       },
       visibility: "public",
+    });
+    await expect(page).toHaveURL(/\/app\/gateways$/);
+  });
+
+  test("creates a virtual server with REST tools picked by host", async ({ page }) => {
+    let createPayload: unknown = null;
+
+    await page.route("**/v1/mcp-servers?*", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ gateways: [] }),
+      });
+    });
+    await page.route("**/tools?*gateway_id=null*", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([
+          {
+            id: "rest-issues",
+            name: "list_issues",
+            integrationType: "REST",
+            requestType: "GET",
+            url: "https://api.github.com/repos/{owner}/{repo}/issues",
+          },
+          {
+            id: "rest-user",
+            name: "get_user",
+            integrationType: "REST",
+            requestType: "GET",
+            url: "https://api.github.com/users/{username}",
+          },
+        ]),
+      });
+    });
+    await page.route("**/v1/virtual-servers", async (route) => {
+      expect(route.request().method()).toBe("POST");
+      createPayload = route.request().postDataJSON();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ...MOCK_VIRTUAL_SERVER, id: "created-server-id" }),
+      });
+    });
+    await page.route("**/v1/virtual-servers?*", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ servers: [] }),
+      });
+    });
+
+    await page.goto("/app/gateways/create-server");
+    await page.getByLabel("Name").fill("REST backed server");
+    await expect(page.getByRole("checkbox", { name: "Select list_issues" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: "Add tools, resources, prompts, or agents" }).click();
+    await page.getByRole("button", { name: /2 tools api\.github\.com/ }).click();
+
+    const tools = page.getByRole("group", { name: "api.github.com" });
+    await tools.getByRole("checkbox", { name: "Select list_issues" }).check();
+    await expect(page.getByRole("checkbox", { name: "Select api.github.com" })).toHaveAttribute(
+      "data-state",
+      "indeterminate",
+    );
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    await expect.poll(() => createPayload).not.toBeNull();
+    expect(createPayload).toMatchObject({
+      server: { name: "REST backed server", associated_tools: ["rest-issues"] },
     });
     await expect(page).toHaveURL(/\/app\/gateways$/);
   });

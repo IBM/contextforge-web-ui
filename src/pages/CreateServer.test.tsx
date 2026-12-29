@@ -183,11 +183,25 @@ describe("CreateServer", () => {
     );
     renderForm(<CreateServer />);
 
-    await user.click(await screen.findByRole("checkbox", { name: "Select random_joke" }));
-    expect(screen.queryByRole("checkbox", { name: "Select agent_tool" })).not.toBeInTheDocument();
     await user.type(screen.getByLabelText(/Name/), "Research server");
+    expect(screen.queryByRole("checkbox", { name: "Select random_joke" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Continue/ }));
-    await user.click(await screen.findByRole("button", { name: "Skip for now" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Add tools, resources, prompts, or agents" }),
+    );
+
+    const groupCheckbox = screen.getByRole("checkbox", {
+      name: "Select official-joke-api.appspot.com",
+    });
+    await user.click(screen.getByRole("button", { name: /1 tool/ }));
+    const group = screen.getByRole("group", { name: "official-joke-api.appspot.com" });
+    expect(within(group).getByText("/random_joke")).toBeInTheDocument();
+    expect(within(group).getByText("GET")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Select agent_tool" })).not.toBeInTheDocument();
+
+    await user.click(within(group).getByRole("checkbox", { name: "Select random_joke" }));
+    expect(groupCheckbox).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Continue" }));
 
     await waitFor(() => {
       expect(mockCreateVirtualServer).toHaveBeenCalledWith(

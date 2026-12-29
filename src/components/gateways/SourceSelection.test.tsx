@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Bot, Code2, Grid3x3, Wrench } from "lucide-react";
 import { http, HttpResponse } from "msw";
@@ -487,7 +487,7 @@ describe("SourceSelection", () => {
     await screen.findByText("alpha");
     await user.click(screen.getByRole("checkbox", { name: "Select alpha" }));
 
-    expect(onSelectSources).toHaveBeenCalledWith(["s-1"], { "s-1": "alpha" }, []);
+    expect(onSelectSources).toHaveBeenCalledWith(["s-1"], { "s-1": "alpha" }, [], []);
   });
 
   it("keeps the name of a selected source that has dropped out of the list", async () => {
@@ -538,6 +538,7 @@ describe("SourceSelection", () => {
       ["s-2", "s-1"],
       { "s-1": "alpha", "s-2": "beta" },
       [],
+      [],
     );
   });
 
@@ -585,7 +586,7 @@ describe("SourceSelection", () => {
     expect(screen.getByRole("checkbox", { name: "Select router agent" })).toBeChecked();
 
     await user.click(screen.getByRole("checkbox", { name: "Select router agent" }));
-    expect(onSelectSources).toHaveBeenLastCalledWith(["s-1"], { "s-1": "alpha" }, []);
+    expect(onSelectSources).toHaveBeenLastCalledWith(["s-1"], { "s-1": "alpha" }, [], []);
   });
 
   it("lists unassociated agents beside MCP servers and reports the selected agent ids", async () => {
@@ -641,7 +642,7 @@ describe("SourceSelection", () => {
 
     await user.click(screen.getByRole("checkbox", { name: "Select router agent" }));
 
-    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, ["a-1"]);
+    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, ["a-1"], []);
     expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
   });
 
@@ -741,5 +742,86 @@ describe("SourceSelection", () => {
     expect(await screen.findByText("alpha")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByText(/Could not load agents/)).toBeInTheDocument();
+  });
+
+  it("groups REST tools by host and selects a whole group or single tools", async () => {
+    const user = userEvent.setup();
+    const onSelectSources = vi.fn();
+    server.use(
+      http.get("*/v1/mcp-servers", () => HttpResponse.json({ gateways: [] })),
+      http.get("*/v1/a2a", () => HttpResponse.json([])),
+      http.get("*/tools", ({ request }) =>
+        new URL(request.url).searchParams.get("gateway_id") === "null"
+          ? HttpResponse.json([
+              {
+                id: "t-1",
+                name: "list_issues",
+                integrationType: "REST",
+                requestType: "GET",
+                url: "https://api.github.com/repos/{owner}/{repo}/issues",
+                description: "List issues for a repository",
+              },
+              {
+                id: "t-2",
+                name: "create_issue",
+                integrationType: "REST",
+                requestType: "POST",
+                url: "https://api.github.com/repos/{owner}/{repo}/issues",
+              },
+              {
+                id: "t-3",
+                name: "random_joke",
+                integrationType: "REST",
+                requestType: "GET",
+                url: "https://official-joke-api.appspot.com/random_joke",
+              },
+              { id: "a-tool", name: "agent_tool", integrationType: "A2A" },
+            ])
+          : undefined,
+      ),
+    );
+
+    renderWithProviders(
+      <SourceSelection
+        actionCards={actionCards}
+        onSelectSources={onSelectSources}
+        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+      />,
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add tools, resources, prompts, or agents" }),
+    );
+
+    const githubGroup = screen.getByRole("checkbox", { name: "Select api.github.com" });
+    expect(
+      screen.getByRole("checkbox", { name: "Select official-joke-api.appspot.com" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("agent_tool")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /2 tools api\.github\.com/ }));
+    const tools = screen.getByRole("group", { name: "api.github.com" });
+    expect(
+      within(tools).getAllByText(
+        (_, element) =>
+          element?.classList.contains("font-mono") === true &&
+          element.textContent === "/repos/{owner}/{repo}/issues",
+      ),
+    ).toHaveLength(2);
+    expect(within(tools).getByText("POST")).toBeInTheDocument();
+    expect(within(tools).getByText("List issues for a repository")).toBeInTheDocument();
+
+    await user.click(within(tools).getByRole("checkbox", { name: "Select list_issues" }));
+    expect(githubGroup).toHaveAttribute("data-state", "indeterminate");
+    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, [], ["t-1"]);
+    expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
+
+    await user.click(githubGroup);
+    expect(githubGroup).toBeChecked();
+    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, [], ["t-1", "t-2"]);
+
+    await user.click(githubGroup);
+    expect(githubGroup).not.toBeChecked();
+    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, [], []);
   });
 });

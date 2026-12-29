@@ -1,17 +1,32 @@
 /**
  * Loads the sources a virtual server can take components from: MCP servers and A2A
- * agents the caller can read, minus the ones already attached.
+ * agents the caller can read, minus the ones already attached, and REST tools grouped
+ * by host.
  */
 import { useMemo } from "react";
 import { useAuth } from "@/auth/useAuth";
 import { useOAuthStatuses } from "@/hooks/useOAuthStatuses";
 import { useQuery } from "@/hooks/useQuery";
 import { getServerAvailability, isOAuthServer, type ServerAvailability } from "@/lib/serverStatus";
+import {
+  groupRestToolsByHost,
+  type RestTool,
+  type RestToolGroup,
+} from "@/components/gateways/restToolGroups";
 import type { A2AAgentRead } from "@/generated/types";
 import type { MCPServer } from "@/types/server";
 
 const MCP_SERVERS_QUERY_PATH = "/v1/mcp-servers?limit=100&include_inactive=true";
 const AGENTS_QUERY_PATH = "/v1/a2a?limit=0&include_inactive=true";
+// gateway_id=null lists tools no MCP server owns (REST, A2A, ...); only REST ones are offered.
+const GATEWAYLESS_TOOLS_QUERY_PATH = "/tools?limit=1000&include_inactive=true&gateway_id=null";
+
+type RestToolsResponse = RestTool[] | { tools?: RestTool[] };
+
+function getRestToolGroups(data: RestToolsResponse | undefined): RestToolGroup[] {
+  const tools = Array.isArray(data) ? data : (data?.tools ?? []);
+  return groupRestToolsByHost(tools.filter((tool) => tool.integrationType === "REST"));
+}
 
 export type ListedMCPServer = MCPServer & {
   tool_count?: number;
@@ -109,6 +124,12 @@ export function useSourceOptions({
   } = useQuery<A2AAgentRead[]>(AGENTS_QUERY_PATH, {
     enabled: enabled && canReadAgents,
   });
+  const {
+    data: restToolsData,
+    error: restToolsError,
+    isLoading: restToolsLoading,
+  } = useQuery<RestToolsResponse>(GATEWAYLESS_TOOLS_QUERY_PATH, { enabled });
+  const restToolGroups = useMemo(() => getRestToolGroups(restToolsData), [restToolsData]);
   const mcpServers = useMemo(() => getMCPServers(mcpServersData), [mcpServersData]);
   const associatedAgentIdSet = useMemo(() => new Set(associatedA2aAgents), [associatedA2aAgents]);
   const availableAgents = useMemo(
@@ -137,12 +158,16 @@ export function useSourceOptions({
   return {
     availableMCPServers,
     availableAgents,
+    restToolGroups,
     oauthStatuses,
     retryOAuthStatus,
     mcpServersError,
     agentsError,
     agentsLoading,
-    sourcesLoading: mcpServersLoading || agentsLoading,
-    hasAvailableSources: availableMCPServers.length > 0 || availableAgents.length > 0,
+    restToolsError,
+    restToolsLoading,
+    sourcesLoading: mcpServersLoading || agentsLoading || restToolsLoading,
+    hasAvailableSources:
+      availableMCPServers.length > 0 || availableAgents.length > 0 || restToolGroups.length > 0,
   };
 }

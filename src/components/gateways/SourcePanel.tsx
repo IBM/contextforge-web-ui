@@ -1,4 +1,4 @@
-/** Collapsible panel for the source list. */
+/** Collapsible panel for the source list. Lists longer than about 10 rows scroll. */
 import type { ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
@@ -40,8 +40,8 @@ export function SourcePanel({
       </div>
 
       {open && (
-        <div id={panelId} role="region" aria-label={label} className="px-4 pb-4">
-          {children}
+        <div id={panelId} role="region" aria-label={label} className="pb-4 pl-4 pr-2">
+          <div className="scrollbar-thin max-h-120 overflow-y-auto pr-2">{children}</div>
         </div>
       )}
     </div>

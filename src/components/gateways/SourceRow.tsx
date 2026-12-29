@@ -126,7 +126,6 @@ export function MCPServerSourceRow({
   server: ListedMCPServer;
   checked: RowChecked;
   onCheckedChange: (checked: boolean) => void;
-  /** Components of a partly attached MCP server that the virtual server leaves out. */
   notIncludedCount?: number;
   oauthStatus: OAuthStatusEntry | undefined;
   onRetryOAuthStatus: () => void;

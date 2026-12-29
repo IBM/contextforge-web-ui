@@ -1,4 +1,4 @@
-/** Connect a source: the source step of the create and edit flows, and the onboarding screen. */
+/** Connect a source: the create and edit source step, and the onboarding screen. */
 import { useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { ArrowLeft } from "lucide-react";
@@ -26,9 +26,7 @@ function getComponentTotal(server: ListedMCPServer) {
 }
 
 export interface SourceSelectionChange {
-  /** MCP servers checked in this step. */
   selectedMCPServerIds: string[];
-  /** MCP servers unchecked in this step, from an attached or partly attached state. */
   deselectedMCPServerIds: string[];
   namesById: Record<string, string>;
   selectedAgentIds: string[];
@@ -53,13 +51,9 @@ export function SourceSelection({
   onSelectSources,
 }: {
   actionCards: ActionCard[];
-  /** Sources to leave out of the list. */
   associatedMCPServerIds?: string[];
   associatedA2aAgents?: string[];
-  /**
-   * Attached component count per MCP server, when editing. A server with all of its
-   * components attached starts checked, and one with some starts indeterminate.
-   */
+  /** Attached component count per MCP server, when editing. */
   attachedMCPServerCounts?: Record<string, number>;
   // Selections made before a Back navigation remounted this component.
   initialSelectedMCPServerIds?: string[];
@@ -74,11 +68,9 @@ export function SourceSelection({
   actions?: {
     onBack: () => void;
     onSubmit: () => void;
-    /** Adds a Cancel button and gives the submit the form's button size. */
     onCancel?: () => void;
     isSubmitting?: boolean;
     error?: string | null;
-    /** Replaces the Continue and Skip for now pair with one label. */
     submitLabel?: string;
     submittingLabel?: string;
   };

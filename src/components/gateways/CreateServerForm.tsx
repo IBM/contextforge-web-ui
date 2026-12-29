@@ -58,7 +58,6 @@ export function CreateServerForm({
   submitLabel?: string;
   isSubmitting?: boolean;
   submitError?: string | null;
-  /** A second submit button that validates the form and hands the details to its own callback. */
   secondarySubmit?: { label: string; onSubmit: (details: CreateServerDetails) => void };
   children?: ReactNode;
 }) {

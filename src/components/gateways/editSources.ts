@@ -1,11 +1,4 @@
-/**
- * Source attachment for the virtual server edit flow.
- *
- * A virtual server stores component ids only, so which MCP servers it uses is derived
- * from the gateway id on each attached component. An edit sends only the association
- * lists that changed: the backend keeps an omitted list as it is, which leaves
- * components the caller cannot see, and derived agent tools, untouched.
- */
+/** Source attachment for the virtual server edit flow. */
 
 export type ComponentKind = "tools" | "resources" | "prompts";
 
@@ -59,13 +52,7 @@ function sameMembers(a: Set<string>, b: readonly string[]) {
   return a.size === other.size && [...a].every((id) => other.has(id));
 }
 
-/**
- * The association lists to send for an edit, holding only the kinds that changed.
- *
- * Removed MCP servers lose the components they contributed. Added or completed ones
- * gain every component they offer. Tool toggles apply as a diff against the tools the
- * edit started with, so tools with no row in the list keep their state.
- */
+/** The association lists to send for an edit, only for kinds that changed. */
 export function buildEditedAssociations({
   original,
   attachedBySource,

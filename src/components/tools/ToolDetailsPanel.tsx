@@ -6,7 +6,7 @@ import {
   VisibilityInfoPopover,
   getVisibilityIcon,
 } from "@/components/common/VisibilityInfoPopover";
-import { Badge } from "@/components/ui/badge";
+import { CardTag } from "@/components/ui/card-tag";
 import { Button } from "@/components/ui/button";
 import { CopyValue } from "@/components/ui/copy-value";
 import { InlineTagAdd } from "@/components/ui/inline-tag-add";
@@ -202,7 +202,7 @@ export function ToolDetailsPanel({
               <div className="my-8 h-px bg-border" />
 
               <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="inline-flex h-10 w-[248px] items-center gap-0 rounded-md bg-muted p-1">
+                <TabsList className="inline-flex h-10 w-[248px] items-center gap-0 rounded-md bg-muted p-1 shadow-2xs">
                   <TabsTrigger value="tryIt" className={SEGMENTED_TRIGGER_CLASS}>
                     {intl.formatMessage({ id: "tools.details.tab.tryIt" })}
                   </TabsTrigger>
@@ -317,13 +317,7 @@ export function ToolDetailsPanel({
                             }
                           >
                             {tagLabels.map((label, index) => (
-                              <Badge
-                                key={`${label}-${index}`}
-                                variant="outline"
-                                className="rounded-full px-2 py-0 text-[11px] font-medium text-muted-foreground"
-                              >
-                                {label}
-                              </Badge>
+                              <CardTag key={`${label}-${index}`}>{label}</CardTag>
                             ))}
                           </InlineTagAdd>
                         );

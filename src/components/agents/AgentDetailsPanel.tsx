@@ -25,7 +25,7 @@ import {
   VisibilityInfoPopover,
   getVisibilityIcon,
 } from "@/components/common/VisibilityInfoPopover";
-import { Badge } from "@/components/ui/badge";
+import { CardTag } from "@/components/ui/card-tag";
 import { Button } from "@/components/ui/button";
 import { CopyValue } from "@/components/ui/copy-value";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -620,7 +620,7 @@ export function AgentDetailsPanel({
                   </div>
                 )}
                 {showTabs && (
-                  <TabsList className="mb-8 inline-flex h-auto min-h-10 w-fit max-w-full flex-wrap items-center gap-0 rounded-md bg-muted p-1">
+                  <TabsList className="mb-8 inline-flex h-auto min-h-10 w-fit max-w-full flex-wrap items-center gap-0 rounded-md bg-muted p-1 shadow-2xs">
                     {showTryIt && (
                       <TabsTrigger value="tryIt" className={SEGMENTED_TRIGGER_CLASS}>
                         {intl.formatMessage({ id: "agents.details.tab.tryIt" })}
@@ -935,13 +935,7 @@ export function AgentDetailsPanel({
                       }
                     >
                       {tagLabels.map((tag, index) => (
-                        <Badge
-                          key={`${tag}-${index}`}
-                          variant="outline"
-                          className="rounded-full px-2 py-0 text-[11px] font-medium text-muted-foreground"
-                        >
-                          {tag}
-                        </Badge>
+                        <CardTag key={`${tag}-${index}`}>{tag}</CardTag>
                       ))}
                     </InlineTagAdd>
                   )}

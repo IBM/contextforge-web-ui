@@ -99,7 +99,11 @@ export function CreateServerForm({
   };
 
   return (
-    <form className="rounded-xl border border-border bg-card p-6" onSubmit={onSubmit} noValidate>
+    <form
+      className="rounded-xl border border-border bg-card p-6 shadow-sm dark:border-floating-border dark:inset-shadow-highlight"
+      onSubmit={onSubmit}
+      noValidate
+    >
       <div className="space-y-4">
         <div className="flex items-center gap-2">
           <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-[#f554ff] text-black">
@@ -129,7 +133,7 @@ export function CreateServerForm({
             <VisibilityInfoPopover />
           </legend>
           <div
-            className="grid h-10 grid-cols-3 rounded-md bg-muted p-1"
+            className="grid h-10 grid-cols-3 rounded-md bg-segmented p-1"
             role="radiogroup"
             aria-label={intl.formatMessage({ id: "gateways.createServer.visibility" })}
           >
@@ -152,7 +156,7 @@ export function CreateServerForm({
                   />
                   <label
                     htmlFor={`server-visibility-${option.value}`}
-                    className="flex h-full cursor-pointer items-center justify-center rounded-md px-3 text-sm font-medium text-muted-foreground transition hover:text-foreground peer-checked:bg-background peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background"
+                    className="flex h-full cursor-pointer items-center justify-center rounded-md px-3 text-sm font-medium text-segmented-foreground transition hover:text-foreground peer-checked:bg-background peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background"
                   >
                     {intl.formatMessage({ id: option.labelId })}
                   </label>

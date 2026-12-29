@@ -448,7 +448,7 @@ export function HeaderQuickNav() {
               size="icon-sm"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => focusSearchInput()}
-              className="rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="rounded-lg text-shell-muted-foreground transition-colors hover:bg-shell-hover hover:text-foreground"
               aria-label={intl.formatMessage({ id: "common.search" })}
               title={intl.formatMessage({ id: "common.search" })}
             >
@@ -512,7 +512,7 @@ export function HeaderQuickNav() {
               aria-hidden="true"
               // -ml-0.5 trims the icon button's padding down to the 6px gap the design specifies.
               className={cn(
-                "pointer-events-none -ml-0.5 hidden h-5 items-center justify-center gap-1 rounded bg-muted text-[13px] leading-4 text-muted-foreground/80 md:flex",
+                "pointer-events-none -ml-0.5 hidden h-5 items-center justify-center gap-1 rounded bg-shell-hover text-[13px] leading-4 text-shell-muted-foreground md:flex",
                 isApplePlatform ? "w-[30px]" : "px-1.5",
               )}
             >

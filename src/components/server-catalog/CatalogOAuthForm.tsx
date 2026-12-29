@@ -222,7 +222,7 @@ export function CatalogOAuthForm({
   );
 
   return (
-    <Card className="mx-auto mt-6 w-full max-w-3xl gap-0 overflow-visible rounded-xl border border-border p-0 ring-0">
+    <Card className="mx-auto mt-6 w-full max-w-3xl gap-0 overflow-visible rounded-xl border border-border p-0 shadow-sm ring-0 dark:border-floating-border dark:inset-shadow-highlight">
       <CardContent className="flex flex-col gap-8 p-6 sm:p-8">
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2">

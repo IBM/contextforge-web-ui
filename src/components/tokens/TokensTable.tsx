@@ -76,7 +76,7 @@ export function TokensTable({ tokens, teamNames, onDeleteClick }: TokensTablePro
             return (
               <TableRow
                 key={token.id}
-                className="bg-white hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-700/60 [&>td:first-child]:rounded-l-lg [&>td:last-child]:rounded-r-lg"
+                className="bg-row hover:bg-row-hover [&>td:first-child]:rounded-l-lg [&>td:last-child]:rounded-r-lg"
               >
                 <TableCell className="px-4 py-2.5">
                   <div className="flex items-center gap-3">

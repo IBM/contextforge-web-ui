@@ -284,7 +284,7 @@ export function ExposeComponentsForm({
 
   if (isInitialLoad) {
     return (
-      <div className="mx-auto mt-6 w-full max-w-5xl rounded-xl border border-neutral-200 bg-inherit p-0 shadow-[0_12px_40px_rgba(15,23,42,0.12)] dark:border-neutral-800">
+      <div className="mx-auto mt-6 w-full max-w-5xl rounded-xl border border-neutral-200 bg-inherit p-0 shadow-sm dark:border-floating-border dark:inset-shadow-highlight">
         <div className="flex items-center justify-center p-12">
           <Loading />
         </div>
@@ -303,7 +303,7 @@ export function ExposeComponentsForm({
   const somePromptsSelected = selectedPrompts.size > 0 && selectedPrompts.size < prompts.length;
 
   return (
-    <div className="mx-auto mt-6 w-full max-w-5xl rounded-xl border border-neutral-200 bg-inherit p-0 shadow-[0_12px_40px_rgba(15,23,42,0.12)] dark:border-neutral-800">
+    <div className="mx-auto mt-6 w-full max-w-5xl rounded-xl border border-neutral-200 bg-inherit p-0 shadow-sm dark:border-floating-border dark:inset-shadow-highlight">
       <div className="flex flex-col gap-8 p-6 sm:p-8">
         {fetchToolsNotification && (
           <InlineNotification

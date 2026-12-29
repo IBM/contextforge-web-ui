@@ -4,7 +4,7 @@ import {
   getVirtualServerComponentCounts,
 } from "@/components/gateways/utils";
 import { MCPIcon } from "@/components/icons/MCPIcon";
-import { Badge } from "@/components/ui/badge";
+import { CardTag } from "@/components/ui/card-tag";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -165,7 +165,7 @@ export function VirtualServerCard({
           <Button
             type="button"
             variant="secondary"
-            className="h-10 w-full justify-start rounded-sm px-3 text-left text-xsm text-muted-foreground"
+            className="h-10 w-full justify-start rounded-sm px-3 text-left text-xsm text-muted-foreground hover:bg-secondary hover:text-foreground"
             onClick={() => onAddComponents?.(server)}
           >
             <Plus className="size-4" />
@@ -208,13 +208,9 @@ export function VirtualServerCard({
           <div className="flex items-center gap-2 overflow-hidden">
             <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
               {tags.map((tag) => (
-                <Badge
-                  key={tag.key}
-                  variant="outline"
-                  className="shrink-0 px-1.5 py-0 text-[10px] font-medium text-muted-foreground"
-                >
+                <CardTag key={tag.key} className="shrink-0">
                   {tag.label}
-                </Badge>
+                </CardTag>
               ))}
             </div>
             <TruncatedText

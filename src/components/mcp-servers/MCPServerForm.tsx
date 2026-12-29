@@ -193,7 +193,7 @@ export function MCPServerForm({
 
   return (
     <>
-      <div className="mx-auto mt-6 w-full max-w-3xl rounded-xl border border-neutral-200 bg-inherit p-0 shadow-[0_12px_40px_rgba(15,23,42,0.12)] dark:border-neutral-800">
+      <div className="mx-auto mt-6 w-full max-w-3xl rounded-xl border border-neutral-200 bg-inherit p-0 shadow-sm dark:border-floating-border dark:inset-shadow-highlight">
         <div className="flex flex-col gap-8 p-6 sm:p-8">
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-2">
@@ -292,7 +292,7 @@ export function MCPServerForm({
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   placeholder={intl.formatMessage({ id: "mcpServer.form.namePlaceholder" })}
-                  className="rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-neutral-400 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
+                  className="rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-placeholder-foreground dark:border-neutral-700 dark:text-neutral-100"
                 />
               )}
             </Field>
@@ -316,7 +316,7 @@ export function MCPServerForm({
                   value={url}
                   onChange={(event) => setUrl(event.target.value)}
                   placeholder={intl.formatMessage({ id: "mcpServer.form.urlPlaceholder" })}
-                  className="rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-neutral-400 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
+                  className="rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-placeholder-foreground dark:border-neutral-700 dark:text-neutral-100"
                 />
               )}
             </Field>

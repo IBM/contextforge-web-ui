@@ -190,7 +190,7 @@ export function ToolForm({ isOpen, onToggle, onSuccess, tool }: ToolFormProps) {
     <div className="mx-auto w-full max-w-3xl">
       <BackButton onClick={onToggle} />
 
-      <div className="rounded-xl border border-neutral-200 bg-inherit p-0 shadow-[0_12px_40px_rgba(15,23,42,0.12)] dark:border-neutral-800">
+      <div className="rounded-xl border border-neutral-200 bg-inherit p-0 shadow-sm dark:border-floating-border dark:inset-shadow-highlight">
         <div className="flex flex-col gap-8 p-6 sm:p-8">
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-2">
@@ -261,7 +261,7 @@ export function ToolForm({ isOpen, onToggle, onSuccess, tool }: ToolFormProps) {
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   placeholder={intl.formatMessage({ id: "tools.form.name.placeholder" })}
-                  className="rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-neutral-400 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
+                  className="rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-placeholder-foreground dark:border-neutral-700 dark:text-neutral-100"
                 />
               )}
             </Field>
@@ -287,7 +287,7 @@ export function ToolForm({ isOpen, onToggle, onSuccess, tool }: ToolFormProps) {
                       setUrlError(undefined);
                     }}
                     placeholder={intl.formatMessage({ id: "tools.form.url.placeholder" })}
-                    className="rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-neutral-400 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
+                    className="rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-placeholder-foreground dark:border-neutral-700 dark:text-neutral-100"
                   />
                   <p id="url-helper" className="text-xs text-neutral-500 dark:text-neutral-400">
                     {intl.formatMessage({ id: "tools.form.url.helper" })}
@@ -383,7 +383,7 @@ export function ToolForm({ isOpen, onToggle, onSuccess, tool }: ToolFormProps) {
                             placeholder={intl.formatMessage({
                               id: "tools.form.schema.specUrlPlaceholder",
                             })}
-                            className="h-8 rounded-md border-neutral-300 px-3 text-xs text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-neutral-400 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
+                            className="h-8 rounded-md border-neutral-300 px-3 text-xs text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-placeholder-foreground dark:border-neutral-700 dark:text-neutral-100"
                           />
                         )}
                       </Field>

@@ -161,7 +161,7 @@ export function OAuth2Auth({
             value={issuerUrl}
             onChange={(e) => onIssuerUrlChange(e.target.value)}
             placeholder={intl.formatMessage({ id: "mcpServer.auth.oauth.issuerUrlPlaceholder" })}
-            className="h-10 rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-neutral-400 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
+            className="h-10 rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-placeholder-foreground dark:border-neutral-700 dark:text-neutral-100"
           />
         )}
       </Field>
@@ -258,7 +258,7 @@ export function OAuth2Auth({
                 value={username}
                 onChange={(e) => onUsernameChange(e.target.value)}
                 placeholder={intl.formatMessage({ id: "mcpServer.auth.oauth.usernamePlaceholder" })}
-                className="h-10 rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-neutral-400 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
+                className="h-10 rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-placeholder-foreground dark:border-neutral-700 dark:text-neutral-100"
               />
             )}
           </Field>
@@ -276,7 +276,7 @@ export function OAuth2Auth({
                 value={password}
                 onChange={(e) => onPasswordChange(e.target.value)}
                 placeholder="••••••••"
-                className="h-10 rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-neutral-400 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
+                className="h-10 rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-placeholder-foreground dark:border-neutral-700 dark:text-neutral-100"
               />
             )}
           </Field>
@@ -300,7 +300,7 @@ export function OAuth2Auth({
             value={clientId}
             onChange={(e) => onClientIdChange(e.target.value)}
             placeholder={intl.formatMessage({ id: "mcpServer.auth.oauth.clientIdPlaceholder" })}
-            className="h-10 rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-neutral-400 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
+            className="h-10 rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-placeholder-foreground dark:border-neutral-700 dark:text-neutral-100"
           />
         )}
       </Field>
@@ -322,7 +322,7 @@ export function OAuth2Auth({
             value={clientSecret}
             onChange={(e) => onClientSecretChange(e.target.value)}
             placeholder={intl.formatMessage({ id: "mcpServer.auth.oauth.clientSecretPlaceholder" })}
-            className="h-10 rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-neutral-400 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
+            className="h-10 rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-placeholder-foreground dark:border-neutral-700 dark:text-neutral-100"
           />
         )}
       </Field>
@@ -340,7 +340,7 @@ export function OAuth2Auth({
             value={tokenUrl}
             onChange={(e) => onTokenUrlChange(e.target.value)}
             placeholder={intl.formatMessage({ id: "mcpServer.auth.oauth.tokenUrlPlaceholder" })}
-            className="h-10 rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-neutral-400 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
+            className="h-10 rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-placeholder-foreground dark:border-neutral-700 dark:text-neutral-100"
           />
         )}
       </Field>
@@ -362,7 +362,7 @@ export function OAuth2Auth({
               placeholder={intl.formatMessage({
                 id: "mcpServer.auth.oauth.authorizationUrlPlaceholder",
               })}
-              className="h-10 rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-neutral-400 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500"
+              className="h-10 rounded-md border-neutral-300 px-4 text-sm text-neutral-900 shadow-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0 placeholder:text-placeholder-foreground dark:border-neutral-700 dark:text-neutral-100"
             />
           )}
         </Field>

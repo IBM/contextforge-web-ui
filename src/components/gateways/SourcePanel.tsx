@@ -1,4 +1,4 @@
-/** The collapsible panel that holds the connected-source list. The caller owns the open state. */
+/** Collapsible panel for the source list. */
 import type { ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 

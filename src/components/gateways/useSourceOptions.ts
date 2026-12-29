@@ -1,8 +1,4 @@
-/**
- * Loads the sources a virtual server can take components from: MCP servers and A2A
- * agents the caller can read, minus the ones already attached, and REST tools grouped
- * by host.
- */
+/** Loads the MCP servers, agents and REST tools a virtual server can add. */
 import { useMemo } from "react";
 import { useAuth } from "@/auth/useAuth";
 import { useOAuthStatuses } from "@/hooks/useOAuthStatuses";
@@ -18,7 +14,6 @@ import type { MCPServer } from "@/types/server";
 
 const MCP_SERVERS_QUERY_PATH = "/v1/mcp-servers?limit=100&include_inactive=true";
 const AGENTS_QUERY_PATH = "/v1/a2a?limit=0&include_inactive=true";
-// gateway_id=null lists tools no MCP server owns (REST, A2A, ...); only REST ones are offered.
 const GATEWAYLESS_TOOLS_QUERY_PATH = "/tools?limit=0&include_inactive=true&gateway_id=null";
 
 type RestToolsResponse = RestTool[] | { tools?: RestTool[] };

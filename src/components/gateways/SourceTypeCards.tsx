@@ -1,8 +1,4 @@
-/**
- * The row of source types to connect (MCP server, agent, REST API, gRPC). Every enabled
- * card renders its Connect button so it can take keyboard focus; the button shows on the
- * selected, hovered or focused card. Disabled cards explain why in their label.
- */
+/** Source type cards. Enabled cards keep a focusable Connect button, shown on the active card. */
 import { useState } from "react";
 import { useIntl } from "react-intl";
 import { Plus } from "lucide-react";
@@ -10,22 +6,29 @@ import { Button } from "@/components/ui/button";
 import type { ActionCard } from "@/components/gateways/types";
 import { cn } from "@/lib/utils";
 
-export function SourceTypeCards({ actionCards }: { actionCards: ActionCard[] }) {
+export function SourceTypeCards({
+  actionCards,
+  showSelection = true,
+}: {
+  actionCards: ActionCard[];
+  showSelection?: boolean;
+}) {
   const intl = useIntl();
   const firstEnabledIndex = actionCards.findIndex((card) => !card.disabled);
   const [chosenIndex, setChosenIndex] = useState<number | null>(null);
   const selectedIndex =
     chosenIndex !== null && !actionCards[chosenIndex]?.disabled ? chosenIndex : firstEnabledIndex;
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
 
   return (
     <div className="flex w-full flex-wrap justify-center gap-3">
       {actionCards.map((card, index) => {
         const IconComponent = card.icon;
         const isDisabled = Boolean(card.disabled);
-        const isSelected = index === selectedIndex && !isDisabled;
-        const isHovered = hoveredIndex === index && !isDisabled;
-        const isEmphasized = isSelected || isHovered;
+        const isSelected = showSelection && index === selectedIndex && !isDisabled;
+        const isActive = (hoveredIndex === index || focusedIndex === index) && !isDisabled;
+        const isEmphasized = isSelected || isActive;
 
         return (
           <div
@@ -55,7 +58,14 @@ export function SourceTypeCards({ actionCards }: { actionCards: ActionCard[] }) 
             }}
             onMouseLeave={() => setHoveredIndex(null)}
             onFocusCapture={() => {
-              if (!isDisabled) setChosenIndex(index);
+              if (isDisabled) return;
+              setChosenIndex(index);
+              setFocusedIndex(index);
+            }}
+            onBlurCapture={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                setFocusedIndex(null);
+              }
             }}
             onClick={() => {
               if (!isDisabled) setChosenIndex(index);

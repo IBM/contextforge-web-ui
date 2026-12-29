@@ -1,4 +1,4 @@
-/** Groups REST tools by the host they call, for the source list. */
+/** Groups REST tools by host. */
 
 export interface RestTool {
   id: string;
@@ -24,7 +24,6 @@ function decodePath(path: string) {
   }
 }
 
-/** Splits a tool URL into host and path, keeping `{param}` placeholders readable. */
 export function splitToolUrl(url: string | null | undefined): { host: string; path: string } {
   if (!url) return { host: "", path: "" };
   try {

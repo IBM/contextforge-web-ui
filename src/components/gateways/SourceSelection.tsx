@@ -1,7 +1,4 @@
-/**
- * Step 2 of creating a virtual server, and the onboarding screen: connect a new source
- * or pick connected ones whose components the server takes.
- */
+/** Connect a source: the create flow's source step and the onboarding screen. */
 import { useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { ArrowLeft } from "lucide-react";
@@ -161,7 +158,10 @@ export function SourceSelection({
             </h1>
           </div>
 
-          <SourceTypeCards actionCards={actionCards} />
+          <SourceTypeCards
+            actionCards={actionCards}
+            showSelection={!(isComponentsPanelOpen && hasAvailableSources)}
+          />
         </div>
 
         {createServerActions && (

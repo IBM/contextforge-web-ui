@@ -897,4 +897,41 @@ describe("SourceSelection", () => {
     expect(await screen.findByText("alpha")).toBeInTheDocument();
     expect(screen.getByText("Loading sources...")).toBeInTheDocument();
   });
+
+  it("drops the selected card's emphasis while the source panel is open", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/v1/mcp-servers", () =>
+        HttpResponse.json({
+          gateways: [
+            { id: "s-1", name: "alpha", enabled: true, reachable: true, visibility: "public" },
+          ],
+        }),
+      ),
+      http.get("*/oauth/status", () => HttpResponse.json({})),
+    );
+    const { cards } = buildFourActionCards();
+
+    renderWithProviders(
+      <SourceSelection
+        actionCards={cards}
+        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+      />,
+    );
+
+    const mcpCard = screen.getByTestId("action-card-MCP server");
+    expect(mcpCard).toHaveClass("border-selection");
+    expect(connectButton("MCP server")).not.toHaveClass("opacity-0");
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add tools, resources, prompts, or agents" }),
+    );
+
+    expect(mcpCard).toHaveClass("border-border");
+    expect(mcpCard).not.toHaveClass("border-selection");
+    expect(connectButton("MCP server")).toHaveClass("opacity-0");
+
+    await user.hover(mcpCard);
+    expect(connectButton("MCP server")).not.toHaveClass("opacity-0");
+  });
 });

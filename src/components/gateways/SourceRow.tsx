@@ -1,8 +1,4 @@
-/**
- * Selectable rows in the source list. `SourceRow` is the shared layout; the MCP server
- * and agent rows fill in their own icon, counts and status. `SourceGroupRow` expands to
- * child rows, used for REST tools grouped by host.
- */
+/** Selectable rows in the source list. */
 import { useId, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 import { Bot, Building2, ChevronDown, ChevronRight, Lock, Users, Wrench } from "lucide-react";

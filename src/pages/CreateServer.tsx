@@ -304,6 +304,8 @@ function ComponentCount({
   label: string;
   count: number;
 }) {
+  if (count === 0) return null;
+
   return (
     <span className="flex items-center gap-1.5 text-muted-foreground" aria-label={label}>
       <Icon className="size-3.5" aria-hidden="true" />
@@ -365,7 +367,7 @@ function ComponentGroup({
           {title}
         </h3>
       )}
-      <div className="divide-y divide-border/60 rounded-md border border-border/60">
+      <div className="scrollbar-thin max-h-90 divide-y divide-border/60 overflow-y-auto rounded-md border border-border/60">
         {components.map((component) => (
           <ComponentCheckboxRow
             key={`${component.kind}-${component.id}`}

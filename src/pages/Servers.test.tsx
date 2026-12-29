@@ -158,6 +158,7 @@ describe("Servers", () => {
       if (path.includes("/v1/mcp-servers?"))
         return { gateways: [mockServerDetails], nextCursor: null };
       if (path === "/v1/mcp-servers/server-0") return mockServerDetails;
+      if (path.startsWith("/tools?")) return [{ id: "tool-1", name: "search" }];
       return [];
     });
     renderWithRouter(<Servers />);

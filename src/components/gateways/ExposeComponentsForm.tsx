@@ -1,32 +1,25 @@
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState, type ComponentType } from "react";
 import { useIntl } from "react-intl";
 import {
+  Box,
   ChevronDown,
   ChevronRight,
-  Wrench,
-  Box,
-  MessageSquareCode,
   Info,
+  MessageSquareCode,
   Server,
+  Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useQuery } from "@/hooks/useQuery";
 import { Loading } from "@/components/ui/loading";
 import { createVirtualServer } from "@/api/virtualServers";
 import { InlineNotification } from "@/components/ui/inline-notification";
 import { STATUS_TONE_CLASS } from "@/lib/status";
+import { cn } from "@/lib/utils";
 import { useRouter } from "@/router";
 import type { CreateServerDetails } from "@/components/gateways/types";
 import type { Visibility } from "@/types/server";
@@ -46,91 +39,101 @@ interface ExposeComponentsFormProps {
   clearFetchToolsNotification?: () => void;
 }
 
-interface Tool {
+type ComponentKind = "tools" | "resources" | "prompts";
+
+interface ExposableItem {
   id: string;
   name: string;
   displayName?: string;
   originalName?: string;
-  gatewayId?: string;
 }
 
-interface Resource {
-  id: string;
-  name: string;
-  displayName?: string;
-  gatewayId?: string;
+const SECTIONS: Array<{
+  kind: ComponentKind;
+  icon: ComponentType<{ className?: string }>;
+  countId: string;
+  labelId: string;
+}> = [
+  { kind: "tools", icon: Wrench, countId: "gateways.card.toolCount", labelId: "navigation.tools" },
+  {
+    kind: "resources",
+    icon: Box,
+    countId: "gateways.card.resourceCount",
+    labelId: "navigation.resources",
+  },
+  {
+    kind: "prompts",
+    icon: MessageSquareCode,
+    countId: "gateways.card.promptCount",
+    labelId: "navigation.prompts",
+  },
+];
+
+const CARD_CLASS =
+  "mx-auto mt-6 w-full max-w-[728px] rounded-xl border border-neutral-200 bg-inherit p-0 shadow-sm dark:border-floating-border dark:inset-shadow-highlight";
+
+function asItems(data: unknown): ExposableItem[] {
+  return Array.isArray(data) ? data : [];
 }
 
-interface Prompt {
-  id: string;
-  name: string;
-  displayName?: string;
-  gatewayId?: string;
-}
-
-type ToolsResponse = Tool[];
-type ResourcesResponse = Resource[];
-type PromptsResponse = Prompt[];
-
-interface MCPObjectsTableProps {
-  items: Array<{ id: string; name: string; displayName?: string; originalName?: string }>;
-  selectedItems: Set<string>;
-  allSelected: boolean;
-  someSelected: boolean;
-  onToggleAll: (checked: boolean) => void;
-  onToggleItem: (id: string, checked: boolean) => void;
-}
-
-function MCPObjectsTable({
+function ComponentTable({
   items,
-  selectedItems,
-  allSelected,
-  someSelected,
+  selected,
   onToggleAll,
   onToggleItem,
-}: MCPObjectsTableProps) {
+}: {
+  items: ExposableItem[];
+  selected: ReadonlySet<string>;
+  onToggleAll: (checked: boolean) => void;
+  onToggleItem: (id: string, checked: boolean) => void;
+}) {
+  const intl = useIntl();
+  const selectedCount = items.filter((item) => selected.has(item.id)).length;
+  const allChecked =
+    selectedCount === 0 ? false : selectedCount === items.length ? true : "indeterminate";
+
   return (
-    <div className="px-6 pb-6 pt-4">
-      <Table>
-        <TableHeader className="[&_tr]:border-0">
-          <TableRow className="border-0 hover:bg-transparent">
-            <TableHead className="h-8 w-12 px-2">
+    <div className="scrollbar-thin mb-5 ml-5 mr-2 max-h-80 overflow-y-auto pr-3">
+      <table className="w-full text-left text-xsm">
+        <thead className="sticky top-0 z-10 bg-main text-xs text-muted-foreground">
+          <tr>
+            <th className="w-8 py-1.5 font-normal">
               <Checkbox
-                checked={allSelected}
-                onCheckedChange={onToggleAll}
-                aria-label="Select all"
-                className={someSelected ? "data-[state=checked]:bg-neutral-600" : ""}
+                checked={allChecked}
+                onCheckedChange={(value) => onToggleAll(value === true)}
+                aria-label={intl.formatMessage({ id: "gateways.exposeComponents.selectAll" })}
               />
-            </TableHead>
-            <TableHead className="h-8 px-2 text-neutral-600 dark:text-neutral-400">Name</TableHead>
-            <TableHead className="h-8 px-2 text-neutral-600 dark:text-neutral-400">
-              Identifier
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody className="[&_tr:last-child]:border-0">
-          {items.map((item) => (
-            <TableRow
-              key={item.id}
-              className="border-0 hover:bg-neutral-200/30 dark:hover:bg-neutral-800/30"
-            >
-              <TableCell className="p-2">
-                <Checkbox
-                  checked={selectedItems.has(item.id)}
-                  onCheckedChange={(checked) => onToggleItem(item.id, checked as boolean)}
-                  aria-label={`Select ${item.displayName || item.name}`}
-                />
-              </TableCell>
-              <TableCell className="p-2 text-sm text-neutral-950 dark:text-neutral-50">
-                {item.displayName || (item as Tool).originalName || item.name}
-              </TableCell>
-              <TableCell className="p-2 text-sm font-mono text-neutral-600 dark:text-neutral-400">
-                {item.name}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+            </th>
+            <th className="py-1.5 font-normal">
+              {intl.formatMessage({ id: "gateways.exposeComponents.column.name" })}
+            </th>
+            <th className="py-1.5 font-normal">
+              {intl.formatMessage({ id: "gateways.exposeComponents.column.identifier" })}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => {
+            const label = item.displayName || item.originalName || item.name;
+            return (
+              <tr key={item.id}>
+                <td className="py-1">
+                  <Checkbox
+                    checked={selected.has(item.id)}
+                    onCheckedChange={(value) => onToggleItem(item.id, value === true)}
+                    aria-label={intl.formatMessage(
+                      { id: "gateways.source.selectSource" },
+                      { name: label },
+                    )}
+                  />
+                </td>
+                <td className="py-1 pr-4 text-foreground">{label}</td>
+                <td className="py-1 break-all text-muted-foreground">{item.name}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -147,117 +150,56 @@ export function ExposeComponentsForm({
 }: ExposeComponentsFormProps) {
   const { navigate } = useRouter();
   const intl = useIntl();
-  const [expandedSection, setExpandedSection] = useState<string | null>("tools");
-  const [selectedTools, setSelectedTools] = useState<Set<string>>(new Set());
-  const [selectedResources, setSelectedResources] = useState<Set<string>>(new Set());
-  const [selectedPrompts, setSelectedPrompts] = useState<Set<string>>(new Set());
+  const [chosenSection, setChosenSection] = useState<ComponentKind | null | undefined>(undefined);
+  const [selection, setSelection] = useState<Partial<Record<ComponentKind, Set<string>>>>({});
   const [requireOAuth, setRequireOAuth] = useState<boolean>(false);
   const [isCreating, setIsCreating] = useState(false);
   useEffect(() => onSubmittingChange?.(isCreating), [isCreating, onSubmittingChange]);
   const [createError, setCreateError] = useState<string | null>(null);
-  const handleSkip = () => {
-    navigate("/app/gateways");
+
+  const queries = {
+    tools: useQuery<ExposableItem[]>(`/tools?limit=0&gateway_id=${gatewayId}`),
+    resources: useQuery<ExposableItem[]>(`/resources?limit=0&gateway_id=${gatewayId}`),
+    prompts: useQuery<ExposableItem[]>(`/prompts?limit=0&gateway_id=${gatewayId}`),
   };
 
-  // Fetch tools, resources, and prompts for this gateway
-  const {
-    data: toolsData,
-    error: toolsError,
-    isLoading: toolsLoading,
-    refetch: refetchTools,
-  } = useQuery<ToolsResponse>(`/tools?limit=1000&gateway_id=${gatewayId}`);
-  const {
-    data: resourcesData,
-    error: resourcesError,
-    isLoading: resourcesLoading,
-    refetch: refetchResources,
-  } = useQuery<ResourcesResponse>(`/resources?limit=1000&gateway_id=${gatewayId}`);
-  const {
-    data: promptsData,
-    error: promptsError,
-    isLoading: promptsLoading,
-    refetch: refetchPrompts,
-  } = useQuery<PromptsResponse>(`/prompts?limit=1000&gateway_id=${gatewayId}`);
-
-  const tools = useMemo(() => (Array.isArray(toolsData) ? toolsData : []), [toolsData]);
-  const resources = useMemo(
-    () => (Array.isArray(resourcesData) ? resourcesData : []),
-    [resourcesData],
+  const sections = SECTIONS.map((section) => {
+    const query = queries[section.kind];
+    return { ...section, query, items: asItems(query.data) };
+  });
+  const visibleSections = sections.filter(
+    ({ query, items }) => query.isLoading || query.error || items.length > 0,
   );
-  const prompts = useMemo(() => (Array.isArray(promptsData) ? promptsData : []), [promptsData]);
+  const isInitialLoad = sections.every(
+    ({ query }) => query.isLoading && query.data === undefined && !query.error,
+  );
+  const settled = sections.every(({ query }) => !query.isLoading);
+  const hasNoComponents = settled && visibleSections.length === 0;
+  const firstNonEmpty = settled
+    ? (sections.find(({ items }) => items.length > 0)?.kind ?? null)
+    : undefined;
+  const expandedSection = chosenSection === undefined ? firstNonEmpty : chosenSection;
 
-  const toolCount = tools.length;
-  const resourceCount = resources.length;
-  const promptCount = prompts.length;
+  // A list the user hasn't changed counts as fully selected.
+  const selectedFor = (kind: ComponentKind, items: ExposableItem[]) =>
+    selection[kind] ?? new Set(items.map((item) => item.id));
 
-  const isLoading = toolsLoading || resourcesLoading || promptsLoading;
-  // Only the very first load (before any section has resolved) replaces the whole
-  // form with a spinner; a per-section retry must keep the healthy sections visible.
-  const isInitialLoad =
-    isLoading &&
-    toolsData === undefined &&
-    resourcesData === undefined &&
-    promptsData === undefined &&
-    !toolsError &&
-    !resourcesError &&
-    !promptsError;
-
-  const toggleSection = useCallback((section: string) => {
-    setExpandedSection((prev) => (prev === section ? null : section));
+  const setSelected = useCallback((kind: ComponentKind, ids: Set<string>) => {
+    setSelection((current) => ({ ...current, [kind]: ids }));
   }, []);
 
-  const toggleAllTools = useCallback(
-    (checked: boolean) => {
-      setSelectedTools(checked ? new Set(tools.map((t) => t.id)) : new Set());
-    },
-    [tools],
-  );
+  const toggleSection = (kind: ComponentKind) =>
+    setChosenSection(expandedSection === kind ? null : kind);
 
-  const toggleTool = useCallback((toolId: string, checked: boolean) => {
-    setSelectedTools((prev) => {
-      const next = new Set(prev);
-      if (checked) next.add(toolId);
-      else next.delete(toolId);
-      return next;
-    });
-  }, []);
-
-  const toggleAllResources = useCallback(
-    (checked: boolean) => {
-      setSelectedResources(checked ? new Set(resources.map((r) => r.id)) : new Set());
-    },
-    [resources],
-  );
-
-  const toggleResource = useCallback((resourceId: string, checked: boolean) => {
-    setSelectedResources((prev) => {
-      const next = new Set(prev);
-      if (checked) next.add(resourceId);
-      else next.delete(resourceId);
-      return next;
-    });
-  }, []);
-
-  const toggleAllPrompts = useCallback(
-    (checked: boolean) => {
-      setSelectedPrompts(checked ? new Set(prompts.map((p) => p.id)) : new Set());
-    },
-    [prompts],
-  );
-
-  const togglePrompt = useCallback((promptId: string, checked: boolean) => {
-    setSelectedPrompts((prev) => {
-      const next = new Set(prev);
-      if (checked) next.add(promptId);
-      else next.delete(promptId);
-      return next;
-    });
-  }, []);
+  const handleSkip = () => navigate("/app/gateways");
 
   const handleExposeComponents = async () => {
     setIsCreating(true);
     setCreateError(null);
-
+    const ids = (kind: ComponentKind) => {
+      const { items } = sections.find((section) => section.kind === kind)!;
+      return Array.from(selectedFor(kind, items));
+    };
     try {
       const serverDetails: CreateServerDetails = {
         name: gatewayName,
@@ -266,17 +208,18 @@ export function ExposeComponentsForm({
         oauthEnabled: requireOAuth,
         tags: [],
         description: undefined,
-        associatedTools: Array.from(selectedTools),
-        associatedResources: Array.from(selectedResources),
-        associatedPrompts: Array.from(selectedPrompts),
+        associatedTools: ids("tools"),
+        associatedResources: ids("resources"),
+        associatedPrompts: ids("prompts"),
       };
-
       await createVirtualServer(serverDetails);
       navigate("/app/gateways");
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Failed to create virtual server";
-      setCreateError(errorMessage);
+      setCreateError(
+        error instanceof Error
+          ? error.message
+          : intl.formatMessage({ id: "gateways.createServer.errorFallback" }),
+      );
     } finally {
       setIsCreating(false);
     }
@@ -284,7 +227,7 @@ export function ExposeComponentsForm({
 
   if (isInitialLoad) {
     return (
-      <div className="mx-auto mt-6 w-full max-w-5xl rounded-xl border border-neutral-200 bg-inherit p-0 shadow-sm dark:border-floating-border dark:inset-shadow-highlight">
+      <div className={CARD_CLASS}>
         <div className="flex items-center justify-center p-12">
           <Loading />
         </div>
@@ -292,322 +235,160 @@ export function ExposeComponentsForm({
     );
   }
 
-  const allToolsSelected = tools.length > 0 && selectedTools.size === tools.length;
-  const someToolsSelected = selectedTools.size > 0 && selectedTools.size < tools.length;
-
-  const allResourcesSelected = resources.length > 0 && selectedResources.size === resources.length;
-  const someResourcesSelected =
-    selectedResources.size > 0 && selectedResources.size < resources.length;
-
-  const allPromptsSelected = prompts.length > 0 && selectedPrompts.size === prompts.length;
-  const somePromptsSelected = selectedPrompts.size > 0 && selectedPrompts.size < prompts.length;
-
   return (
-    <div className="mx-auto mt-6 w-full max-w-5xl rounded-xl border border-neutral-200 bg-inherit p-0 shadow-sm dark:border-floating-border dark:inset-shadow-highlight">
-      <div className="flex flex-col gap-8 p-6 sm:p-8">
+    <div className={CARD_CLASS}>
+      <div className="flex flex-col gap-6 p-6">
         {fetchToolsNotification && (
           <InlineNotification
             type={fetchToolsNotification.type}
             message={fetchToolsNotification.message}
             onDismiss={clearFetchToolsNotification}
-            dismissLabel="Dismiss fetch tools notification"
+            dismissLabel={intl.formatMessage({ id: "gateways.exposeComponents.dismissFetch" })}
           />
         )}
 
-        {/* Main content */}
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2">
-            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-purple-500 text-neutral-950 shadow-sm">
-              <Server className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <h2 className="text-lg font-semibold tracking-tight text-neutral-950 dark:text-neutral-50">
-              Expose MCP tools, resources, and prompts
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-tool-icon-bg text-neutral-950">
+              <Server className="size-4" aria-hidden="true" />
+            </span>
+            <h2 className="text-base font-semibold text-foreground">
+              {intl.formatMessage({ id: "gateways.exposeComponents.title" })}
             </h2>
           </div>
-
-          <p className="text-sm leading-6 text-neutral-600 dark:text-neutral-400">
-            ContextForge will create an endpoint that exposes selected components to AI clients as a{" "}
-            <Button
-              type="button"
-              variant="link"
-              onClick={() => navigate("/app/gateways")}
-              className="inline h-auto p-0 font-medium text-cyan-700 decoration-cyan-300 underline-offset-4 transition hover:text-cyan-800 hover:no-underline dark:text-cyan-400 dark:decoration-cyan-700 dark:hover:text-cyan-300"
-            >
-              virtual server
-            </Button>
-            .
+          <p className="text-xsm text-muted-foreground">
+            {intl.formatMessage(
+              { id: "gateways.exposeComponents.description" },
+              {
+                link: (chunks) => (
+                  <Button
+                    type="button"
+                    variant="link"
+                    onClick={() => navigate("/app/gateways")}
+                    className="inline h-auto p-0 text-xsm font-normal text-cyan-700 underline-offset-4 hover:text-cyan-800 dark:text-cyan-400 dark:hover:text-cyan-300"
+                  >
+                    {chunks}
+                  </Button>
+                ),
+              },
+            )}
           </p>
         </div>
 
-        {/* Component sections */}
-        <div className="space-y-4">
-          {/* Tools section */}
-          <div className="rounded-2xl border border-neutral-800 bg-inherit dark:border-neutral-800">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => toggleSection("tools")}
-              aria-expanded={expandedSection === "tools"}
-              aria-controls="tools-region"
-              className="flex h-auto w-full items-center justify-between rounded-2xl px-6 py-4 text-left hover:bg-neutral-200/50 dark:hover:bg-neutral-800/50"
-            >
-              <div className="flex items-center gap-4">
-                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-neutral-800 dark:bg-neutral-800">
-                  <Wrench
-                    className="h-4 w-4 text-neutral-300 dark:text-neutral-300"
-                    aria-hidden="true"
-                  />
-                </div>
-                <span
-                  className={`text-base font-normal ${
-                    toolsError ? STATUS_TONE_CLASS.error : "text-neutral-600 dark:text-neutral-400"
-                  }`}
-                >
-                  {toolsLoading
-                    ? intl.formatMessage({ id: "common.loading" })
-                    : toolsError
-                      ? intl.formatMessage({ id: "gateways.exposeComponents.error.tools" })
-                      : intl.formatMessage({ id: "gateways.card.toolCount" }, { count: toolCount })}
-                </span>
-              </div>
-              {expandedSection === "tools" ? (
-                <ChevronDown
-                  className="h-4 w-4 text-neutral-500 dark:text-neutral-500"
-                  aria-hidden="true"
-                />
-              ) : (
-                <ChevronRight
-                  className="h-4 w-4 text-neutral-500 dark:text-neutral-500"
-                  aria-hidden="true"
-                />
-              )}
-            </Button>
-
-            {toolsError && (
-              <div className="px-6 pb-4">
-                <InlineNotification
-                  type="error"
-                  message={
-                    toolsError.message
-                      ? intl.formatMessage(
-                          { id: "gateways.exposeComponents.error.toolsWithDetail" },
-                          { detail: toolsError.message },
-                        )
-                      : intl.formatMessage({ id: "gateways.exposeComponents.error.tools" })
-                  }
-                  action={{
-                    label: intl.formatMessage({ id: "common.button.retry" }),
-                    onClick: () =>
-                      refetchTools().catch((err) => console.error("Failed to refetch tools:", err)),
-                  }}
-                />
-              </div>
-            )}
-
-            {expandedSection === "tools" && tools.length > 0 && (
-              <div id="tools-region" role="region" aria-label="Tools">
-                <MCPObjectsTable
-                  items={tools}
-                  selectedItems={selectedTools}
-                  allSelected={allToolsSelected}
-                  someSelected={someToolsSelected}
-                  onToggleAll={toggleAllTools}
-                  onToggleItem={toggleTool}
-                />
-              </div>
-            )}
-          </div>
-
-          {/* Resources section */}
-          <div className="rounded-2xl border border-neutral-800 bg-inherit dark:border-neutral-800">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => toggleSection("resources")}
-              aria-expanded={expandedSection === "resources"}
-              aria-controls="resources-region"
-              className="flex h-auto w-full items-center justify-between rounded-2xl px-6 py-4 text-left hover:bg-neutral-200/50 dark:hover:bg-neutral-800/50"
-            >
-              <div className="flex items-center gap-4">
-                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-neutral-800 dark:bg-neutral-800">
-                  <Box
-                    className="h-4 w-4 text-neutral-300 dark:text-neutral-300"
-                    aria-hidden="true"
-                  />
-                </div>
-                <span
-                  className={`text-base font-normal ${
-                    resourcesError
-                      ? STATUS_TONE_CLASS.error
-                      : "text-neutral-600 dark:text-neutral-400"
-                  }`}
-                >
-                  {resourcesLoading
-                    ? intl.formatMessage({ id: "common.loading" })
-                    : resourcesError
-                      ? intl.formatMessage({ id: "gateways.exposeComponents.error.resources" })
-                      : intl.formatMessage(
-                          { id: "gateways.card.resourceCount" },
-                          { count: resourceCount },
+        {hasNoComponents ? (
+          <p className="rounded-xl border border-border p-6 text-xsm text-muted-foreground">
+            {intl.formatMessage({ id: "gateways.exposeComponents.empty" })}
+          </p>
+        ) : (
+          <div className="space-y-4">
+            {visibleSections.map(({ kind, icon: Icon, countId, labelId, query, items }) => {
+              const isExpanded = expandedSection === kind;
+              const regionId = `${kind}-region`;
+              const errorLabel = intl.formatMessage({
+                id: `gateways.exposeComponents.error.${kind}`,
+              });
+              return (
+                <div key={kind} className="rounded-xl border border-border">
+                  <button
+                    type="button"
+                    onClick={() => toggleSection(kind)}
+                    aria-expanded={isExpanded}
+                    aria-controls={regionId}
+                    className="flex w-full items-center justify-between gap-4 rounded-xl p-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span className="flex items-center gap-3">
+                      <span className="flex size-8 items-center justify-center rounded-md bg-muted text-foreground">
+                        <Icon className="size-4" aria-hidden="true" />
+                      </span>
+                      <span
+                        className={cn(
+                          "text-xsm font-semibold",
+                          query.error ? STATUS_TONE_CLASS.error : "text-muted-foreground",
                         )}
-                </span>
-              </div>
-              {expandedSection === "resources" ? (
-                <ChevronDown
-                  className="h-4 w-4 text-neutral-500 dark:text-neutral-500"
-                  aria-hidden="true"
-                />
-              ) : (
-                <ChevronRight
-                  className="h-4 w-4 text-neutral-500 dark:text-neutral-500"
-                  aria-hidden="true"
-                />
-              )}
-            </Button>
+                      >
+                        {query.isLoading
+                          ? intl.formatMessage({ id: "common.loading" })
+                          : query.error
+                            ? errorLabel
+                            : intl.formatMessage({ id: countId }, { count: items.length })}
+                      </span>
+                    </span>
+                    {isExpanded ? (
+                      <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
+                    ) : (
+                      <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
+                    )}
+                  </button>
 
-            {resourcesError && (
-              <div className="px-6 pb-4">
-                <InlineNotification
-                  type="error"
-                  message={
-                    resourcesError.message
-                      ? intl.formatMessage(
-                          { id: "gateways.exposeComponents.error.resourcesWithDetail" },
-                          { detail: resourcesError.message },
-                        )
-                      : intl.formatMessage({ id: "gateways.exposeComponents.error.resources" })
-                  }
-                  action={{
-                    label: intl.formatMessage({ id: "common.button.retry" }),
-                    onClick: () =>
-                      refetchResources().catch((err) =>
-                        console.error("Failed to refetch resources:", err),
-                      ),
-                  }}
-                />
-              </div>
-            )}
-            {expandedSection === "resources" && resources.length > 0 && (
-              <div id="resources-region" role="region" aria-label="Resources">
-                <MCPObjectsTable
-                  items={resources}
-                  selectedItems={selectedResources}
-                  allSelected={allResourcesSelected}
-                  someSelected={someResourcesSelected}
-                  onToggleAll={toggleAllResources}
-                  onToggleItem={toggleResource}
-                />
-              </div>
-            )}
-          </div>
+                  {query.error && (
+                    <div className="px-5 pb-4">
+                      <InlineNotification
+                        type="error"
+                        message={
+                          query.error.message
+                            ? intl.formatMessage(
+                                { id: `gateways.exposeComponents.error.${kind}WithDetail` },
+                                { detail: query.error.message },
+                              )
+                            : errorLabel
+                        }
+                        action={{
+                          label: intl.formatMessage({ id: "common.button.retry" }),
+                          onClick: () =>
+                            query
+                              .refetch()
+                              .catch((err) => console.error(`Failed to refetch ${kind}:`, err)),
+                        }}
+                      />
+                    </div>
+                  )}
 
-          {/* Prompts section */}
-          <div className="rounded-2xl border border-neutral-800 bg-inherit dark:border-neutral-800">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => toggleSection("prompts")}
-              aria-expanded={expandedSection === "prompts"}
-              aria-controls="prompts-region"
-              className="flex h-auto w-full items-center justify-between rounded-2xl px-6 py-4 text-left hover:bg-neutral-200/50 dark:hover:bg-neutral-800/50"
-            >
-              <div className="flex items-center gap-4">
-                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-neutral-800 dark:bg-neutral-800">
-                  <MessageSquareCode
-                    className="h-4 w-4 text-neutral-300 dark:text-neutral-300"
-                    aria-hidden="true"
-                  />
+                  {isExpanded && items.length > 0 && (
+                    <div
+                      id={regionId}
+                      role="region"
+                      aria-label={intl.formatMessage({ id: labelId })}
+                    >
+                      <ComponentTable
+                        items={items}
+                        selected={selectedFor(kind, items)}
+                        onToggleAll={(checked) =>
+                          setSelected(
+                            kind,
+                            checked ? new Set(items.map((item) => item.id)) : new Set(),
+                          )
+                        }
+                        onToggleItem={(id, checked) => {
+                          const next = new Set(selectedFor(kind, items));
+                          if (checked) next.add(id);
+                          else next.delete(id);
+                          setSelected(kind, next);
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
-                <span
-                  className={`text-base font-normal ${
-                    promptsError
-                      ? STATUS_TONE_CLASS.error
-                      : "text-neutral-600 dark:text-neutral-400"
-                  }`}
-                >
-                  {promptsLoading
-                    ? intl.formatMessage({ id: "common.loading" })
-                    : promptsError
-                      ? intl.formatMessage({ id: "gateways.exposeComponents.error.prompts" })
-                      : intl.formatMessage(
-                          { id: "gateways.exposeComponents.promptCount" },
-                          { count: promptCount },
-                        )}
-                </span>
-              </div>
-              {expandedSection === "prompts" ? (
-                <ChevronDown
-                  className="h-4 w-4 text-neutral-500 dark:text-neutral-500"
-                  aria-hidden="true"
-                />
-              ) : (
-                <ChevronRight
-                  className="h-4 w-4 text-neutral-500 dark:text-neutral-500"
-                  aria-hidden="true"
-                />
-              )}
-            </Button>
-
-            {promptsError && (
-              <div className="px-6 pb-4">
-                <InlineNotification
-                  type="error"
-                  message={
-                    promptsError.message
-                      ? intl.formatMessage(
-                          { id: "gateways.exposeComponents.error.promptsWithDetail" },
-                          { detail: promptsError.message },
-                        )
-                      : intl.formatMessage({ id: "gateways.exposeComponents.error.prompts" })
-                  }
-                  action={{
-                    label: intl.formatMessage({ id: "common.button.retry" }),
-                    onClick: () =>
-                      refetchPrompts().catch((err) =>
-                        console.error("Failed to refetch prompts:", err),
-                      ),
-                  }}
-                />
-              </div>
-            )}
-            {expandedSection === "prompts" && prompts.length > 0 && (
-              <div id="prompts-region" role="region" aria-label="Prompt templates">
-                <MCPObjectsTable
-                  items={prompts}
-                  selectedItems={selectedPrompts}
-                  allSelected={allPromptsSelected}
-                  someSelected={somePromptsSelected}
-                  onToggleAll={toggleAllPrompts}
-                  onToggleItem={togglePrompt}
-                />
-              </div>
-            )}
+              );
+            })}
           </div>
-        </div>
+        )}
 
-        {/* OAuth section */}
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <h3 className="text-base font-medium text-neutral-950 dark:text-neutral-50">
-              Require OAuth for inbound clients
+            <h3 className="text-xsm font-medium text-foreground">
+              {intl.formatMessage({ id: "gateways.createServer.oauthLabel" })}
             </h3>
             <Popover>
               <PopoverTrigger
                 type="button"
-                aria-label="OAuth information"
-                className="rounded text-neutral-500 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-neutral-500"
+                aria-label={intl.formatMessage({ id: "gateways.exposeComponents.oauthInfo" })}
+                className="rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Info className="h-4 w-4" aria-hidden="true" />
+                <Info className="size-3.5" aria-hidden="true" />
               </PopoverTrigger>
               <PopoverContent side="right" className="w-auto max-w-xs space-y-2 p-3 text-sm">
-                <p>
-                  Inbound clients are the AI clients that connect to this virtual server, which is
-                  separate from how ContextForge authenticates to the MCP server behind it.
-                </p>
-                <p>
-                  With this on, ContextForge rejects unauthenticated requests to the endpoint and
-                  publishes RFC 9728 metadata so OAuth-aware clients can discover how to authorize.
-                </p>
+                <p>{intl.formatMessage({ id: "gateways.exposeComponents.oauthInfo.inbound" })}</p>
+                <p>{intl.formatMessage({ id: "gateways.exposeComponents.oauthInfo.effect" })}</p>
               </PopoverContent>
             </Popover>
           </div>
@@ -616,45 +397,48 @@ export function ExposeComponentsForm({
               id="oauth-toggle"
               checked={requireOAuth}
               onCheckedChange={setRequireOAuth}
-              aria-label="Require OAuth for inbound clients"
+              aria-label={intl.formatMessage({ id: "gateways.createServer.oauthLabel" })}
             />
             <Label
               htmlFor="oauth-toggle"
-              className="text-sm font-normal leading-relaxed text-neutral-600 dark:text-neutral-400 cursor-pointer"
+              className="cursor-pointer text-xsm font-normal text-muted-foreground"
             >
-              Reject unauthenticated requests and expose RFC 9728 metadata for OAuth-aware clients
+              {intl.formatMessage({ id: "gateways.createServer.oauthDescription" })}
             </Label>
           </div>
         </div>
 
-        {/* Error message */}
         {createError && (
-          <div
+          <p
             role="alert"
-            className="rounded-md border border-red-200 bg-red-50 p-3 dark:border-red-900/50 dark:bg-red-950/50"
+            className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xsm text-destructive"
           >
-            <p className="text-sm text-red-600 dark:text-red-400">{createError}</p>
-          </div>
+            {createError}
+          </p>
         )}
 
-        {/* Action buttons */}
-        <div className="flex items-center justify-end gap-3 pt-6">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={onCancel ?? handleSkip}
-            disabled={isCreating}
-            className="h-10 rounded-md px-3 text-sm font-medium text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
-          >
-            {onCancel ? "Cancel" : "Skip"}
-          </Button>
-          <Button
-            type="button"
-            onClick={handleExposeComponents}
-            disabled={isCreating}
-            className="h-10 rounded-md bg-neutral-950 px-4 text-sm font-medium text-white hover:enabled:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-950 dark:hover:enabled:bg-neutral-200"
-          >
-            {isCreating ? "Creating..." : "Expose components"}
+        <div className="flex items-center justify-end gap-3">
+          {!hasNoComponents && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={onCancel ?? handleSkip}
+              disabled={isCreating}
+            >
+              {intl.formatMessage({
+                id: onCancel ? "common.button.cancel" : "gateways.exposeComponents.skip",
+              })}
+            </Button>
+          )}
+          <Button type="button" size="xs" onClick={handleExposeComponents} disabled={isCreating}>
+            {intl.formatMessage({
+              id: isCreating
+                ? "gateways.createServer.creating"
+                : hasNoComponents
+                  ? "gateways.createServer.continue"
+                  : "gateways.exposeComponents.submit",
+            })}
           </Button>
         </div>
       </div>

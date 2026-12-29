@@ -891,6 +891,42 @@ describe("CreateServer", () => {
       expect(screen.getByDisplayValue("Test Edit Server")).toBeInTheDocument();
     });
 
+    it("omits zero component counts for a source in edit mode", async () => {
+      routerMock.path = "/app/gateways/create-server?editServerId=gateway-1";
+      server.use(
+        http.get("*/v1/virtual-servers/gateway-1", () =>
+          HttpResponse.json({
+            id: "gateway-1",
+            name: "Test Edit Server",
+            visibility: "team",
+            oauthEnabled: false,
+          }),
+        ),
+        http.get("*/v1/mcp-servers", () =>
+          HttpResponse.json({
+            gateways: [
+              {
+                id: "mcp-server-1",
+                name: "MCP Server 1",
+                enabled: true,
+                reachable: true,
+                toolCount: 1,
+                resourceCount: 0,
+                promptCount: 0,
+              },
+            ],
+          }),
+        ),
+      );
+
+      renderForm(<CreateServer />);
+
+      expect(await screen.findByText("MCP Server 1")).toBeInTheDocument();
+      expect(screen.getByLabelText("1 tool")).toBeInTheDocument();
+      expect(screen.queryByLabelText("0 resources")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("0 prompts")).not.toBeInTheDocument();
+    });
+
     it("renders MCP servers section in edit mode and allows source selection", async () => {
       routerMock.path = "/app/gateways/create-server?editServerId=gateway-1";
       server.use(

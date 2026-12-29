@@ -529,6 +529,10 @@ describe("SourceSelection", () => {
     await user.click(screen.getByRole("checkbox", { name: "Select alpha" }));
 
     expect(onSelectSources).toHaveBeenCalledWith(["s-1"], { "s-1": "alpha" }, [], []);
+
+    await user.click(screen.getByText("alpha"));
+    expect(screen.getByRole("checkbox", { name: "Select alpha" })).not.toBeChecked();
+    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, [], []);
   });
 
   it("keeps the name of a selected source that has dropped out of the list", async () => {
@@ -864,6 +868,12 @@ describe("SourceSelection", () => {
     await user.click(githubGroup);
     expect(githubGroup).not.toBeChecked();
     expect(onSelectSources).toHaveBeenLastCalledWith([], {}, [], []);
+
+    await user.click(within(tools).getByText("create_issue"));
+    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, [], ["t-2"]);
+
+    await user.click(screen.getByText("api.github.com", { selector: "label *" }));
+    expect(githubGroup).toBeChecked();
   });
 
   it("shows loaded sources while another source request is pending", async () => {

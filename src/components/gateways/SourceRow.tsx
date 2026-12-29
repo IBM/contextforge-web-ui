@@ -34,14 +34,14 @@ const SOURCE_ROW_CLASS =
 
 const ROW_CHECKBOX_CLASS = "ml-3 border-muted-foreground dark:border-muted-foreground";
 
-function SourceName({ icon, name }: { icon: ReactNode; name: string }) {
+function SourceName({ icon, name, htmlFor }: { icon: ReactNode; name: string; htmlFor: string }) {
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <label htmlFor={htmlFor} className="flex min-w-0 cursor-pointer items-center gap-2">
       <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-muted text-foreground">
         {icon}
       </span>
       <TruncatedText className="min-w-0 text-xsm font-medium text-foreground">{name}</TruncatedText>
-    </div>
+    </label>
   );
 }
 
@@ -80,18 +80,20 @@ export function SourceRow({
   status,
 }: SourceRowProps) {
   const intl = useIntl();
+  const checkboxId = useId();
   const visibilityConfig = getVisibilityConfig(visibility);
   const VisibilityIcon = visibilityConfig.Icon;
 
   return (
     <div className={SOURCE_ROW_CLASS}>
       <Checkbox
+        id={checkboxId}
         checked={checked}
         onCheckedChange={(value) => onCheckedChange(value === true)}
         aria-label={selectLabel}
         className={ROW_CHECKBOX_CLASS}
       />
-      <SourceName icon={icon} name={name} />
+      <SourceName icon={icon} name={name} htmlFor={checkboxId} />
       <div className="flex min-w-0 items-center gap-2 text-muted-foreground">{counts}</div>
       <span className="mr-2 flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
         <VisibilityIcon className="size-3" />
@@ -227,13 +229,15 @@ function RestToolRow({
   const intl = useIntl();
   const name = getRestToolName(tool);
   const { path } = splitToolUrl(tool.url);
+  const checkboxId = useId();
 
   return (
     <div className={SOURCE_ROW_CLASS}>
       <span />
-      <div className="flex min-w-0 items-center gap-2">
+      <label htmlFor={checkboxId} className="flex min-w-0 cursor-pointer items-center gap-2">
         <span className="flex size-5 shrink-0 items-center justify-center">
           <Checkbox
+            id={checkboxId}
             checked={checked}
             onCheckedChange={(value) => onCheckedChange(value === true)}
             aria-label={intl.formatMessage({ id: "gateways.source.selectSource" }, { name })}
@@ -241,7 +245,7 @@ function RestToolRow({
           />
         </span>
         <TruncatedText className="min-w-0 text-xsm text-foreground">{name}</TruncatedText>
-      </div>
+      </label>
       {path ? (
         <TruncatedMiddleText
           value={path}
@@ -275,6 +279,7 @@ export function RestToolGroupRow({
   const intl = useIntl();
   const [expanded, setExpanded] = useState(false);
   const childrenId = useId();
+  const checkboxId = useId();
   const Chevron = expanded ? ChevronDown : ChevronRight;
   const name = group.host || intl.formatMessage({ id: "gateways.source.restToolsNoHost" });
   const selectedCount = group.tools.filter((tool) => selectedToolIds.has(tool.id)).length;
@@ -285,6 +290,7 @@ export function RestToolGroupRow({
     <>
       <div className={SOURCE_ROW_CLASS}>
         <Checkbox
+          id={checkboxId}
           checked={checked}
           onCheckedChange={(value) =>
             onToolsCheckedChange(
@@ -295,7 +301,11 @@ export function RestToolGroupRow({
           aria-label={intl.formatMessage({ id: "gateways.source.selectSource" }, { name })}
           className={ROW_CHECKBOX_CLASS}
         />
-        <SourceName icon={<Wrench className="size-3.5" aria-hidden="true" />} name={name} />
+        <SourceName
+          icon={<Wrench className="size-3.5" aria-hidden="true" />}
+          name={name}
+          htmlFor={checkboxId}
+        />
         <button
           type="button"
           aria-expanded={expanded}

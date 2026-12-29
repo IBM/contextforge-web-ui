@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useId, useState, type ComponentType } from "react";
 import { useIntl } from "react-intl";
 import {
   Box,
@@ -88,6 +88,7 @@ function ComponentTable({
   onToggleItem: (id: string, checked: boolean) => void;
 }) {
   const intl = useIntl();
+  const idPrefix = useId();
   const selectedCount = items.filter((item) => selected.has(item.id)).length;
   const allChecked =
     selectedCount === 0 ? false : selectedCount === items.length ? true : "indeterminate";
@@ -115,10 +116,12 @@ function ComponentTable({
         <tbody>
           {items.map((item) => {
             const label = item.displayName || item.originalName || item.name;
+            const checkboxId = `${idPrefix}-${item.id}`;
             return (
               <tr key={item.id}>
                 <td className="py-1">
                   <Checkbox
+                    id={checkboxId}
                     checked={selected.has(item.id)}
                     onCheckedChange={(value) => onToggleItem(item.id, value === true)}
                     aria-label={intl.formatMessage(
@@ -127,8 +130,16 @@ function ComponentTable({
                     )}
                   />
                 </td>
-                <td className="py-1 pr-4 text-foreground">{label}</td>
-                <td className="py-1 break-all text-muted-foreground">{item.name}</td>
+                <td className="py-1 pr-4 text-foreground">
+                  <label htmlFor={checkboxId} className="cursor-pointer">
+                    {label}
+                  </label>
+                </td>
+                <td className="py-1 break-all text-muted-foreground">
+                  <label htmlFor={checkboxId} className="cursor-pointer">
+                    {item.name}
+                  </label>
+                </td>
               </tr>
             );
           })}

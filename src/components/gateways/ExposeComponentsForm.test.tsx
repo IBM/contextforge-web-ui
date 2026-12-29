@@ -186,6 +186,12 @@ describe("ExposeComponentsForm", () => {
 
       await user.click(selectAll);
       expect(first).not.toBeChecked();
+
+      await user.click(screen.getByText("First tool", { selector: "label" }));
+      expect(first).toBeChecked();
+
+      await user.click(screen.getByText("tool1", { selector: "label" }));
+      expect(first).not.toBeChecked();
     });
     it("should allow selecting resources", async () => {
       const user = userEvent.setup();

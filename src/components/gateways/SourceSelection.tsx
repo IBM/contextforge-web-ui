@@ -1,5 +1,5 @@
 /** Connect a source: the create flow's source step and the onboarding screen. */
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { ArrowLeft } from "lucide-react";
 import { MainNavIcon } from "@/components/icons/MainNavIcon";
@@ -13,7 +13,12 @@ import {
 import { SourcePanel } from "@/components/gateways/SourcePanel";
 import { SourceTypeCards } from "@/components/gateways/SourceTypeCards";
 import type { ActionCard } from "@/components/gateways/types";
-import { useSourceOptions } from "@/components/gateways/useSourceOptions";
+import {
+  getPromptCount,
+  getResourceCount,
+  getToolCount,
+  useSourceOptions,
+} from "@/components/gateways/useSourceOptions";
 
 export function SourceSelection({
   actionCards,
@@ -83,6 +88,33 @@ export function SourceSelection({
   });
   const hasSelectedSources =
     selectedMCPServerIds.size > 0 || selectedAgentIds.size > 0 || selectedToolIds.size > 0;
+  const componentCounts = useMemo(() => {
+    let total = 0;
+    let selected = 0;
+    for (const server of availableMCPServers) {
+      const count = getToolCount(server) + getResourceCount(server) + getPromptCount(server);
+      total += count;
+      if (selectedMCPServerIds.has(server.id)) selected += count;
+    }
+    for (const agent of availableAgents) {
+      total += 1;
+      if (selectedAgentIds.has(agent.id)) selected += 1;
+    }
+    for (const group of restToolGroups) {
+      for (const tool of group.tools) {
+        total += 1;
+        if (selectedToolIds.has(tool.id)) selected += 1;
+      }
+    }
+    return { selected, total };
+  }, [
+    availableMCPServers,
+    availableAgents,
+    restToolGroups,
+    selectedMCPServerIds,
+    selectedAgentIds,
+    selectedToolIds,
+  ]);
   const panelId = "connected-sources-panel";
 
   const toggleMCPServerSelection = (serverId: string, checked: boolean) => {
@@ -185,6 +217,11 @@ export function SourceSelection({
                 open={isComponentsPanelOpen}
                 onToggle={() => setIsComponentsPanelOpen((open) => !open)}
                 panelId={panelId}
+                summary={
+                  !sourcesLoading && componentCounts.selected > 0
+                    ? intl.formatMessage({ id: "gateways.source.selectedCount" }, componentCounts)
+                    : undefined
+                }
               >
                 <div className={SOURCE_LIST_CLASS}>
                   {restToolGroups.map((group) => (

@@ -876,6 +876,147 @@ describe("SourceSelection", () => {
     expect(githubGroup).toBeChecked();
   });
 
+  describe("selected component count", () => {
+    function useCountSources({ pendingAgents = false } = {}) {
+      server.use(
+        http.get("*/v1/mcp-servers", () =>
+          HttpResponse.json({
+            gateways: [
+              {
+                id: "s-1",
+                name: "alpha",
+                enabled: true,
+                reachable: true,
+                visibility: "public",
+                tool_count: 5,
+                resource_count: 2,
+                prompt_count: 1,
+              },
+            ],
+          }),
+        ),
+        http.get("*/v1/a2a", async () => {
+          if (pendingAgents) await delay("infinite");
+          return HttpResponse.json([
+            {
+              id: "a-1",
+              name: "router agent",
+              enabled: true,
+              reachable: true,
+              visibility: "public",
+            },
+          ]);
+        }),
+        http.get("*/oauth/status", () => HttpResponse.json({})),
+        http.get("*/tools", ({ request }) =>
+          new URL(request.url).searchParams.get("gateway_id") === "null"
+            ? HttpResponse.json([
+                {
+                  id: "t-1",
+                  name: "list_issues",
+                  integrationType: "REST",
+                  url: "https://api.github.com/repos/{owner}/{repo}/issues",
+                },
+                {
+                  id: "t-2",
+                  name: "create_issue",
+                  integrationType: "REST",
+                  url: "https://api.github.com/repos/{owner}/{repo}/issues",
+                },
+                {
+                  id: "t-3",
+                  name: "random_joke",
+                  integrationType: "REST",
+                  url: "https://official-joke-api.appspot.com/random_joke",
+                },
+              ])
+            : undefined,
+        ),
+      );
+    }
+
+    it("counts each tool, resource, prompt, agent and REST tool once something is selected", async () => {
+      const user = userEvent.setup();
+      useCountSources();
+
+      renderWithProviders(
+        <SourceSelection
+          actionCards={actionCards}
+          createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+        />,
+      );
+
+      const panelToggle = await screen.findByRole("button", {
+        name: "Add tools, resources, prompts, or agents",
+      });
+      await user.click(panelToggle);
+      await screen.findByText("router agent");
+      expect(screen.queryByText(/selected$/)).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("checkbox", { name: "Select alpha" }));
+      expect(screen.getByText("8 of 12 selected")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("checkbox", { name: "Select router agent" }));
+      expect(screen.getByText("9 of 12 selected")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("checkbox", { name: "Select api.github.com" }));
+      expect(screen.getByText("11 of 12 selected")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: /1 tool official-joke-api/ }));
+      await user.click(screen.getByRole("checkbox", { name: "Select random_joke" }));
+      expect(screen.getByText("12 of 12 selected")).toBeInTheDocument();
+
+      await user.click(panelToggle);
+      expect(panelToggle).toHaveAttribute("aria-expanded", "false");
+      expect(screen.getByText("12 of 12 selected")).toBeInTheDocument();
+
+      await user.click(panelToggle);
+      for (const name of [
+        "alpha",
+        "router agent",
+        "api.github.com",
+        "official-joke-api.appspot.com",
+      ]) {
+        await user.click(screen.getByRole("checkbox", { name: `Select ${name}` }));
+      }
+      expect(screen.queryByText(/selected$/)).not.toBeInTheDocument();
+    });
+
+    it("leaves out the count while sources are loading", async () => {
+      useCountSources({ pendingAgents: true });
+
+      renderWithProviders(
+        <SourceSelection
+          actionCards={actionCards}
+          initialSelectedMCPServerIds={["s-1"]}
+          initialSelectedNames={{ "s-1": "alpha" }}
+          createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+        />,
+      );
+
+      await screen.findByRole("button", { name: "Add tools, resources, prompts, or agents" });
+      expect(screen.getByText("Loading sources...")).toBeInTheDocument();
+      expect(screen.queryByText(/selected$/)).not.toBeInTheDocument();
+    });
+
+    it("does not count a selection that is no longer listed", async () => {
+      useCountSources();
+
+      renderWithProviders(
+        <SourceSelection
+          actionCards={actionCards}
+          initialSelectedMCPServerIds={["gone"]}
+          initialSelectedNames={{ gone: "removed server" }}
+          createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+        />,
+      );
+
+      await screen.findByRole("button", { name: "Add tools, resources, prompts, or agents" });
+      await waitFor(() => expect(screen.queryByText("Loading sources...")).not.toBeInTheDocument());
+      expect(screen.queryByText(/selected$/)).not.toBeInTheDocument();
+    });
+  });
+
   it("shows loaded sources while another source request is pending", async () => {
     const user = userEvent.setup();
     server.use(

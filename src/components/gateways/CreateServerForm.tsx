@@ -47,6 +47,7 @@ export function CreateServerForm({
   submitLabel,
   isSubmitting = false,
   submitError,
+  secondarySubmit,
   children,
 }: {
   initialValues?: CreateServerFormInitialValues;
@@ -57,6 +58,8 @@ export function CreateServerForm({
   submitLabel?: string;
   isSubmitting?: boolean;
   submitError?: string | null;
+  /** A second submit button that validates the form and hands the details to its own callback. */
+  secondarySubmit?: { label: string; onSubmit: (details: CreateServerDetails) => void };
   children?: ReactNode;
 }) {
   const intl = useIntl();
@@ -95,7 +98,10 @@ export function CreateServerForm({
   const displayedSubmitError = submitError ?? errors.submit;
 
   const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    handleSubmit(event, onSuccess);
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const useSecondary =
+      secondarySubmit && submitter instanceof HTMLButtonElement && submitter.value === "secondary";
+    handleSubmit(event, useSecondary ? secondarySubmit.onSubmit : onSuccess);
   };
 
   return (
@@ -298,6 +304,18 @@ export function CreateServerForm({
         <Button type="button" variant="ghost" size="sm" onClick={onCancel} className="text-xs">
           {intl.formatMessage({ id: "common.button.cancel" })}
         </Button>
+        {secondarySubmit && (
+          <Button
+            type="submit"
+            value="secondary"
+            variant="secondary"
+            size="sm"
+            disabled={isSubmitting}
+            className="text-xs"
+          >
+            {secondarySubmit.label}
+          </Button>
+        )}
         <Button type="submit" size="sm" disabled={isSubmitting} className="text-xs">
           {resolvedSubmitLabel}
         </Button>

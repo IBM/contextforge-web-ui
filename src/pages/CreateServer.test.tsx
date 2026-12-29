@@ -4,11 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createElement, type ComponentType } from "react";
 import { server } from "@/test/mocks/server";
-import { renderWithProviders, byTextContent } from "@/test/test-utils";
+import { renderWithProviders } from "@/test/test-utils";
 import { AuthProvider } from "@/auth/AuthContext";
 import { createVirtualServer, updateVirtualServer } from "@/api/virtualServers";
 import { ApiError } from "@/api/client";
-import { truncateMiddle } from "@/components/gateways/utils";
 import type { Tool } from "@/types/tool";
 import { CreateServer } from "./CreateServer";
 
@@ -63,8 +62,8 @@ interface MockCreateServerFormProps {
 }
 
 interface MockSourceSelectionProps {
-  createServerActions: {
-    onSkip: () => Promise<void>;
+  actions: {
+    onSubmit: () => Promise<void>;
   };
 }
 
@@ -222,100 +221,6 @@ describe("CreateServer", () => {
     expect(screen.queryByLabelText("Tags")).not.toBeInTheDocument();
   });
 
-  it("renders stored edit details and updates the virtual server", async () => {
-    componentMockState.mockForm = true;
-    routerMock.path = "/app/gateways/create-server?editServerId=gateway-1";
-    server.use(
-      http.get("*/v1/virtual-servers/gateway-1", () =>
-        HttpResponse.json({
-          id: "gateway-1",
-          name: "GH repo tasks",
-          description: "Test server",
-          icon: "",
-          createdAt: "2026-04-16T13:23:12Z",
-          updatedAt: "2026-04-16T13:23:12Z",
-          enabled: true,
-          associatedTools: ["existing-tool"],
-          associatedToolIds: ["existing-tool-id"],
-          associatedResources: ["existing-resource-id"],
-          associatedPrompts: ["existing-prompt-id"],
-          associatedA2aAgents: [],
-          metrics: null,
-          tags: [
-            { id: "tag-team", label: "team" },
-            { id: "tag-enabled", label: "enabled" },
-          ],
-          createdBy: "admin@example.com",
-          createdFromIp: "127.0.0.1",
-          createdVia: "ui",
-          createdUserAgent: "Mozilla/5.0",
-          modifiedBy: null,
-          modifiedFromIp: null,
-          modifiedVia: null,
-          modifiedUserAgent: null,
-          importBatchId: null,
-          federationSource: null,
-          version: 1,
-          teamId: "team-1",
-          team: "Test Team",
-          ownerEmail: "admin@example.com",
-          visibility: "team",
-          oauthEnabled: false,
-          oauthConfig: null,
-        }),
-      ),
-    );
-
-    renderForm(<CreateServer />);
-
-    expect(await screen.findByTestId("mock-create-server-form")).toBeInTheDocument();
-    await waitFor(() => {
-      expect(componentMockState.capturedProps?.title).toBe("Edit server");
-      expect(componentMockState.capturedProps?.submitLabel).toBe("Submit");
-      expect(componentMockState.capturedProps?.initialValues).toMatchObject({
-        name: "GH repo tasks",
-        description: "Test server",
-        visibility: "team",
-        oauthEnabled: false,
-        tags: ["team", "enabled"],
-        teamId: "team-1",
-      });
-    });
-
-    // Wait a tick to ensure the useEffect that sets selectedComponents has run
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-
-    await act(async () => {
-      componentMockState.capturedProps?.onSuccess({
-        name: "Updated GH repo tasks",
-        description: "Updated server",
-        visibility: "public",
-        oauthEnabled: false,
-        tags: ["updated"],
-      });
-    });
-
-    await waitFor(() => {
-      expect(mockUpdateVirtualServer).toHaveBeenCalledWith(
-        "gateway-1",
-        expect.objectContaining({
-          name: "Updated GH repo tasks",
-          description: "Updated server",
-          visibility: "public",
-          oauthEnabled: false,
-          tags: ["updated"],
-          associatedTools: ["existing-tool-id"],
-          associatedResources: ["existing-resource-id"],
-          associatedPrompts: ["existing-prompt-id"],
-        }),
-      );
-    });
-    expect(mockCreateVirtualServer).not.toHaveBeenCalled();
-    expect(mockNavigate).toHaveBeenCalledWith("/app/gateways");
-  });
-
   it("shows an error when edit server details cannot be loaded", async () => {
     routerMock.path = "/app/gateways/create-server?editServerId=missing-server";
     server.use(
@@ -328,69 +233,6 @@ describe("CreateServer", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("HTTP 404");
     expect(screen.queryByRole("heading", { name: "Edit server" })).not.toBeInTheDocument();
-  });
-
-  it("shows an error when updating an edited virtual server fails", async () => {
-    componentMockState.mockForm = true;
-    routerMock.path = "/app/gateways/create-server?editServerId=gateway-1";
-    mockUpdateVirtualServer.mockRejectedValueOnce(new Error("Update failed"));
-    server.use(
-      http.get("*/v1/virtual-servers/gateway-1", () =>
-        HttpResponse.json({
-          id: "gateway-1",
-          name: "GH repo tasks",
-          description: "Test server",
-          icon: "",
-          createdAt: "2026-04-16T13:23:12Z",
-          updatedAt: "2026-04-16T13:23:12Z",
-          enabled: true,
-          associatedTools: [],
-          associatedToolIds: [],
-          associatedResources: [],
-          associatedPrompts: [],
-          associatedA2aAgents: [],
-          metrics: null,
-          tags: [],
-          createdBy: "admin@example.com",
-          createdFromIp: "127.0.0.1",
-          createdVia: "ui",
-          createdUserAgent: "Mozilla/5.0",
-          modifiedBy: null,
-          modifiedFromIp: null,
-          modifiedVia: null,
-          modifiedUserAgent: null,
-          importBatchId: null,
-          federationSource: null,
-          version: 1,
-          teamId: "team-1",
-          team: "Test Team",
-          ownerEmail: "admin@example.com",
-          visibility: "public",
-          oauthEnabled: false,
-          oauthConfig: null,
-        }),
-      ),
-    );
-
-    renderForm(<CreateServer />);
-
-    expect(await screen.findByTestId("mock-create-server-form")).toBeInTheDocument();
-    await act(async () => {
-      componentMockState.capturedProps?.onSuccess({
-        name: "GH repo tasks",
-        description: "Test server",
-        visibility: "public",
-        oauthEnabled: false,
-        tags: [],
-      });
-    });
-
-    await waitFor(() => {
-      expect(componentMockState.capturedProps?.submitError).toBe("Update failed");
-    });
-    expect(mockUpdateVirtualServer).toHaveBeenCalledOnce();
-    expect(mockCreateVirtualServer).not.toHaveBeenCalled();
-    expect(mockNavigate).not.toHaveBeenCalledWith("/app/gateways");
   });
 
   it("shows optional configuration fields when expanded", async () => {
@@ -828,7 +670,7 @@ describe("CreateServer", () => {
 
       // Step 2: Trigger onSkip from SourceSelection
       await act(async () => {
-        await componentMockState.capturedSourceSelectionProps?.createServerActions.onSkip();
+        await componentMockState.capturedSourceSelectionProps?.actions.onSubmit();
       });
 
       // Step should set back to details, rendering CreateServerForm again
@@ -899,82 +741,6 @@ describe("CreateServer", () => {
       expect(screen.getByDisplayValue("Test Edit Server")).toBeInTheDocument();
     });
 
-    it("renders MCP servers section in edit mode and allows source selection", async () => {
-      routerMock.path = "/app/gateways/create-server?editServerId=gateway-1";
-      server.use(
-        http.get("*/v1/virtual-servers/gateway-1", () => {
-          return HttpResponse.json({
-            id: "gateway-1",
-            name: "Test Edit Server",
-            visibility: "team",
-            oauthEnabled: false,
-          });
-        }),
-        http.get("*/v1/mcp-servers", () => {
-          return HttpResponse.json({
-            gateways: [
-              {
-                id: "mcp-server-1",
-                name: "MCP Server 1",
-                enabled: true,
-                reachable: true,
-                toolCount: 1,
-                resourceCount: 2,
-                promptCount: 3,
-              },
-            ],
-          });
-        }),
-        http.get("*/tools", () => {
-          return HttpResponse.json({ tools: [{ id: "tool-1", name: "Test Tool" }] });
-        }),
-        http.get("*/resources", () => {
-          return HttpResponse.json({ resources: [{ id: "resource-1", name: "Test Resource" }] });
-        }),
-        http.get("*/prompts", () => {
-          return HttpResponse.json({ prompts: [{ id: "prompt-1", name: "Test Prompt" }] });
-        }),
-      );
-
-      renderForm(<CreateServer />);
-
-      await waitFor(() => {
-        expect(screen.getByRole("heading", { name: "Edit server" })).toBeInTheDocument();
-      });
-
-      // It should display MCP servers section
-      expect(screen.getByText("MCP server")).toBeInTheDocument();
-
-      // Wait for MCP Server to be loaded and rendered
-      await waitFor(() => {
-        expect(screen.getByText("MCP Server 1")).toBeInTheDocument();
-      });
-
-      // Expand the accordion
-      const trigger = screen.getByText("MCP Server 1");
-      act(() => {
-        trigger.click();
-      });
-
-      // Wait for components to load
-      await waitFor(() => {
-        expect(screen.getByText("Test Tool")).toBeInTheDocument();
-        expect(screen.getByText("Test Resource")).toBeInTheDocument();
-        expect(screen.getByText("Test Prompt")).toBeInTheDocument();
-      });
-
-      // Select a tool
-      const toolCheckbox = screen.getByLabelText("Select Test Tool");
-      act(() => {
-        toolCheckbox.click();
-      });
-
-      // Deselect the tool to cover line 606 (else nextIds.delete)
-      act(() => {
-        toolCheckbox.click();
-      });
-    });
-
     it("does not load MCP servers or OAuth status without gateways.read", async () => {
       routerMock.path = "/app/gateways/create-server?editServerId=gateway-1";
       authState.hasPermission.mockReturnValue(false);
@@ -1008,173 +774,6 @@ describe("CreateServer", () => {
       expect(oauthStatusRequest).not.toHaveBeenCalled();
     });
 
-    it("center-truncates a resource's URI when it has no name", async () => {
-      routerMock.path = "/app/gateways/create-server?editServerId=gateway-1";
-      const longUri = "https://example.com/mcp/resources/very-long-identifier-path/data.json";
-      server.use(
-        http.get("*/v1/virtual-servers/gateway-1", () =>
-          HttpResponse.json({ id: "gateway-1", name: "Test Edit Server", visibility: "team" }),
-        ),
-        http.get("*/v1/mcp-servers", () =>
-          HttpResponse.json({
-            gateways: [
-              { id: "mcp-server-1", name: "MCP Server 1", enabled: true, reachable: true },
-            ],
-          }),
-        ),
-        http.get("*/tools", () => HttpResponse.json({ tools: [] })),
-        http.get("*/resources", () =>
-          HttpResponse.json({ resources: [{ id: "resource-1", uri: longUri }] }),
-        ),
-        http.get("*/prompts", () => HttpResponse.json({ prompts: [] })),
-      );
-
-      renderForm(<CreateServer />);
-
-      await waitFor(() => {
-        expect(screen.getByText("MCP Server 1")).toBeInTheDocument();
-      });
-
-      const trigger = screen.getByText("MCP Server 1");
-      act(() => {
-        trigger.click();
-      });
-
-      await waitFor(() => {
-        expect(screen.getByLabelText(`Select ${longUri}`)).toBeInTheDocument();
-      });
-
-      // Middle-truncated (not end-truncated) since the row's label fell back to a URI.
-      expect(screen.getByText(byTextContent(truncateMiddle(longUri, 40)))).toBeInTheDocument();
-    });
-
-    it("renders every MCP server status and visibility in the edit accordion", async () => {
-      routerMock.path = "/app/gateways/create-server?editServerId=gateway-1";
-      server.use(
-        http.get("*/v1/virtual-servers/gateway-1", () =>
-          HttpResponse.json({ id: "gateway-1", name: "Test Edit Server", visibility: "team" }),
-        ),
-        http.get("*/v1/mcp-servers", () =>
-          HttpResponse.json({
-            gateways: [
-              {
-                id: "m-warning",
-                name: "Warning MCP",
-                enabled: true,
-                reachable: false,
-                lastSeen: "2026-01-01T00:00:00Z",
-                visibility: "team",
-              },
-              {
-                id: "m-offline",
-                name: "Offline MCP",
-                enabled: true,
-                reachable: false,
-                lastSeen: null,
-                visibility: "private",
-              },
-              {
-                id: "m-draft",
-                name: "Draft MCP",
-                enabled: false,
-                reachable: false,
-                visibility: "public",
-              },
-            ],
-          }),
-        ),
-      );
-
-      renderForm(<CreateServer />);
-
-      await waitFor(() =>
-        expect(screen.getByRole("heading", { name: "Edit server" })).toBeInTheDocument(),
-      );
-
-      // Each server's computed status label is shown on its accordion row.
-      expect(await screen.findByText("Offline")).toBeInTheDocument();
-      expect(screen.getByText("Connecting")).toBeInTheDocument();
-      expect(screen.getByText("Inactive")).toBeInTheDocument();
-
-      // Visibility labels cover team / private / internal.
-      expect(screen.getByText("Team")).toBeInTheDocument();
-      expect(screen.getByText("Private")).toBeInTheDocument();
-      expect(screen.getByText("Internal")).toBeInTheDocument();
-    });
-
-    it("renders warning alert when mcpServers fails to load", async () => {
-      routerMock.path = "/app/gateways/create-server?editServerId=gateway-1";
-      server.use(
-        http.get("*/v1/virtual-servers/gateway-1", () => {
-          return HttpResponse.json({
-            id: "gateway-1",
-            name: "Test Edit Server",
-            visibility: "team",
-            oauthEnabled: false,
-          });
-        }),
-        http.get("*/v1/mcp-servers", () => {
-          return HttpResponse.error();
-        }),
-      );
-
-      renderForm(<CreateServer />);
-
-      await waitFor(() => {
-        expect(screen.getByRole("alert")).toBeInTheDocument();
-      });
-    });
-
-    it("names the list that failed and offers a retry inside the accordion", async () => {
-      routerMock.path = "/app/gateways/create-server?editServerId=gateway-1";
-      server.use(
-        http.get("*/v1/virtual-servers/gateway-1", () => {
-          return HttpResponse.json({
-            id: "gateway-1",
-            name: "Test Edit Server",
-            visibility: "team",
-            oauthEnabled: false,
-          });
-        }),
-        http.get("*/v1/mcp-servers", () => {
-          return HttpResponse.json({
-            gateways: [
-              {
-                id: "mcp-server-err",
-                name: "MCP Server Err",
-                enabled: true,
-                reachable: true,
-                toolCount: 1,
-              },
-            ],
-          });
-        }),
-        http.get("*/tools", () => {
-          return HttpResponse.json({ message: "Network Error" }, { status: 500 });
-        }),
-        http.get("*/resources", () => HttpResponse.json({ resources: [] })),
-        http.get("*/prompts", () => HttpResponse.json({ prompts: [] })),
-      );
-
-      renderForm(<CreateServer />);
-
-      await waitFor(() => {
-        expect(screen.getByText("MCP Server Err")).toBeInTheDocument();
-      });
-
-      const trigger = screen.getByText("MCP Server Err");
-      act(() => {
-        trigger.click();
-      });
-
-      await waitFor(() => {
-        expect(screen.getByText(/Could not load Tools: HTTP 500/)).toBeInTheDocument();
-      });
-      expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
-      // Resources and prompts loaded, so they must not be reported as failures.
-      expect(screen.queryByText(/Could not load Resources/)).not.toBeInTheDocument();
-    });
-
     it("renders fallback error message when editServerError has no message", async () => {
       routerMock.path = "/app/gateways/create-server?editServerId=gateway-1";
       server.use(
@@ -1195,156 +794,178 @@ describe("CreateServer", () => {
       expect(screen.getByText("Unable to update server. Please try again.")).toBeInTheDocument();
     });
 
-    it("calls updateVirtualServer and navigates when form is successfully submitted in edit mode", async () => {
-      routerMock.path = "/app/gateways/create-server?editServerId=gateway-1";
-      server.use(
-        http.get("*/v1/virtual-servers/gateway-1", () => {
-          return HttpResponse.json({
-            id: "gateway-1",
-            name: "Test Edit Server",
-            visibility: "team",
-            oauthEnabled: false,
-          });
-        }),
-        http.get("*/v1/mcp-servers", () => {
-          return HttpResponse.json({ gateways: [] });
-        }),
-      );
+    describe("sources step", () => {
+      const editedServer = {
+        id: "vs-1",
+        name: "Research server",
+        visibility: "public",
+        oauthEnabled: false,
+        tags: [],
+        associatedToolIds: ["a-t1", "a-t2", "b-t1", "rest-1", "a2a-tool"],
+        associatedResources: ["a-r1"],
+        associatedPrompts: [],
+        associatedA2aAgents: ["agent-1"],
+      };
 
-      componentMockState.mockForm = true;
-      try {
-        renderForm(<CreateServer />);
-
-        await waitFor(() => {
-          expect(screen.getByTestId("mock-create-server-form")).toBeInTheDocument();
-        });
-
-        act(() => {
-          componentMockState.capturedProps?.onSuccess({ name: "Updated Name" });
-        });
-
-        await waitFor(() => {
-          expect(mockUpdateVirtualServer).toHaveBeenCalledWith("gateway-1", {
-            name: "Updated Name",
-            associatedTools: [],
-            associatedResources: [],
-            associatedPrompts: [],
-          });
-        });
-        expect(mockNavigate).toHaveBeenCalledWith("/app/gateways");
-      } finally {
-        componentMockState.mockForm = false;
-      }
-    });
-
-    it("leaves the agent list out of an edit, so agents the read omits stay attached", async () => {
-      routerMock.path = "/app/gateways/create-server?editServerId=gateway-1";
-      server.use(
-        http.get("*/v1/virtual-servers/gateway-1", () => {
-          return HttpResponse.json({
-            id: "gateway-1",
-            name: "Test Edit Server",
-            visibility: "team",
-            oauthEnabled: false,
-            associatedA2aAgents: ["agent-1"],
-          });
-        }),
-        http.get("*/v1/mcp-servers", () => {
-          return HttpResponse.json({ gateways: [] });
-        }),
-      );
-
-      componentMockState.mockForm = true;
-      try {
-        renderForm(<CreateServer />);
-
-        await waitFor(() => {
-          expect(screen.getByTestId("mock-create-server-form")).toBeInTheDocument();
-        });
-
-        act(() => {
-          componentMockState.capturedProps?.onSuccess({ name: "Updated Name" });
-        });
-
-        await waitFor(() => expect(mockUpdateVirtualServer).toHaveBeenCalled());
-        expect(mockUpdateVirtualServer.mock.lastCall?.[1]).not.toHaveProperty(
-          "associatedA2aAgents",
+      beforeEach(() => {
+        server.use(
+          http.get("*/v1/virtual-servers/vs-1", () => HttpResponse.json(editedServer)),
+          http.get("*/v1/virtual-servers/vs-1/tools", () =>
+            HttpResponse.json([
+              { id: "a-t1", gatewayId: "gw-a" },
+              { id: "a-t2", gatewayId: "gw-a" },
+              { id: "b-t1", gatewayId: "gw-b" },
+              { id: "rest-1", gatewayId: null },
+              { id: "a2a-tool", gatewayId: null },
+            ]),
+          ),
+          http.get("*/v1/virtual-servers/vs-1/resources", () =>
+            HttpResponse.json([{ id: "a-r1", gatewayId: "gw-a" }]),
+          ),
+          http.get("*/v1/virtual-servers/vs-1/prompts", () => HttpResponse.json([])),
+          http.get("*/v1/mcp-servers", () =>
+            HttpResponse.json({
+              gateways: [
+                {
+                  id: "gw-a",
+                  name: "alpha",
+                  enabled: true,
+                  reachable: true,
+                  toolCount: 2,
+                  resourceCount: 1,
+                  promptCount: 0,
+                },
+                {
+                  id: "gw-b",
+                  name: "beta",
+                  enabled: true,
+                  reachable: true,
+                  toolCount: 3,
+                  resourceCount: 0,
+                  promptCount: 0,
+                },
+                {
+                  id: "gw-c",
+                  name: "gamma",
+                  enabled: true,
+                  reachable: true,
+                  toolCount: 1,
+                  resourceCount: 0,
+                  promptCount: 0,
+                },
+              ],
+            }),
+          ),
+          http.get("*/v1/a2a", () =>
+            HttpResponse.json([
+              { id: "agent-1", name: "Helper", enabled: true, visibility: "public" },
+            ]),
+          ),
+          http.get("*/tools", ({ request }) => {
+            const gatewayId = new URL(request.url).searchParams.get("gateway_id");
+            if (gatewayId === "null") {
+              return HttpResponse.json([
+                makeRestTool({ id: "rest-1" }),
+                makeRestTool({
+                  id: "rest-2",
+                  name: "ten_jokes",
+                  url: "https://official-joke-api.appspot.com/jokes/ten",
+                }),
+              ]);
+            }
+            if (gatewayId === "gw-b") {
+              return HttpResponse.json([{ id: "b-t1" }, { id: "b-t2" }, { id: "b-t3" }]);
+            }
+            return HttpResponse.json([]);
+          }),
+          http.get("*/resources", () => HttpResponse.json([])),
+          http.get("*/prompts", () => HttpResponse.json([])),
         );
-      } finally {
-        componentMockState.mockForm = false;
-      }
-    });
-
-    it("shows error when updateVirtualServer fails", async () => {
-      routerMock.path = "/app/gateways/create-server?editServerId=gateway-1";
-      server.use(
-        http.get("*/v1/virtual-servers/gateway-1", () => {
-          return HttpResponse.json({
-            id: "gateway-1",
-            name: "Test Edit Server",
-            visibility: "team",
-            oauthEnabled: false,
-          });
-        }),
-        http.get("*/v1/mcp-servers", () => {
-          return HttpResponse.json({ gateways: [] });
-        }),
-      );
-
-      mockUpdateVirtualServer.mockRejectedValueOnce(new Error("Update failed error"));
-
-      componentMockState.mockForm = true;
-      try {
-        renderForm(<CreateServer />);
-
-        await waitFor(() => {
-          expect(screen.getByTestId("mock-create-server-form")).toBeInTheDocument();
-        });
-
-        act(() => {
-          componentMockState.capturedProps?.onSuccess({ name: "Updated Name" });
-        });
-
-        await waitFor(() => {
-          expect(mockUpdateVirtualServer).toHaveBeenCalledWith("gateway-1", {
-            name: "Updated Name",
-            associatedTools: [],
-            associatedResources: [],
-            associatedPrompts: [],
-          });
-        });
-        // Error should be set on the CreateServerForm props
-        // But since we use mockForm, we just verify it didn't navigate
-        expect(mockNavigate).not.toHaveBeenCalledWith("/app/gateways");
-      } finally {
-        componentMockState.mockForm = false;
-      }
-    });
-
-    it("displays a message when there are no connected MCP servers", async () => {
-      routerMock.path = "/app/gateways/create-server?editServerId=gateway-1";
-      server.use(
-        http.get("*/v1/virtual-servers/gateway-1", () => {
-          return HttpResponse.json({
-            id: "gateway-1",
-            name: "Test Edit Server",
-            visibility: "team",
-            oauthEnabled: false,
-          });
-        }),
-        http.get("*/v1/mcp-servers", () => {
-          return HttpResponse.json({ gateways: [] });
-        }),
-      );
-
-      renderForm(<CreateServer />);
-
-      await waitFor(() => {
-        expect(screen.getByRole("heading", { name: "Edit server" })).toBeInTheDocument();
       });
 
-      expect(screen.getByText("MCP server")).toBeInTheDocument();
-      expect(await screen.findByText("No MCP servers found.")).toBeInTheDocument();
+      it("opens from the step parameter with attached sources checked", async () => {
+        routerMock.path = "/app/gateways/create-server?editServerId=vs-1&step=sources";
+        renderForm(<CreateServer />);
+
+        const alpha = await screen.findByRole("checkbox", { name: "Select alpha" });
+        expect(alpha).toBeChecked();
+        expect(screen.getByRole("checkbox", { name: "Select beta" })).toHaveAttribute(
+          "aria-checked",
+          "mixed",
+        );
+        expect(screen.getByText("2 not included")).toBeInTheDocument();
+        expect(screen.getByRole("checkbox", { name: "Select gamma" })).not.toBeChecked();
+
+        const agent = screen.getByRole("checkbox", { name: "Select Helper" });
+        expect(agent).toBeChecked();
+        expect(agent).toBeDisabled();
+
+        expect(await screen.findByText("6 of 10 selected")).toBeInTheDocument();
+      });
+
+      it("leaves without saving on Cancel", async () => {
+        const user = userEvent.setup();
+        routerMock.path = "/app/gateways/create-server?editServerId=vs-1&step=sources";
+        renderForm(<CreateServer />);
+
+        await user.click(await screen.findByRole("button", { name: "Cancel" }));
+
+        expect(mockNavigate).toHaveBeenCalledWith("/app/gateways");
+        expect(mockUpdateVirtualServer).not.toHaveBeenCalled();
+      });
+
+      it("sends only the lists that changed, and never the agent list", async () => {
+        const user = userEvent.setup();
+        routerMock.path = "/app/gateways/create-server?editServerId=vs-1&step=sources";
+        renderForm(<CreateServer />);
+
+        await user.click(await screen.findByRole("checkbox", { name: "Select alpha" }));
+        await user.click(screen.getByRole("checkbox", { name: "Select beta" }));
+        await user.click(screen.getByRole("button", { name: "Save" }));
+
+        await waitFor(() => expect(mockUpdateVirtualServer).toHaveBeenCalledOnce());
+        const [serverId, details] = mockUpdateVirtualServer.mock.lastCall!;
+        expect(serverId).toBe("vs-1");
+        expect(details).toMatchObject({ name: "Research server", visibility: "public" });
+        expect(details.associatedTools).toEqual(["b-t1", "rest-1", "a2a-tool", "b-t2", "b-t3"]);
+        expect(details.associatedResources).toEqual([]);
+        expect(details.associatedPrompts).toBeUndefined();
+        expect(details.associatedA2aAgents).toBeUndefined();
+        expect(mockNavigate).toHaveBeenCalledWith("/app/gateways");
+      });
+
+      it("saves details alone from the details step, and continues to sources", async () => {
+        const user = userEvent.setup();
+        routerMock.path = "/app/gateways/create-server?editServerId=vs-1";
+        renderForm(<CreateServer />);
+
+        await screen.findByRole("heading", { name: "Edit server" });
+        await user.click(screen.getByRole("button", { name: "Continue" }));
+        expect(await screen.findByRole("checkbox", { name: "Select alpha" })).toBeChecked();
+
+        await user.click(screen.getByRole("button", { name: "Back" }));
+        await user.click(await screen.findByRole("button", { name: "Save" }));
+
+        await waitFor(() => expect(mockUpdateVirtualServer).toHaveBeenCalledOnce());
+        const details = mockUpdateVirtualServer.mock.lastCall![1];
+        expect(details.name).toBe("Research server");
+        expect(details.associatedTools).toBeUndefined();
+        expect(details.associatedResources).toBeUndefined();
+        expect(details.associatedPrompts).toBeUndefined();
+      });
+
+      it("keeps the user on the details step when saving fails", async () => {
+        const user = userEvent.setup();
+        mockUpdateVirtualServer.mockRejectedValueOnce(new Error("Update failed"));
+        routerMock.path = "/app/gateways/create-server?editServerId=vs-1";
+        renderForm(<CreateServer />);
+
+        await screen.findByRole("heading", { name: "Edit server" });
+        await user.click(screen.getByRole("button", { name: "Save" }));
+
+        expect(await screen.findByText("Update failed")).toBeInTheDocument();
+        expect(mockNavigate).not.toHaveBeenCalledWith("/app/gateways");
+      });
     });
   });
 });

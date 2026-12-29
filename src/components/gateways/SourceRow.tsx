@@ -58,9 +58,12 @@ function getVisibilityConfig(visibility: SourceVisibility) {
   }
 }
 
+type RowChecked = boolean | "indeterminate";
+
 interface SourceRowProps {
-  checked: boolean;
+  checked: RowChecked;
   onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
   selectLabel: string;
   name: string;
   icon: ReactNode;
@@ -72,6 +75,7 @@ interface SourceRowProps {
 export function SourceRow({
   checked,
   onCheckedChange,
+  disabled,
   selectLabel,
   name,
   icon,
@@ -90,11 +94,14 @@ export function SourceRow({
         id={checkboxId}
         checked={checked}
         onCheckedChange={(value) => onCheckedChange(value === true)}
+        disabled={disabled}
         aria-label={selectLabel}
         className={ROW_CHECKBOX_CLASS}
       />
       <SourceName icon={icon} name={name} htmlFor={checkboxId} />
-      <div className="flex min-w-0 items-center gap-2 text-muted-foreground">{counts}</div>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-muted-foreground">
+        {counts}
+      </div>
       <span className="mr-2 flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
         <VisibilityIcon className="size-3" />
         {intl.formatMessage({ id: visibilityConfig.labelId })}
@@ -112,12 +119,15 @@ export function MCPServerSourceRow({
   server,
   checked,
   onCheckedChange,
+  notIncludedCount = 0,
   oauthStatus,
   onRetryOAuthStatus,
 }: {
   server: ListedMCPServer;
-  checked: boolean;
+  checked: RowChecked;
   onCheckedChange: (checked: boolean) => void;
+  /** Components of a partly attached MCP server that the virtual server leaves out. */
+  notIncludedCount?: number;
   oauthStatus: OAuthStatusEntry | undefined;
   onRetryOAuthStatus: () => void;
 }) {
@@ -153,6 +163,17 @@ export function MCPServerSourceRow({
               { count: getPromptCount(server) },
             )}
           </span>
+          {notIncludedCount > 0 && (
+            <>
+              <CountSeparator />
+              <span className="whitespace-nowrap text-xs">
+                {intl.formatMessage(
+                  { id: "gateways.source.notIncluded" },
+                  { count: notIncludedCount },
+                )}
+              </span>
+            </>
+          )}
         </>
       }
       status={
@@ -173,10 +194,12 @@ export function AgentSourceRow({
   agent,
   checked,
   onCheckedChange,
+  disabled,
 }: {
   agent: ListedAgent;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
 }) {
   const intl = useIntl();
   const skillCount = agent.skills?.length ?? 0;
@@ -186,6 +209,7 @@ export function AgentSourceRow({
     <SourceRow
       checked={checked}
       onCheckedChange={onCheckedChange}
+      disabled={disabled}
       selectLabel={intl.formatMessage({ id: "gateways.source.selectSource" }, { name: agent.name })}
       name={agent.name}
       icon={<Bot className="size-3.5" aria-hidden="true" />}

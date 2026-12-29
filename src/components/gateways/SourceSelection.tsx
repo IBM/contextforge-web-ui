@@ -1,4 +1,4 @@
-/** Connect a source: the create flow's source step and the onboarding screen. */
+/** Connect a source: the source step of the create and edit flows, and the onboarding screen. */
 import { useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { ArrowLeft } from "lucide-react";
@@ -18,47 +18,79 @@ import {
   getResourceCount,
   getToolCount,
   useSourceOptions,
+  type ListedMCPServer,
 } from "@/components/gateways/useSourceOptions";
+
+function getComponentTotal(server: ListedMCPServer) {
+  return getToolCount(server) + getResourceCount(server) + getPromptCount(server);
+}
+
+export interface SourceSelectionChange {
+  /** MCP servers checked in this step. */
+  selectedMCPServerIds: string[];
+  /** MCP servers unchecked in this step, from an attached or partly attached state. */
+  deselectedMCPServerIds: string[];
+  namesById: Record<string, string>;
+  selectedAgentIds: string[];
+  selectedToolIds: string[];
+}
+
+type MCPServerState = boolean | "indeterminate";
 
 export function SourceSelection({
   actionCards,
-  createServerActions,
+  actions,
   associatedMCPServerIds = [],
   associatedA2aAgents = [],
+  attachedMCPServerCounts,
   initialSelectedMCPServerIds = [],
+  initialDeselectedMCPServerIds = [],
   initialSelectedAgentIds = [],
   initialSelectedToolIds = [],
   initialSelectedNames = {},
+  agentsReadOnly = false,
   defaultPanelOpen = false,
   onSelectSources,
 }: {
   actionCards: ActionCard[];
+  /** Sources to leave out of the list. */
   associatedMCPServerIds?: string[];
   associatedA2aAgents?: string[];
+  /**
+   * Attached component count per MCP server, when editing. A server with all of its
+   * components attached starts checked, and one with some starts indeterminate.
+   */
+  attachedMCPServerCounts?: Record<string, number>;
   // Selections made before a Back navigation remounted this component.
   initialSelectedMCPServerIds?: string[];
+  initialDeselectedMCPServerIds?: string[];
   initialSelectedAgentIds?: string[];
   initialSelectedToolIds?: string[];
   initialSelectedNames?: Record<string, string>;
+  agentsReadOnly?: boolean;
   /** Opens the components panel on mount, for a return from a connect form. */
   defaultPanelOpen?: boolean;
-  onSelectSources?: (
-    selectedIds: string[],
-    namesById: Record<string, string>,
-    selectedAgentIds: string[],
-    selectedToolIds: string[],
-  ) => void;
-  createServerActions?: {
+  onSelectSources?: (change: SourceSelectionChange) => void;
+  actions?: {
     onBack: () => void;
-    onSkip: () => void;
-    isSkipping?: boolean;
-    skipError?: string | null;
+    onSubmit: () => void;
+    /** Adds a Cancel button and gives the submit the form's button size. */
+    onCancel?: () => void;
+    isSubmitting?: boolean;
+    error?: string | null;
+    /** Replaces the Continue and Skip for now pair with one label. */
+    submitLabel?: string;
+    submittingLabel?: string;
   };
 }) {
   const intl = useIntl();
   const [isComponentsPanelOpen, setIsComponentsPanelOpen] = useState(defaultPanelOpen);
-  const [selectedMCPServerIds, setSelectedMCPServerIds] = useState<Set<string>>(
-    () => new Set(initialSelectedMCPServerIds),
+  const [mcpServerChoices, setMCPServerChoices] = useState<Map<string, boolean>>(
+    () =>
+      new Map([
+        ...initialSelectedMCPServerIds.map((id) => [id, true] as const),
+        ...initialDeselectedMCPServerIds.map((id) => [id, false] as const),
+      ]),
   );
   const [selectedAgentIds, setSelectedAgentIds] = useState<Set<string>>(
     () => new Set(initialSelectedAgentIds),
@@ -82,19 +114,31 @@ export function SourceSelection({
     sourcesLoading,
     hasAvailableSources,
   } = useSourceOptions({
-    enabled: Boolean(createServerActions),
+    enabled: Boolean(actions),
     associatedMCPServerIds,
     associatedA2aAgents,
   });
+  const getMCPServerState = (server: ListedMCPServer): MCPServerState => {
+    const choice = mcpServerChoices.get(server.id);
+    if (choice !== undefined) return choice;
+    const attached = attachedMCPServerCounts?.[server.id] ?? 0;
+    if (attached === 0) return false;
+    return attached >= getComponentTotal(server) ? true : "indeterminate";
+  };
   const hasSelectedSources =
-    selectedMCPServerIds.size > 0 || selectedAgentIds.size > 0 || selectedToolIds.size > 0;
+    [...mcpServerChoices.values()].some(Boolean) ||
+    selectedAgentIds.size > 0 ||
+    selectedToolIds.size > 0;
   const componentCounts = useMemo(() => {
     let total = 0;
     let selected = 0;
     for (const server of availableMCPServers) {
-      const count = getToolCount(server) + getResourceCount(server) + getPromptCount(server);
+      const count = getComponentTotal(server);
       total += count;
-      if (selectedMCPServerIds.has(server.id)) selected += count;
+      const choice = mcpServerChoices.get(server.id);
+      const attached = attachedMCPServerCounts?.[server.id] ?? 0;
+      if (choice === true) selected += count;
+      else if (choice === undefined) selected += Math.min(attached, count);
     }
     for (const agent of availableAgents) {
       total += 1;
@@ -111,17 +155,34 @@ export function SourceSelection({
     availableMCPServers,
     availableAgents,
     restToolGroups,
-    selectedMCPServerIds,
+    mcpServerChoices,
+    attachedMCPServerCounts,
     selectedAgentIds,
     selectedToolIds,
   ]);
   const panelId = "connected-sources-panel";
 
+  const reportChange = (
+    choices: Map<string, boolean>,
+    agentIds: Set<string>,
+    toolIds: Set<string>,
+  ) => {
+    const entries = [...choices];
+    onSelectSources?.({
+      selectedMCPServerIds: entries.filter(([, chosen]) => chosen).map(([id]) => id),
+      deselectedMCPServerIds: entries.filter(([, chosen]) => !chosen).map(([id]) => id),
+      namesById: { ...selectedNamesRef.current },
+      selectedAgentIds: Array.from(agentIds),
+      selectedToolIds: Array.from(toolIds),
+    });
+  };
+
   const toggleMCPServerSelection = (serverId: string, checked: boolean) => {
-    const next = new Set(selectedMCPServerIds);
-    if (checked) next.add(serverId);
+    const next = new Map(mcpServerChoices);
+    const attached = (attachedMCPServerCounts?.[serverId] ?? 0) > 0;
+    if (checked || attached) next.set(serverId, checked);
     else next.delete(serverId);
-    setSelectedMCPServerIds(next);
+    setMCPServerChoices(next);
 
     // Kept from when each source was picked, so a refetch that drops one does not lose its name.
     const names = selectedNamesRef.current;
@@ -131,12 +192,7 @@ export function SourceSelection({
     } else {
       delete names[serverId];
     }
-    onSelectSources?.(
-      Array.from(next),
-      { ...names },
-      Array.from(selectedAgentIds),
-      Array.from(selectedToolIds),
-    );
+    reportChange(next, selectedAgentIds, selectedToolIds);
   };
 
   const toggleAgentSelection = (agentId: string, checked: boolean) => {
@@ -144,12 +200,7 @@ export function SourceSelection({
     if (checked) next.add(agentId);
     else next.delete(agentId);
     setSelectedAgentIds(next);
-    onSelectSources?.(
-      Array.from(selectedMCPServerIds),
-      { ...selectedNamesRef.current },
-      Array.from(next),
-      Array.from(selectedToolIds),
-    );
+    reportChange(mcpServerChoices, next, selectedToolIds);
   };
 
   const toggleToolSelection = (toolIds: string[], checked: boolean) => {
@@ -159,24 +210,19 @@ export function SourceSelection({
       else next.delete(toolId);
     }
     setSelectedToolIds(next);
-    onSelectSources?.(
-      Array.from(selectedMCPServerIds),
-      { ...selectedNamesRef.current },
-      Array.from(selectedAgentIds),
-      Array.from(next),
-    );
+    reportChange(mcpServerChoices, selectedAgentIds, next);
   };
 
   return (
     <div className="flex min-h-[calc(100vh-12rem)] items-center justify-center">
       <div className="w-full max-w-5xl space-y-8 px-6">
         <div className="mx-auto flex w-full max-w-[796px] flex-col items-center gap-8">
-          {createServerActions && (
+          {actions && (
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              onClick={createServerActions.onBack}
+              onClick={actions.onBack}
               className="h-8 gap-2 self-start px-0 text-sm font-medium text-foreground hover:bg-transparent hover:text-foreground"
             >
               <ArrowLeft className="size-4" aria-hidden="true" />
@@ -196,7 +242,7 @@ export function SourceSelection({
           />
         </div>
 
-        {createServerActions && (
+        {actions && (
           <div className="mx-auto w-full max-w-[796px] space-y-4">
             <span role="status" className="sr-only">
               {sourcesLoading ? intl.formatMessage({ id: "gateways.source.loadingSources" }) : ""}
@@ -232,22 +278,32 @@ export function SourceSelection({
                       onToolsCheckedChange={toggleToolSelection}
                     />
                   ))}
-                  {availableMCPServers.map((server) => (
-                    <MCPServerSourceRow
-                      key={server.id}
-                      server={server}
-                      checked={selectedMCPServerIds.has(server.id)}
-                      onCheckedChange={(checked) => toggleMCPServerSelection(server.id, checked)}
-                      oauthStatus={oauthStatuses[server.id]}
-                      onRetryOAuthStatus={() => void retryOAuthStatus(server.id)}
-                    />
-                  ))}
+                  {availableMCPServers.map((server) => {
+                    const state = getMCPServerState(server);
+                    return (
+                      <MCPServerSourceRow
+                        key={server.id}
+                        server={server}
+                        checked={state}
+                        notIncludedCount={
+                          state === "indeterminate"
+                            ? getComponentTotal(server) -
+                              (attachedMCPServerCounts?.[server.id] ?? 0)
+                            : 0
+                        }
+                        onCheckedChange={(checked) => toggleMCPServerSelection(server.id, checked)}
+                        oauthStatus={oauthStatuses[server.id]}
+                        onRetryOAuthStatus={() => void retryOAuthStatus(server.id)}
+                      />
+                    );
+                  })}
                   {availableAgents.map((agent) => (
                     <AgentSourceRow
                       key={`agent-${agent.id}`}
                       agent={agent}
                       checked={selectedAgentIds.has(agent.id)}
                       onCheckedChange={(checked) => toggleAgentSelection(agent.id, checked)}
+                      disabled={agentsReadOnly}
                     />
                   ))}
                 </div>
@@ -273,29 +329,44 @@ export function SourceSelection({
             )}
 
             <div className="flex items-center justify-between gap-4">
-              {createServerActions.skipError ? (
+              {actions.error ? (
                 <p role="alert" className="text-xsm text-destructive">
-                  {createServerActions.skipError}
+                  {actions.error}
                 </p>
               ) : (
                 <span />
               )}
-              <Button
-                type="button"
-                variant={hasSelectedSources ? "default" : "outline"}
-                size="xs"
-                onClick={createServerActions.onSkip}
-                disabled={createServerActions.isSkipping}
-                className="rounded-sm shadow-none"
-              >
-                {createServerActions.isSkipping
-                  ? intl.formatMessage({ id: "gateways.createServer.creating" })
-                  : intl.formatMessage({
-                      id: hasSelectedSources
-                        ? "gateways.source.submit"
-                        : "gateways.source.skipForNow",
-                    })}
-              </Button>
+              <div className="flex items-center gap-3">
+                {actions.onCancel && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={actions.onCancel}
+                    className="text-xs"
+                  >
+                    {intl.formatMessage({ id: "common.button.cancel" })}
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant={actions.submitLabel || hasSelectedSources ? "default" : "outline"}
+                  size={actions.onCancel ? "sm" : "xs"}
+                  onClick={actions.onSubmit}
+                  disabled={actions.isSubmitting}
+                  className={actions.onCancel ? "text-xs" : "rounded-sm shadow-none"}
+                >
+                  {actions.isSubmitting
+                    ? (actions.submittingLabel ??
+                      intl.formatMessage({ id: "gateways.createServer.creating" }))
+                    : (actions.submitLabel ??
+                      intl.formatMessage({
+                        id: hasSelectedSources
+                          ? "gateways.source.submit"
+                          : "gateways.source.skipForNow",
+                      }))}
+                </Button>
+              </div>
             </div>
           </div>
         )}

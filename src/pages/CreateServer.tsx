@@ -304,6 +304,8 @@ function ComponentCount({
   label: string;
   count: number;
 }) {
+  if (count === 0) return null;
+
   return (
     <span className="flex items-center gap-1.5 text-muted-foreground" aria-label={label}>
       <Icon className="size-3.5" aria-hidden="true" />
@@ -365,7 +367,7 @@ function ComponentGroup({
           {title}
         </h3>
       )}
-      <div className="divide-y divide-border/60 rounded-md border border-border/60">
+      <div className="scrollbar-thin max-h-90 divide-y divide-border/60 overflow-y-auto rounded-md border border-border/60">
         {components.map((component) => (
           <ComponentCheckboxRow
             key={`${component.kind}-${component.id}`}
@@ -405,7 +407,7 @@ const MCPServerAccordionItem = memo(function MCPServerAccordionItem({
     isLoading: toolsLoading,
     refetch: refetchTools,
   } = useQuery<GatewayTool[] | { tools: GatewayTool[] }>(
-    `/tools?limit=1000&include_inactive=true&gateway_id=${encodeURIComponent(server.id)}`,
+    `/tools?limit=0&include_inactive=true&gateway_id=${encodeURIComponent(server.id)}`,
     { enabled: isOpen },
   );
   const {
@@ -414,7 +416,7 @@ const MCPServerAccordionItem = memo(function MCPServerAccordionItem({
     isLoading: resourcesLoading,
     refetch: refetchResources,
   } = useQuery<GatewayResource[] | { resources: GatewayResource[] }>(
-    `/resources?limit=1000&include_inactive=true&gateway_id=${encodeURIComponent(server.id)}`,
+    `/resources?limit=0&include_inactive=true&gateway_id=${encodeURIComponent(server.id)}`,
     { enabled: isOpen },
   );
   const {
@@ -423,7 +425,7 @@ const MCPServerAccordionItem = memo(function MCPServerAccordionItem({
     isLoading: promptsLoading,
     refetch: refetchPrompts,
   } = useQuery<GatewayPrompt[] | { prompts: GatewayPrompt[] }>(
-    `/prompts?limit=1000&include_inactive=true&gateway_id=${encodeURIComponent(server.id)}`,
+    `/prompts?limit=0&include_inactive=true&gateway_id=${encodeURIComponent(server.id)}`,
     { enabled: isOpen },
   );
 

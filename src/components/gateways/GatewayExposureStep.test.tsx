@@ -52,7 +52,7 @@ describe("GatewayExposureStep", () => {
     );
     renderStep();
     expect(screen.getByRole("region", { name: "Expose components" })).toHaveFocus();
-    await user.click(await screen.findByRole("checkbox", { name: /select search/i }));
+    expect(await screen.findByRole("checkbox", { name: /select search/i })).toBeChecked();
     expect(create).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Expose components" }));
     await waitFor(() => expect(create).toHaveBeenCalledOnce());
@@ -111,7 +111,6 @@ describe("GatewayExposureStep", () => {
     );
     renderStep();
     const selection = await screen.findByRole("checkbox", { name: /select search/i });
-    await user.click(selection);
     await user.click(screen.getByRole("button", { name: "Expose components" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("HTTP 409");
     expect(selection).toBeChecked();

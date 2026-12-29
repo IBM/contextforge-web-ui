@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, beforeAll, afterAll, afterEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { ExposeComponentsForm } from "./ExposeComponentsForm";
 import { RouterProvider } from "@/router";
@@ -133,7 +133,7 @@ describe("ExposeComponentsForm", () => {
       await waitFor(() => {
         expect(screen.getByText("3 tools")).toBeInTheDocument();
         expect(screen.getByText("2 resources")).toBeInTheDocument();
-        expect(screen.getByText("3 prompt templates")).toBeInTheDocument();
+        expect(screen.getByText("3 prompts")).toBeInTheDocument();
       });
     });
   });
@@ -171,136 +171,78 @@ describe("ExposeComponentsForm", () => {
       const user = userEvent.setup();
       renderWithProviders(<ExposeComponentsForm {...defaultProps} />);
 
-      // Wait for data to load
-      await waitFor(() => {
-        expect(screen.getByText("3 tools")).toBeInTheDocument();
-      });
+      await screen.findByText("3 tools");
+      const first = await screen.findByRole("checkbox", { name: /select first tool/i });
+      const selectAll = screen.getByRole("checkbox", { name: /select all/i });
+      expect(first).toBeChecked();
+      expect(selectAll).toBeChecked();
 
-      // Expand tools section - tools section is expanded by default
-      // Wait for table to appear
-      await waitFor(() => {
-        const displayNames = screen.queryAllByText("First tool");
-        expect(displayNames.length).toBeGreaterThan(0);
-      });
+      await user.click(first);
+      expect(first).not.toBeChecked();
+      expect(selectAll).toHaveAttribute("data-state", "indeterminate");
 
-      // Select first tool using aria-label
-      const firstToolCheckbox = screen.getByRole("checkbox", { name: /select first tool/i });
-      await user.click(firstToolCheckbox);
+      await user.click(selectAll);
+      expect(first).toBeChecked();
 
-      expect(firstToolCheckbox).toBeChecked();
+      await user.click(selectAll);
+      expect(first).not.toBeChecked();
 
-      // Unselect first tool
-      await user.click(firstToolCheckbox);
-      expect(firstToolCheckbox).not.toBeChecked();
+      await user.click(screen.getByText("First tool", { selector: "label" }));
+      expect(first).toBeChecked();
 
-      // Select all tools
-      const selectAllCheckbox = screen.getByRole("checkbox", { name: /select all/i });
-      await user.click(selectAllCheckbox);
-      expect(firstToolCheckbox).toBeChecked();
-
-      // Unselect all tools
-      await user.click(selectAllCheckbox);
-      expect(firstToolCheckbox).not.toBeChecked();
+      await user.click(screen.getByText("tool1", { selector: "label" }));
+      expect(first).not.toBeChecked();
     });
-
     it("should allow selecting resources", async () => {
       const user = userEvent.setup();
       renderWithProviders(<ExposeComponentsForm {...defaultProps} />);
 
-      await waitFor(() => {
-        expect(screen.getByText("2 resources")).toBeInTheDocument();
-      });
+      await screen.findByText("2 resources");
+      await user.click(screen.getByRole("button", { name: /2 resources/i }));
 
-      // Expand resources section
-      const resourcesButton = screen.getByRole("button", { name: /2 resources/i });
-      await user.click(resourcesButton);
+      const first = await screen.findByRole("checkbox", { name: /select first resource/i });
+      const selectAll = screen.getByRole("checkbox", { name: /select all/i });
+      expect(first).toBeChecked();
+      expect(selectAll).toBeChecked();
 
-      await waitFor(() => {
-        const displayNames = screen.queryAllByText("First resource");
-        expect(displayNames.length).toBeGreaterThan(0);
-      });
+      await user.click(first);
+      expect(first).not.toBeChecked();
+      expect(selectAll).toHaveAttribute("data-state", "indeterminate");
 
-      // Select first resource using aria-label
-      const firstResourceCheckbox = screen.getByRole("checkbox", {
-        name: /select first resource/i,
-      });
-      await user.click(firstResourceCheckbox);
+      await user.click(selectAll);
+      expect(first).toBeChecked();
 
-      expect(firstResourceCheckbox).toBeChecked();
-
-      // Unselect first resource
-      await user.click(firstResourceCheckbox);
-      expect(firstResourceCheckbox).not.toBeChecked();
-
-      // Select all resources
-      const selectAllCheckbox = screen.getByRole("checkbox", { name: /select all/i });
-      await user.click(selectAllCheckbox);
-      expect(firstResourceCheckbox).toBeChecked();
-
-      // Unselect all resources
-      await user.click(selectAllCheckbox);
-      expect(firstResourceCheckbox).not.toBeChecked();
+      await user.click(selectAll);
+      expect(first).not.toBeChecked();
     });
-
     it("should allow selecting prompts", async () => {
       const user = userEvent.setup();
       renderWithProviders(<ExposeComponentsForm {...defaultProps} />);
 
-      await waitFor(() => {
-        expect(screen.getByText("3 prompt templates")).toBeInTheDocument();
-      });
+      await screen.findByText("3 prompts");
+      await user.click(screen.getByRole("button", { name: /3 prompts/i }));
 
-      // Expand prompts section
-      const promptsButton = screen.getByRole("button", { name: /3 prompt templates/i });
-      await user.click(promptsButton);
+      const first = await screen.findByRole("checkbox", { name: /select first prompt/i });
+      const selectAll = screen.getByRole("checkbox", { name: /select all/i });
+      expect(first).toBeChecked();
+      expect(selectAll).toBeChecked();
 
-      await waitFor(() => {
-        const displayNames = screen.queryAllByText("First prompt");
-        expect(displayNames.length).toBeGreaterThan(0);
-      });
+      await user.click(first);
+      expect(first).not.toBeChecked();
+      expect(selectAll).toHaveAttribute("data-state", "indeterminate");
 
-      // Select first prompt using aria-label
-      const firstPromptCheckbox = screen.getByRole("checkbox", { name: /select first prompt/i });
-      await user.click(firstPromptCheckbox);
+      await user.click(selectAll);
+      expect(first).toBeChecked();
 
-      expect(firstPromptCheckbox).toBeChecked();
-
-      // Unselect first prompt
-      await user.click(firstPromptCheckbox);
-      expect(firstPromptCheckbox).not.toBeChecked();
-
-      // Select all prompts
-      const selectAllCheckbox = screen.getByRole("checkbox", { name: /select all/i });
-      await user.click(selectAllCheckbox);
-      expect(firstPromptCheckbox).toBeChecked();
-
-      // Unselect all prompts
-      await user.click(selectAllCheckbox);
-      expect(firstPromptCheckbox).not.toBeChecked();
+      await user.click(selectAll);
+      expect(first).not.toBeChecked();
     });
-
-    it("should allow selecting multiple components", async () => {
-      const user = userEvent.setup();
+    it("should start with every component selected", async () => {
       renderWithProviders(<ExposeComponentsForm {...defaultProps} />);
 
-      await waitFor(() => {
-        expect(screen.getByText("3 tools")).toBeInTheDocument();
-      });
-
-      // Tools section is expanded by default, wait for table
-      await waitFor(() => {
-        const displayNames = screen.queryAllByText("First tool");
-        expect(displayNames.length).toBeGreaterThan(0);
-      });
-
-      const tool1Checkbox = screen.getByRole("checkbox", { name: /select first tool/i });
-      const tool2Checkbox = screen.getByRole("checkbox", { name: /select second tool/i });
-
-      await user.click(tool1Checkbox);
-      await user.click(tool2Checkbox);
-
-      expect(tool1Checkbox).toBeChecked();
-      expect(tool2Checkbox).toBeChecked();
+      expect(await screen.findByRole("checkbox", { name: /select first tool/i })).toBeChecked();
+      expect(screen.getByRole("checkbox", { name: /select second tool/i })).toBeChecked();
+      expect(screen.getByRole("checkbox", { name: /select third tool/i })).toBeChecked();
     });
   });
 
@@ -348,32 +290,27 @@ describe("ExposeComponentsForm", () => {
     });
 
     it("should create virtual server with selected components", async () => {
+      const spy = vi
+        .spyOn(virtualServersApi, "createVirtualServer")
+        .mockResolvedValue({ id: "virtual-server-456" } as never);
       const user = userEvent.setup();
       renderWithProviders(<ExposeComponentsForm {...defaultProps} />);
 
+      await user.click(await screen.findByRole("checkbox", { name: /select first tool/i }));
+      await user.click(screen.getByRole("button", { name: /expose components/i }));
+
       await waitFor(() => {
-        expect(screen.getByText("3 tools")).toBeInTheDocument();
+        expect(spy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            associatedTools: ["tool2", "tool3"],
+            associatedResources: ["resource1", "resource2"],
+            associatedPrompts: ["prompt1", "prompt2", "prompt3"],
+          }),
+        );
       });
-
-      // Tools section is expanded by default, wait for table
-      await waitFor(() => {
-        const displayNames = screen.queryAllByText("First tool");
-        expect(displayNames.length).toBeGreaterThan(0);
-      });
-
-      const tool1Checkbox = screen.getByRole("checkbox", { name: /select first tool/i });
-      await user.click(tool1Checkbox);
-
-      // Submit form
-      const exposeButton = screen.getByRole("button", { name: /expose components/i });
-      await user.click(exposeButton);
-
-      // Should navigate after successful creation
-      await waitFor(() => {
-        expect(window.location.pathname).toBe("/app/gateways");
-      });
+      expect(window.location.pathname).toBe("/app/gateways");
+      spy.mockRestore();
     });
-
     it("should create virtual server with OAuth enabled", async () => {
       const user = userEvent.setup();
       renderWithProviders(<ExposeComponentsForm {...defaultProps} />);
@@ -473,14 +410,10 @@ describe("ExposeComponentsForm", () => {
         expect(displayNames.length).toBeGreaterThan(0);
       });
 
-      // Select some components
+      // Change the selection
       const tool1Checkbox = screen.getByRole("checkbox", { name: /select first tool/i });
-      const tool2Checkbox = screen.getByRole("checkbox", { name: /select second tool/i });
       await user.click(tool1Checkbox);
-      await user.click(tool2Checkbox);
-
-      expect(tool1Checkbox).toBeChecked();
-      expect(tool2Checkbox).toBeChecked();
+      expect(tool1Checkbox).not.toBeChecked();
 
       // Click skip button
       const skipButton = screen.getByRole("button", { name: /skip/i });
@@ -501,46 +434,65 @@ describe("ExposeComponentsForm", () => {
   });
 
   describe("Empty State", () => {
-    it("should handle empty tools list", async () => {
-      server.use(
-        http.get("/api/tools", () => {
-          return HttpResponse.json([]);
-        }),
-      );
+    it("hides a section with nothing in it and opens the first one that has items", async () => {
+      server.use(http.get("/api/tools", () => HttpResponse.json([])));
 
       renderWithProviders(<ExposeComponentsForm {...defaultProps} />);
 
-      await waitFor(() => {
-        expect(screen.getByText("0 tools")).toBeInTheDocument();
-      });
+      expect(await screen.findByText("First resource")).toBeInTheDocument();
+      expect(screen.queryByText("0 tools")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /2 resources/i })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      expect(screen.getByRole("button", { name: /3 prompts/i })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
     });
 
-    it("should handle empty resources list", async () => {
+    it("shows the empty state with a single Continue that creates an empty virtual server", async () => {
       server.use(
-        http.get("/api/resources", () => {
-          return HttpResponse.json([]);
-        }),
+        http.get("/api/tools", () => HttpResponse.json([])),
+        http.get("/api/resources", () => HttpResponse.json([])),
+        http.get("/api/prompts", () => HttpResponse.json([])),
       );
+      const spy = vi
+        .spyOn(virtualServersApi, "createVirtualServer")
+        .mockResolvedValue({ id: "virtual-server-456" } as never);
+      const user = userEvent.setup();
 
       renderWithProviders(<ExposeComponentsForm {...defaultProps} />);
 
+      expect(await screen.findByText(/No components were detected/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /skip/i })).not.toBeInTheDocument();
+      expect(screen.getByRole("switch")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Continue" }));
+
       await waitFor(() => {
-        expect(screen.getByText("0 resources")).toBeInTheDocument();
+        expect(spy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            associatedTools: [],
+            associatedResources: [],
+            associatedPrompts: [],
+          }),
+        );
       });
+      spy.mockRestore();
     });
 
-    it("should handle empty prompts list", async () => {
+    it("keeps a failed section instead of showing the empty state", async () => {
       server.use(
-        http.get("/api/prompts", () => {
-          return HttpResponse.json([]);
-        }),
+        http.get("/api/tools", () => new HttpResponse(null, { status: 500 })),
+        http.get("/api/resources", () => HttpResponse.json([])),
+        http.get("/api/prompts", () => HttpResponse.json([])),
       );
 
       renderWithProviders(<ExposeComponentsForm {...defaultProps} />);
 
-      await waitFor(() => {
-        expect(screen.getByText("0 prompt templates")).toBeInTheDocument();
-      });
+      expect(await screen.findByRole("alert")).toHaveTextContent("Failed to load tools");
+      expect(screen.queryByText(/No components were detected/)).not.toBeInTheDocument();
     });
   });
 
@@ -555,7 +507,7 @@ describe("ExposeComponentsForm", () => {
       expect(screen.queryByText("0 tools")).not.toBeInTheDocument();
       // Sections whose own request succeeded keep showing their real counts.
       expect(screen.getByText("2 resources")).toBeInTheDocument();
-      expect(screen.getByText("3 prompt templates")).toBeInTheDocument();
+      expect(screen.getByText("3 prompts")).toBeInTheDocument();
     });
 
     it("should restore the count and clear the error after a successful retry", async () => {
@@ -598,7 +550,7 @@ describe("ExposeComponentsForm", () => {
       });
       // ...and the sections that already loaded are not replaced by a form-level spinner.
       expect(screen.getByText("2 resources")).toBeInTheDocument();
-      expect(screen.getByText("3 prompt templates")).toBeInTheDocument();
+      expect(screen.getByText("3 prompts")).toBeInTheDocument();
       expect(screen.queryByRole("status", { name: /loading/i })).not.toBeInTheDocument();
 
       await waitFor(() => {
@@ -617,9 +569,94 @@ describe("ExposeComponentsForm", () => {
       await waitFor(() => {
         expect(screen.getByText("Failed to load tools")).toBeInTheDocument();
       });
-      expect(screen.getByText("Failed to load prompt templates")).toBeInTheDocument();
+      expect(screen.getByText("Failed to load prompts")).toBeInTheDocument();
       // The section whose request succeeded keeps showing its real count.
       expect(screen.getByText("2 resources")).toBeInTheDocument();
+    });
+  });
+
+  describe("Review follow-ups", () => {
+    it("keeps submit disabled until every list has loaded", async () => {
+      server.use(
+        http.get("/api/resources", async () => {
+          await delay("infinite");
+          return HttpResponse.json([]);
+        }),
+      );
+
+      renderWithProviders(<ExposeComponentsForm {...defaultProps} />);
+
+      await screen.findByText("3 tools");
+      expect(screen.getByRole("button", { name: /expose components/i })).toBeDisabled();
+    });
+
+    it("treats a timed-out list as failed with Retry", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        server.use(
+          http.get("/api/tools", async () => {
+            await delay("infinite");
+            return HttpResponse.json([]);
+          }),
+        );
+
+        renderWithProviders(<ExposeComponentsForm {...defaultProps} />);
+        await screen.findByText("2 resources");
+        await vi.advanceTimersByTimeAsync(31_000);
+
+        const alert = await screen.findByRole("alert");
+        expect(alert).toHaveTextContent("Failed to load tools");
+        expect(within(alert).getByRole("button", { name: "Retry" })).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("keeps Skip when discovery failed and nothing was found", async () => {
+      server.use(
+        http.get("/api/tools", () => HttpResponse.json([])),
+        http.get("/api/resources", () => HttpResponse.json([])),
+        http.get("/api/prompts", () => HttpResponse.json([])),
+      );
+
+      renderWithProviders(
+        <ExposeComponentsForm
+          {...defaultProps}
+          fetchToolsNotification={{ type: "error", message: "Discovery failed" }}
+        />,
+      );
+
+      expect(await screen.findByText(/No components were detected/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /skip/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
+    });
+
+    it("keeps the open section while another section retries", async () => {
+      server.use(http.get("/api/tools", () => new HttpResponse(null, { status: 500 })));
+      const user = userEvent.setup();
+
+      renderWithProviders(<ExposeComponentsForm {...defaultProps} />);
+
+      const alert = await screen.findByRole("alert");
+      const resources = screen.getByRole("button", { name: /2 resources/i });
+      expect(resources).toHaveAttribute("aria-expanded", "true");
+
+      server.use(
+        http.get("/api/tools", async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          return HttpResponse.json(mockTools);
+        }),
+      );
+      await user.click(within(alert).getByRole("button", { name: "Retry" }));
+
+      await screen.findByText("Loading...");
+      expect(resources).toHaveAttribute("aria-expanded", "true");
+      await screen.findByText("3 tools");
+      expect(resources).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByRole("button", { name: /3 tools/i })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
     });
   });
 });

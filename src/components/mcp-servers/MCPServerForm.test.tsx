@@ -604,7 +604,7 @@ describe("MCPServerForm", () => {
       expect(onToggle).not.toHaveBeenCalled();
     });
 
-    it("should show ExposeComponentsForm with Skip and Expose buttons", async () => {
+    it("should show ExposeComponentsForm with a single Continue when nothing was discovered", async () => {
       const user = userEvent.setup();
       renderWithRouter(<MCPServerForm {...defaultProps} />);
 
@@ -618,11 +618,9 @@ describe("MCPServerForm", () => {
       const submitButton = screen.getByRole("button", { name: /Connect server/i });
       await user.click(submitButton);
 
-      // Should show ExposeComponentsForm with action buttons
-      await waitFor(() => {
-        expect(screen.getByRole("button", { name: /skip/i })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: /expose components/i })).toBeInTheDocument();
-      });
+      expect(await screen.findByText(/No components were detected/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /skip/i })).not.toBeInTheDocument();
     });
 
     it("should prevent default form submission", async () => {

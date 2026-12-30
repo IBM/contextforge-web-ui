@@ -63,6 +63,8 @@
   "gateways.editServer.connectedSource": "{type}: {name}",
   "gateways.editServer.components": "Tools, resources, prompts, and agents",
   "gateways.editServer.saveChanges": "Save changes",
+  "gateways.addSource.title": "Add source",
+  "gateways.addSource.description": "Select MCP servers, agents, or components to add to this virtual server.",
   "gateways.createServer.validation.nameRequired": "Server name is required.",
   "gateways.createServer.validation.nameMax": "Name must be less than 100 characters",
   "gateways.createServer.validation.tagsMax": "Use 20 tags or fewer.",

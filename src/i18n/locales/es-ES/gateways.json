@@ -63,6 +63,8 @@
   "gateways.editServer.connectedSource": "{type}: {name}",
   "gateways.editServer.components": "Herramientas, recursos, prompts y agentes",
   "gateways.editServer.saveChanges": "Guardar cambios",
+  "gateways.addSource.title": "Agregar fuente",
+  "gateways.addSource.description": "Selecciona servidores MCP, agentes o componentes para agregar a este servidor virtual.",
   "gateways.createServer.validation.nameRequired": "El nombre del servidor es obligatorio.",
   "gateways.createServer.validation.nameMax": "El nombre debe tener menos de 100 caracteres",
   "gateways.createServer.validation.tagsMax": "Use 20 etiquetas o menos.",

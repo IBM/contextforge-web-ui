@@ -11,7 +11,7 @@ import { SourcePanel } from "@/components/gateways/SourcePanel";
 import { ConnectSourceCards } from "@/components/gateways/ConnectSourceCards";
 import { useSourceOptions } from "@/components/gateways/useSourceOptions";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Server } from "lucide-react";
 import { ConnectAgentForm } from "@/components/agents/ConnectAgentForm";
 import { MCPServerForm } from "@/components/mcp-servers/MCPServerForm";
 import type { ActionCard, CreateServerDetails } from "@/components/gateways/types";
@@ -336,7 +336,7 @@ export function CreateServer() {
   const attached = useAttachedComponents(editingServer ? editServerId : null);
   const [connectedSources, setConnectedSources] = useState<ConnectedSource[]>([]);
   const [sourceListKey, setSourceListKey] = useState(0);
-  const [connectPanelOpen, setConnectPanelOpen] = useState(false);
+  const [connectPanelOpen, setConnectPanelOpen] = useState(step === "sources");
   const [componentsPanelOpen, setComponentsPanelOpen] = useState(false);
   const originalAssociations = useMemo(
     (): ComponentSelection => ({
@@ -521,6 +521,7 @@ export function CreateServer() {
   const editInitialValues = editingServer ? getEditServerInitialValues(editingServer) : undefined;
 
   if (
+    !isEditMode &&
     step === "sources" &&
     connectingSource &&
     (connectingSource === "mcpServer" ? canConnectMCPServer : canConnectAgent)
@@ -550,52 +551,7 @@ export function CreateServer() {
     );
   }
 
-  if (step === "sources" && isEditMode && editingServer) {
-    if (attached.error) {
-      return (
-        <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-6 py-10">
-          <div
-            role="alert"
-            className="w-full max-w-[56rem] rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-          >
-            {attached.error.message}
-          </div>
-        </main>
-      );
-    }
-    return (
-      <main className="px-6 py-10">
-        <SourceSelection
-          actionCards={actionCards}
-          defaultPanelOpen
-          attachedMCPServerCounts={attached.counts}
-          initialSelectedMCPServerIds={selectedSourceIds}
-          initialDeselectedMCPServerIds={deselectedSourceIds}
-          initialSelectedAgentIds={selectedAgentIds}
-          initialSelectedToolIds={selectedToolIds}
-          initialSelectedNames={selectedSourceNames}
-          agentsReadOnly
-          onSelectSources={(change) => {
-            setSelectedSourceIds(change.selectedMCPServerIds);
-            setDeselectedSourceIds(change.deselectedMCPServerIds);
-            setSelectedSourceNames(change.namesById);
-            setSelectedToolIds(change.selectedToolIds);
-          }}
-          actions={{
-            onBack: () => setStep("details"),
-            onSubmit: () => void handleUpdateServer(serverDetails ?? editInitialValues),
-            onCancel: () => navigate("/app/gateways"),
-            isSubmitting: isUpdating,
-            error: updateError,
-            submitLabel: intl.formatMessage({ id: "common.button.save" }),
-            submittingLabel: intl.formatMessage({ id: "common.button.saving" }),
-          }}
-        />
-      </main>
-    );
-  }
-
-  if (step === "sources") {
+  if (!isEditMode && step === "sources") {
     return (
       <main className="px-6 py-10">
         <SourceSelection
@@ -633,6 +589,7 @@ export function CreateServer() {
   }
 
   if (isEditMode && editingServer) {
+    const isAddSource = step === "sources";
     const handleConnected = (type: ConnectingSource, created?: { id: string; name: string }) => {
       setConnectingSource(null);
       if (!created) return;
@@ -702,18 +659,34 @@ export function CreateServer() {
               {intl.formatMessage({ id: "common.button.back" })}
             </Button>
             <div className="space-y-5">
-              <CreateServerForm
-                key={editingServer.id}
-                formId={EDIT_FORM_ID}
-                hideActions
-                initialValues={serverDetails ?? editInitialValues}
-                title={intl.formatMessage({ id: "gateways.editServer.title" })}
-                description={intl.formatMessage({ id: "gateways.editServer.description" })}
-                isSubmitting={isUpdating}
-                submitError={updateError}
-                onCancel={() => navigate("/app/gateways")}
-                onSuccess={(details) => void handleUpdateServer(details)}
-              />
+              {isAddSource ? (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2">
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-[#f554ff] text-black">
+                      <Server className="size-4" aria-hidden="true" />
+                    </span>
+                    <h1 className="text-base font-semibold leading-6 text-foreground">
+                      {intl.formatMessage({ id: "gateways.addSource.title" })}
+                    </h1>
+                  </div>
+                  <p className="text-xsm text-muted-foreground">
+                    {intl.formatMessage({ id: "gateways.addSource.description" })}
+                  </p>
+                </div>
+              ) : (
+                <CreateServerForm
+                  key={editingServer.id}
+                  formId={EDIT_FORM_ID}
+                  hideActions
+                  initialValues={serverDetails ?? editInitialValues}
+                  title={intl.formatMessage({ id: "gateways.editServer.title" })}
+                  description={intl.formatMessage({ id: "gateways.editServer.description" })}
+                  isSubmitting={isUpdating}
+                  submitError={updateError}
+                  onCancel={() => navigate("/app/gateways")}
+                  onSuccess={(details) => void handleUpdateServer(details)}
+                />
+              )}
               <SourcePanel
                 label={intl.formatMessage({ id: "gateways.editServer.connectNewSource" })}
                 open={connectPanelOpen}
@@ -751,6 +724,11 @@ export function CreateServer() {
               )}
             </div>
             <div className="flex items-center justify-end gap-3">
+              {isAddSource && updateError && (
+                <p role="alert" className="mr-auto text-xsm text-destructive">
+                  {updateError}
+                </p>
+              )}
               <Button
                 type="button"
                 variant="ghost"
@@ -761,8 +739,13 @@ export function CreateServer() {
                 {intl.formatMessage({ id: "common.button.cancel" })}
               </Button>
               <Button
-                type="submit"
-                form={EDIT_FORM_ID}
+                type={isAddSource ? "button" : "submit"}
+                form={isAddSource ? undefined : EDIT_FORM_ID}
+                onClick={
+                  isAddSource
+                    ? () => void handleUpdateServer(serverDetails ?? editInitialValues)
+                    : undefined
+                }
                 size="sm"
                 disabled={isUpdating}
                 className="text-xs"

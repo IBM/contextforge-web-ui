@@ -914,10 +914,22 @@ describe("CreateServer", () => {
         );
       });
 
-      it("opens from the step parameter with attached sources checked", async () => {
+      it("opens Add source from the step parameter with attached sources checked", async () => {
+        const user = userEvent.setup();
         routerMock.path = "/app/gateways/create-server?editServerId=vs-1&step=sources";
         renderForm(<CreateServer />);
 
+        expect(await screen.findByRole("heading", { name: "Add source" })).toBeInTheDocument();
+        expect(screen.queryByRole("textbox", { name: /Name/ })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Connect new source" })).toHaveAttribute(
+          "aria-expanded",
+          "true",
+        );
+        expect(screen.getByRole("button", { name: /MCP server/ })).toBeInTheDocument();
+
+        await user.click(
+          await screen.findByRole("button", { name: "Tools, resources, prompts, and agents" }),
+        );
         const alpha = await screen.findByRole("checkbox", { name: "Select alpha" });
         expect(alpha).toBeChecked();
         expect(screen.getByRole("checkbox", { name: "Select beta" })).toHaveAttribute(
@@ -950,9 +962,12 @@ describe("CreateServer", () => {
         routerMock.path = "/app/gateways/create-server?editServerId=vs-1&step=sources";
         renderForm(<CreateServer />);
 
+        await user.click(
+          await screen.findByRole("button", { name: "Tools, resources, prompts, and agents" }),
+        );
         await user.click(await screen.findByRole("checkbox", { name: "Select alpha" }));
         await user.click(screen.getByRole("checkbox", { name: "Select beta" }));
-        await user.click(screen.getByRole("button", { name: "Save" }));
+        await user.click(screen.getByRole("button", { name: "Save changes" }));
 
         await waitFor(() => expect(mockUpdateVirtualServer).toHaveBeenCalledOnce());
         const [serverId, details] = mockUpdateVirtualServer.mock.lastCall!;

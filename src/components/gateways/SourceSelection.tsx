@@ -16,39 +16,29 @@ export function SourceSelection({
   actions,
   associatedMCPServerIds = [],
   associatedA2aAgents = [],
-  attachedMCPServerCounts,
   initialSelectedMCPServerIds = [],
-  initialDeselectedMCPServerIds = [],
   initialSelectedAgentIds = [],
   initialSelectedToolIds = [],
   initialSelectedNames = {},
-  agentsReadOnly = false,
   defaultPanelOpen = false,
   onSelectSources,
 }: {
   actionCards: ActionCard[];
   associatedMCPServerIds?: string[];
   associatedA2aAgents?: string[];
-  /** Attached component count per MCP server, when editing. */
-  attachedMCPServerCounts?: Record<string, number>;
   // Selections made before a Back navigation remounted this component.
   initialSelectedMCPServerIds?: string[];
-  initialDeselectedMCPServerIds?: string[];
   initialSelectedAgentIds?: string[];
   initialSelectedToolIds?: string[];
   initialSelectedNames?: Record<string, string>;
-  agentsReadOnly?: boolean;
   /** Opens the components panel on mount, for a return from a connect form. */
   defaultPanelOpen?: boolean;
   onSelectSources?: (change: SourceSelectionChange) => void;
   actions?: {
     onBack: () => void;
     onSubmit: () => void;
-    onCancel?: () => void;
     isSubmitting?: boolean;
     error?: string | null;
-    submitLabel?: string;
-    submittingLabel?: string;
   };
 }) {
   const intl = useIntl();
@@ -126,13 +116,10 @@ export function SourceSelection({
                 elevated
                 open={isComponentsPanelOpen}
                 onOpenChange={setIsComponentsPanelOpen}
-                attachedMCPServerCounts={attachedMCPServerCounts}
                 initialSelectedMCPServerIds={initialSelectedMCPServerIds}
-                initialDeselectedMCPServerIds={initialDeselectedMCPServerIds}
                 initialSelectedAgentIds={initialSelectedAgentIds}
                 initialSelectedToolIds={initialSelectedToolIds}
                 initialSelectedNames={initialSelectedNames}
-                agentsReadOnly={agentsReadOnly}
                 onSelectSources={(change) => {
                   setHasSelectedSources(
                     change.selectedMCPServerIds.length > 0 ||
@@ -170,37 +157,22 @@ export function SourceSelection({
               ) : (
                 <span />
               )}
-              <div className="flex items-center gap-3">
-                {actions.onCancel && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={actions.onCancel}
-                    className="text-xs"
-                  >
-                    {intl.formatMessage({ id: "common.button.cancel" })}
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  variant={actions.submitLabel || hasSelectedSources ? "default" : "outline"}
-                  size={actions.onCancel ? "sm" : "xs"}
-                  onClick={actions.onSubmit}
-                  disabled={actions.isSubmitting}
-                  className={actions.onCancel ? "text-xs" : "rounded-sm shadow-none"}
-                >
-                  {actions.isSubmitting
-                    ? (actions.submittingLabel ??
-                      intl.formatMessage({ id: "gateways.createServer.creating" }))
-                    : (actions.submitLabel ??
-                      intl.formatMessage({
-                        id: hasSelectedSources
-                          ? "gateways.source.submit"
-                          : "gateways.source.skipForNow",
-                      }))}
-                </Button>
-              </div>
+              <Button
+                type="button"
+                variant={hasSelectedSources ? "default" : "outline"}
+                size="xs"
+                onClick={actions.onSubmit}
+                disabled={actions.isSubmitting}
+                className="rounded-sm shadow-none"
+              >
+                {intl.formatMessage({
+                  id: actions.isSubmitting
+                    ? "gateways.createServer.creating"
+                    : hasSelectedSources
+                      ? "gateways.source.submit"
+                      : "gateways.source.skipForNow",
+                })}
+              </Button>
             </div>
           </div>
         )}

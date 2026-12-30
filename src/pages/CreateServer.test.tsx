@@ -932,11 +932,7 @@ describe("CreateServer", () => {
         );
         const alpha = await screen.findByRole("checkbox", { name: "Select alpha" });
         expect(alpha).toBeChecked();
-        expect(screen.getByRole("checkbox", { name: "Select beta" })).toHaveAttribute(
-          "aria-checked",
-          "mixed",
-        );
-        expect(screen.getByText("2 not included")).toBeInTheDocument();
+        expect(screen.getByRole("checkbox", { name: "Select beta" })).toBeChecked();
         expect(screen.getByRole("checkbox", { name: "Select gamma" })).not.toBeChecked();
 
         const agent = screen.getByRole("checkbox", { name: "Select Helper" });
@@ -966,7 +962,9 @@ describe("CreateServer", () => {
           await screen.findByRole("button", { name: "Tools, resources, prompts, and agents" }),
         );
         await user.click(await screen.findByRole("checkbox", { name: "Select alpha" }));
-        await user.click(screen.getByRole("checkbox", { name: "Select beta" }));
+        const beta = screen.getByRole("checkbox", { name: "Select beta" });
+        await user.click(beta);
+        await user.click(beta);
         await user.click(screen.getByRole("button", { name: "Save changes" }));
 
         await waitFor(() => expect(mockUpdateVirtualServer).toHaveBeenCalledOnce());

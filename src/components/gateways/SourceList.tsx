@@ -28,8 +28,6 @@ export interface SourceSelectionChange {
   selectedToolIds: string[];
 }
 
-type MCPServerState = boolean | "indeterminate";
-
 export function SourceList({
   options,
   label,
@@ -88,13 +86,8 @@ export function SourceList({
     sourcesLoading,
   } = options;
 
-  const getMCPServerState = (server: ListedMCPServer): MCPServerState => {
-    const choice = mcpServerChoices.get(server.id);
-    if (choice !== undefined) return choice;
-    const attached = attachedMCPServerCounts?.[server.id] ?? 0;
-    if (attached === 0) return false;
-    return attached >= getComponentTotal(server) ? true : "indeterminate";
-  };
+  const isMCPServerChecked = (server: ListedMCPServer) =>
+    mcpServerChoices.get(server.id) ?? (attachedMCPServerCounts?.[server.id] ?? 0) > 0;
 
   const componentCounts = useMemo(() => {
     let total = 0;
@@ -203,24 +196,16 @@ export function SourceList({
             onToolsCheckedChange={toggleToolSelection}
           />
         ))}
-        {availableMCPServers.map((server) => {
-          const state = getMCPServerState(server);
-          return (
-            <MCPServerSourceRow
-              key={server.id}
-              server={server}
-              checked={state}
-              notIncludedCount={
-                state === "indeterminate"
-                  ? getComponentTotal(server) - (attachedMCPServerCounts?.[server.id] ?? 0)
-                  : 0
-              }
-              onCheckedChange={(checked) => toggleMCPServerSelection(server.id, checked)}
-              oauthStatus={oauthStatuses[server.id]}
-              onRetryOAuthStatus={() => void retryOAuthStatus(server.id)}
-            />
-          );
-        })}
+        {availableMCPServers.map((server) => (
+          <MCPServerSourceRow
+            key={server.id}
+            server={server}
+            checked={isMCPServerChecked(server)}
+            onCheckedChange={(checked) => toggleMCPServerSelection(server.id, checked)}
+            oauthStatus={oauthStatuses[server.id]}
+            onRetryOAuthStatus={() => void retryOAuthStatus(server.id)}
+          />
+        ))}
         {availableAgents.map((agent) => (
           <AgentSourceRow
             key={`agent-${agent.id}`}

@@ -27,7 +27,6 @@
   "gateways.source.loadingSources": "Loading sources...",
   "gateways.source.skillCount": "{count, plural, one {# skill} other {# skills}}",
   "gateways.source.selectedCount": "{selected} of {total} selected",
-  "gateways.source.notIncluded": "{count} not included",
   "gateways.source.restToolsNoHost": "Other REST tools",
   "gateways.source.restToolsLoadFailed": "Could not load REST tools: {detail}",
   "gateways.source.agentsLoadFailed": "Could not load agents: {detail}",

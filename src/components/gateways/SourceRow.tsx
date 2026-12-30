@@ -58,10 +58,8 @@ function getVisibilityConfig(visibility: SourceVisibility) {
   }
 }
 
-type RowChecked = boolean | "indeterminate";
-
 interface SourceRowProps {
-  checked: RowChecked;
+  checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
   selectLabel: string;
@@ -99,9 +97,7 @@ export function SourceRow({
         className={ROW_CHECKBOX_CLASS}
       />
       <SourceName icon={icon} name={name} htmlFor={checkboxId} />
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-muted-foreground">
-        {counts}
-      </div>
+      <div className="flex min-w-0 items-center gap-2 text-muted-foreground">{counts}</div>
       <span className="mr-2 flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
         <VisibilityIcon className="size-3" />
         {intl.formatMessage({ id: visibilityConfig.labelId })}
@@ -119,14 +115,12 @@ export function MCPServerSourceRow({
   server,
   checked,
   onCheckedChange,
-  notIncludedCount = 0,
   oauthStatus,
   onRetryOAuthStatus,
 }: {
   server: ListedMCPServer;
-  checked: RowChecked;
+  checked: boolean;
   onCheckedChange: (checked: boolean) => void;
-  notIncludedCount?: number;
   oauthStatus: OAuthStatusEntry | undefined;
   onRetryOAuthStatus: () => void;
 }) {
@@ -162,17 +156,6 @@ export function MCPServerSourceRow({
               { count: getPromptCount(server) },
             )}
           </span>
-          {notIncludedCount > 0 && (
-            <>
-              <CountSeparator />
-              <span className="whitespace-nowrap text-xs">
-                {intl.formatMessage(
-                  { id: "gateways.source.notIncluded" },
-                  { count: notIncludedCount },
-                )}
-              </span>
-            </>
-          )}
         </>
       }
       status={

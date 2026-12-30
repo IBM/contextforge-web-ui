@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import { Blocks, Bot, Code } from "lucide-react";
-import { createVirtualServer, updateVirtualServer } from "@/api/virtualServers";
+import {
+  createVirtualServer,
+  updateVirtualServer,
+  updateVirtualServerAssociations,
+} from "@/api/virtualServers";
 import { useAuth } from "@/auth/useAuth";
 import { MCPIcon } from "@/components/icons/MCPIcon";
 import { CreateServerForm } from "@/components/gateways/CreateServerForm";
@@ -276,6 +280,7 @@ function EditSourcesPanel({
   initialSelectedNames: Record<string, string>;
   onSelectSources: (change: SourceSelectionChange) => void;
 }) {
+  const intl = useIntl();
   const options = useSourceOptions({
     enabled: true,
     associatedMCPServerIds: [],
@@ -298,11 +303,34 @@ function EditSourcesPanel({
           {options.mcpServersError.message}
         </p>
       )}
+      {!options.restToolsLoading && options.restToolsError && (
+        <p role="status" className="text-xsm text-muted-foreground">
+          {intl.formatMessage(
+            { id: "gateways.source.restToolsLoadFailed" },
+            { detail: options.restToolsError.message },
+          )}
+        </p>
+      )}
+      {!options.agentsLoading && options.agentsError && (
+        <p role="status" className="text-xsm text-muted-foreground">
+          {intl.formatMessage(
+            { id: "gateways.source.agentsLoadFailed" },
+            { detail: options.agentsError.message },
+          )}
+        </p>
+      )}
     </>
   );
 }
 
+/** Remounts per server and step, so history navigation never carries choices across. */
 export function CreateServer() {
+  const { path } = useRouter();
+  const key = `${readPathParam(path, EDIT_SERVER_ID_QUERY_PARAM) ?? ""}:${readPathParam(path, STEP_QUERY_PARAM) ?? ""}`;
+  return <CreateServerPage key={key} />;
+}
+
+function CreateServerPage() {
   const intl = useIntl();
   const { navigate, path } = useRouter();
   const { hasPermission, permissionsLoading } = useAuth();
@@ -457,8 +485,9 @@ export function CreateServer() {
     }
   };
 
-  const handleUpdateServer = async (details: CreateServerDetails | undefined) => {
-    if (!editingServer || !details) return;
+  /** Without details, saves only the changed component lists. */
+  const handleUpdateServer = async (details?: CreateServerDetails) => {
+    if (!editingServer) return;
 
     setIsUpdating(true);
     setUpdateError(null);
@@ -476,12 +505,16 @@ export function CreateServer() {
         selectedToolIds,
       });
 
-      await updateVirtualServer(editingServer.id, {
-        ...details,
-        associatedTools: associations.tools,
-        associatedResources: associations.resources,
-        associatedPrompts: associations.prompts,
-      });
+      if (details) {
+        await updateVirtualServer(editingServer.id, {
+          ...details,
+          associatedTools: associations.tools,
+          associatedResources: associations.resources,
+          associatedPrompts: associations.prompts,
+        });
+      } else if (Object.keys(associations).length > 0) {
+        await updateVirtualServerAssociations(editingServer.id, associations);
+      }
       navigate("/app/gateways");
     } catch (error) {
       setUpdateError(
@@ -749,11 +782,7 @@ export function CreateServer() {
               <Button
                 type={isAddSource ? "button" : "submit"}
                 form={isAddSource ? undefined : EDIT_FORM_ID}
-                onClick={
-                  isAddSource
-                    ? () => void handleUpdateServer(serverDetails ?? editInitialValues)
-                    : undefined
-                }
+                onClick={isAddSource ? () => void handleUpdateServer() : undefined}
                 size="sm"
                 disabled={isUpdating}
                 className="text-xs"

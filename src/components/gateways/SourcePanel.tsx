@@ -47,7 +47,14 @@ export function SourcePanel({
           {label}
         </button>
         {summary && (
-          <span className="shrink-0 whitespace-nowrap pr-4 text-xs text-muted-foreground">
+          <span
+            className="min-w-0 max-w-1/2 truncate pr-4 text-xs text-muted-foreground"
+            onMouseEnter={(event) => {
+              const element = event.currentTarget;
+              const truncated = element.scrollWidth > element.clientWidth;
+              element.title = truncated ? (element.textContent ?? "") : "";
+            }}
+          >
             {summary}
           </span>
         )}

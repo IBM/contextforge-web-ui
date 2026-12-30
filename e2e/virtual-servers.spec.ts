@@ -2147,10 +2147,10 @@ test.describe("Virtual Servers page", () => {
     });
   });
 
-  test("loads an existing virtual server and updates details with component selections", async ({
+  test("loads an existing virtual server and saves details with changed source lists", async ({
     page,
   }) => {
-    let updatePayload: unknown = null;
+    let updatePayload: Record<string, unknown> | null = null;
     const editServer = {
       ...MOCK_VIRTUAL_SERVER,
       id: "edit-server-id",
@@ -2161,6 +2161,7 @@ test.describe("Virtual Servers page", () => {
       associatedToolIds: ["existing-tool-id"],
       associatedResources: ["existing-resource-id"],
       associatedPrompts: ["existing-prompt-id"],
+      associatedA2aAgents: [],
       teamId: "team-1",
     };
 
@@ -2168,27 +2169,35 @@ test.describe("Virtual Servers page", () => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ gateways: [MOCK_MCP_SERVER] }),
+        body: JSON.stringify({ gateways: [MOCK_MCP_SERVER, MOCK_MCP_SERVER_2] }),
       });
     });
     await page.route("**/tools?*", async (route) => {
+      const gatewayId = new URL(route.request().url()).searchParams.get("gateway_id");
       await route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
-          tools: [
-            { id: "existing-tool-id", name: "Existing Tool" },
-            { id: "new-tool-id", name: "New Tool" },
-          ],
+          tools:
+            gatewayId === MOCK_MCP_SERVER_2.id
+              ? [
+                  { id: "slack-tool-1", name: "Slack Tool 1" },
+                  { id: "slack-tool-2", name: "Slack Tool 2" },
+                ]
+              : [],
         }),
       });
     });
     await page.route("**/resources?*", async (route) => {
+      const gatewayId = new URL(route.request().url()).searchParams.get("gateway_id");
       await route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
-          resources: [{ id: "existing-resource-id", name: "Existing Resource" }],
+          resources:
+            gatewayId === MOCK_MCP_SERVER_2.id
+              ? [{ id: "slack-resource", name: "Slack Resource" }]
+              : [],
         }),
       });
     });
@@ -2196,9 +2205,23 @@ test.describe("Virtual Servers page", () => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ prompts: [{ id: "existing-prompt-id", name: "Existing Prompt" }] }),
+        body: JSON.stringify({ prompts: [] }),
       });
     });
+    const attached = {
+      tools: [{ id: "existing-tool-id", gatewayId: MOCK_MCP_SERVER.id }],
+      resources: [{ id: "existing-resource-id", gatewayId: MOCK_MCP_SERVER.id }],
+      prompts: [{ id: "existing-prompt-id", gatewayId: MOCK_MCP_SERVER.id }],
+    };
+    for (const kind of ["tools", "resources", "prompts"] as const) {
+      await page.route(`**/v1/virtual-servers/${editServer.id}/${kind}?*`, async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(attached[kind]),
+        });
+      });
+    }
     await page.route(`**/v1/virtual-servers/${editServer.id}`, async (route) => {
       if (route.request().method() === "PUT") {
         updatePayload = route.request().postDataJSON();
@@ -2221,13 +2244,15 @@ test.describe("Virtual Servers page", () => {
     await expect(page.getByRole("heading", { name: "Edit server" })).toBeVisible();
     await expect(page.getByLabel("Name")).toHaveValue("Existing server");
     await expect(page.getByRole("radio", { name: "Team" })).toBeChecked();
+    await expect(page.getByText("3 of 7 selected")).toBeVisible();
 
     await page.getByLabel("Name").fill("Updated server");
     await page.getByLabel("Virtual server description").fill("After edit");
-    await page.getByRole("button", { name: /github-mcp/ }).click();
-    await page.getByRole("checkbox", { name: "Select Existing Tool" }).uncheck();
-    await page.getByRole("checkbox", { name: "Select New Tool" }).check();
-    await page.getByRole("button", { name: "Submit" }).click();
+    await page.getByRole("button", { name: "Add or remove components" }).click();
+    await expect(page.getByRole("checkbox", { name: "Select github-mcp" })).toBeChecked();
+    await page.getByRole("checkbox", { name: "Select github-mcp" }).uncheck();
+    await page.getByRole("checkbox", { name: "Select slack-mcp" }).check();
+    await page.getByRole("button", { name: "Save changes" }).click();
 
     await expect.poll(() => updatePayload).not.toBeNull();
     expect(updatePayload).toMatchObject({
@@ -2236,11 +2261,56 @@ test.describe("Virtual Servers page", () => {
       tags: ["existing"],
       visibility: "team",
       oauth_enabled: false,
-      associated_tools: ["new-tool-id"],
-      associated_resources: ["existing-resource-id"],
-      associated_prompts: ["existing-prompt-id"],
+      associated_tools: ["slack-tool-1", "slack-tool-2"],
+      associated_resources: ["slack-resource"],
+      associated_prompts: [],
     });
+    expect(updatePayload).not.toHaveProperty("associated_a2a_agents");
     await expect(page).toHaveURL(/\/app\/gateways$/);
+  });
+
+  test("leaves unchanged source lists out of a details-only save", async ({ page }) => {
+    let updatePayload: Record<string, unknown> | null = null;
+    for (const kind of ["tools", "resources", "prompts"] as const) {
+      await page.route(
+        `**/v1/virtual-servers/${MOCK_VIRTUAL_SERVER.id}/${kind}?*`,
+        async (route) => {
+          await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+        },
+      );
+    }
+    await page.route(`**/v1/virtual-servers/${MOCK_VIRTUAL_SERVER.id}`, async (route) => {
+      if (route.request().method() === "PUT") {
+        updatePayload = route.request().postDataJSON();
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(MOCK_VIRTUAL_SERVER),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(MOCK_VIRTUAL_SERVER),
+      });
+    });
+
+    await page.goto(`/app/gateways/create-server?editServerId=${MOCK_VIRTUAL_SERVER.id}`);
+    await expect(page.getByRole("heading", { name: "Edit server" })).toBeVisible();
+    await page.getByLabel("Name").fill("Renamed server");
+    await page.getByRole("button", { name: "Save changes" }).click();
+
+    await expect.poll(() => updatePayload).not.toBeNull();
+    expect(updatePayload).toMatchObject({ name: "Renamed server" });
+    for (const key of [
+      "associated_tools",
+      "associated_resources",
+      "associated_prompts",
+      "associated_a2a_agents",
+    ]) {
+      expect(updatePayload).not.toHaveProperty(key);
+    }
   });
 
   test("shows edit load and update failures", async ({ page }) => {
@@ -2280,10 +2350,19 @@ test.describe("Virtual Servers page", () => {
       });
     });
 
+    for (const kind of ["tools", "resources", "prompts"] as const) {
+      await page.route(
+        `**/v1/virtual-servers/${MOCK_VIRTUAL_SERVER.id}/${kind}?*`,
+        async (route) => {
+          await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+        },
+      );
+    }
+
     await page.goto(`/app/gateways/create-server?editServerId=${MOCK_VIRTUAL_SERVER.id}`);
     await expect(page.getByRole("heading", { name: "Edit server" })).toBeVisible();
     await page.getByLabel("Name").fill("Rejected update");
-    await page.getByRole("button", { name: "Submit" }).click();
+    await page.getByRole("button", { name: "Save changes" }).click();
 
     await expect(page.getByRole("alert")).toHaveText("Update rejected");
     await expect(page).toHaveURL(

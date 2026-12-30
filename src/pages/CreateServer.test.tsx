@@ -6,7 +6,11 @@ import { createElement, type ComponentType } from "react";
 import { server } from "@/test/mocks/server";
 import { renderWithProviders } from "@/test/test-utils";
 import { AuthProvider } from "@/auth/AuthContext";
-import { createVirtualServer, updateVirtualServer } from "@/api/virtualServers";
+import {
+  createVirtualServer,
+  updateVirtualServer,
+  updateVirtualServerAssociations,
+} from "@/api/virtualServers";
 import { ApiError } from "@/api/client";
 import type { Tool } from "@/types/tool";
 import { CreateServer } from "./CreateServer";
@@ -152,10 +156,12 @@ vi.mock("@/router", () => ({
 vi.mock("@/api/virtualServers", () => ({
   createVirtualServer: vi.fn(),
   updateVirtualServer: vi.fn(),
+  updateVirtualServerAssociations: vi.fn(),
 }));
 
 const mockCreateVirtualServer = vi.mocked(createVirtualServer);
 const mockUpdateVirtualServer = vi.mocked(updateVirtualServer);
+const mockUpdateAssociations = vi.mocked(updateVirtualServerAssociations);
 const mockNavigate = routerMock.navigate;
 
 describe("CreateServer", () => {
@@ -171,6 +177,7 @@ describe("CreateServer", () => {
     mockNavigate.mockClear();
     mockCreateVirtualServer.mockReset();
     mockUpdateVirtualServer.mockReset();
+    mockUpdateAssociations.mockReset();
     mockCreateVirtualServer.mockResolvedValue({
       id: "server-1",
       name: "Research server",
@@ -951,7 +958,7 @@ describe("CreateServer", () => {
         expect(mockUpdateVirtualServer).not.toHaveBeenCalled();
       });
 
-      it("sends only the lists that changed, and never the agent list", async () => {
+      it("sends only the lists that changed from Add source, without details", async () => {
         const user = userEvent.setup();
         routerMock.path = "/app/gateways/create-server?editServerId=vs-1&step=sources";
         renderForm(<CreateServer />);
@@ -963,15 +970,72 @@ describe("CreateServer", () => {
         await user.click(beta);
         await user.click(screen.getByRole("button", { name: "Save changes" }));
 
-        await waitFor(() => expect(mockUpdateVirtualServer).toHaveBeenCalledOnce());
-        const [serverId, details] = mockUpdateVirtualServer.mock.lastCall!;
+        await waitFor(() => expect(mockUpdateAssociations).toHaveBeenCalledOnce());
+        const [serverId, lists] = mockUpdateAssociations.mock.lastCall!;
         expect(serverId).toBe("vs-1");
-        expect(details).toMatchObject({ name: "Research server", visibility: "public" });
-        expect(details.associatedTools).toEqual(["b-t1", "rest-1", "a2a-tool", "b-t2", "b-t3"]);
-        expect(details.associatedResources).toEqual([]);
-        expect(details.associatedPrompts).toBeUndefined();
-        expect(details.associatedA2aAgents).toBeUndefined();
+        expect(lists).toEqual({
+          tools: ["b-t1", "rest-1", "a2a-tool", "b-t2", "b-t3"],
+          resources: [],
+        });
+        expect(mockUpdateVirtualServer).not.toHaveBeenCalled();
         expect(mockNavigate).toHaveBeenCalledWith("/app/gateways");
+      });
+
+      it("saves nothing from Add source when no list changed", async () => {
+        const user = userEvent.setup();
+        routerMock.path = "/app/gateways/create-server?editServerId=vs-1&step=sources";
+        renderForm(<CreateServer />);
+
+        await screen.findByText("6 of 10 selected");
+        await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+        await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/app/gateways"));
+        expect(mockUpdateAssociations).not.toHaveBeenCalled();
+        expect(mockUpdateVirtualServer).not.toHaveBeenCalled();
+      });
+
+      it("reports REST tool and agent load failures", async () => {
+        server.use(
+          http.get("*/tools", ({ request }) => {
+            if (new URL(request.url).searchParams.get("gateway_id") !== "null") return;
+            return HttpResponse.json({ detail: "boom" }, { status: 500 });
+          }),
+          http.get("*/v1/a2a", () => HttpResponse.json({ detail: "down" }, { status: 500 })),
+        );
+        routerMock.path = "/app/gateways/create-server?editServerId=vs-1";
+        renderForm(<CreateServer />);
+
+        expect(await screen.findByText(/Could not load REST tools/)).toBeInTheDocument();
+        expect(await screen.findByText(/Could not load agents/)).toBeInTheDocument();
+      });
+
+      it("resets source choices when history switches to another server", async () => {
+        const user = userEvent.setup();
+        server.use(
+          http.get("*/v1/virtual-servers/vs-2", () =>
+            HttpResponse.json({ ...editedServer, id: "vs-2", name: "Other server" }),
+          ),
+          http.get("*/v1/virtual-servers/vs-2/tools", () => HttpResponse.json([])),
+          http.get("*/v1/virtual-servers/vs-2/resources", () => HttpResponse.json([])),
+          http.get("*/v1/virtual-servers/vs-2/prompts", () => HttpResponse.json([])),
+        );
+        routerMock.path = "/app/gateways/create-server?editServerId=vs-1";
+        const { rerender } = renderForm(<CreateServer />);
+
+        await user.click(await screen.findByRole("button", { name: "Add or remove components" }));
+        await user.click(await screen.findByRole("checkbox", { name: "Select gamma" }));
+        expect(screen.getByRole("checkbox", { name: "Select gamma" })).toBeChecked();
+
+        routerMock.path = "/app/gateways/create-server?editServerId=vs-2";
+        rerender(
+          <AuthProvider>
+            <CreateServer />
+          </AuthProvider>,
+        );
+
+        expect(await screen.findByDisplayValue("Other server")).toBeInTheDocument();
+        await user.click(await screen.findByRole("button", { name: "Add or remove components" }));
+        expect(await screen.findByRole("checkbox", { name: "Select gamma" })).not.toBeChecked();
       });
 
       it("shows the selected count while the components section is collapsed", async () => {

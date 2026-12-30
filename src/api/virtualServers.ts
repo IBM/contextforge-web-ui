@@ -152,6 +152,21 @@ export function updateVirtualServerComponents(
 }
 
 /**
+ * Replace only the given component lists (partial PUT; other fields are kept).
+ */
+export function updateVirtualServerAssociations(
+  serverId: string,
+  lists: Partial<Record<"tools" | "resources" | "prompts", string[]>>,
+): Promise<VirtualServer> {
+  const payload: Record<string, string[]> = {};
+  for (const kind of ["tools", "resources", "prompts"] as const) {
+    const ids = lists[kind];
+    if (ids !== undefined) payload[ASSOCIATION_FIELDS[kind]] = ids;
+  }
+  return api.put<VirtualServer>(`/v1/virtual-servers/${encodeURIComponent(serverId)}`, payload);
+}
+
+/**
  * Test whether a virtual server's own MCP endpoint speaks MCP via a protocol handshake.
  *
  * Unlike the gateway-scoped {@link serversApi.testHandshake}, the target isn't a

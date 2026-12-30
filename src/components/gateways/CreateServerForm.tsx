@@ -47,7 +47,8 @@ export function CreateServerForm({
   submitLabel,
   isSubmitting = false,
   submitError,
-  secondarySubmit,
+  formId,
+  hideActions = false,
   children,
 }: {
   initialValues?: CreateServerFormInitialValues;
@@ -58,7 +59,9 @@ export function CreateServerForm({
   submitLabel?: string;
   isSubmitting?: boolean;
   submitError?: string | null;
-  secondarySubmit?: { label: string; onSubmit: (details: CreateServerDetails) => void };
+  formId?: string;
+  /** Leaves out Cancel and submit, for a page that renders its own. */
+  hideActions?: boolean;
   children?: ReactNode;
 }) {
   const intl = useIntl();
@@ -96,17 +99,11 @@ export function CreateServerForm({
     submitLabel ?? intl.formatMessage({ id: "gateways.createServer.continue" });
   const displayedSubmitError = submitError ?? errors.submit;
 
-  const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    const submitter = (event.nativeEvent as SubmitEvent).submitter;
-    const useSecondary =
-      secondarySubmit && submitter instanceof HTMLButtonElement && submitter.value === "secondary";
-    handleSubmit(event, useSecondary ? secondarySubmit.onSubmit : onSuccess);
-  };
-
   return (
     <form
-      className="rounded-xl border border-border bg-card p-6 shadow-sm dark:border-floating-border dark:inset-shadow-highlight"
-      onSubmit={onSubmit}
+      id={formId}
+      className="rounded-xl border border-border bg-card p-6 shadow-xs dark:border-floating-border dark:inset-shadow-highlight"
+      onSubmit={(event) => handleSubmit(event, onSuccess)}
       noValidate
     >
       <div className="space-y-4">
@@ -299,26 +296,16 @@ export function CreateServerForm({
 
       {children && <div className="mt-6">{children}</div>}
 
-      <div className="mt-6 flex items-center justify-end gap-3">
-        <Button type="button" variant="ghost" size="sm" onClick={onCancel} className="text-xs">
-          {intl.formatMessage({ id: "common.button.cancel" })}
-        </Button>
-        {secondarySubmit && (
-          <Button
-            type="submit"
-            value="secondary"
-            variant="secondary"
-            size="sm"
-            disabled={isSubmitting}
-            className="text-xs"
-          >
-            {secondarySubmit.label}
+      {!hideActions && (
+        <div className="mt-6 flex items-center justify-end gap-3">
+          <Button type="button" variant="ghost" size="sm" onClick={onCancel} className="text-xs">
+            {intl.formatMessage({ id: "common.button.cancel" })}
           </Button>
-        )}
-        <Button type="submit" size="sm" disabled={isSubmitting} className="text-xs">
-          {resolvedSubmitLabel}
-        </Button>
-      </div>
+          <Button type="submit" size="sm" disabled={isSubmitting} className="text-xs">
+            {resolvedSubmitLabel}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

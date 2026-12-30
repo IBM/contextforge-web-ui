@@ -72,6 +72,7 @@ const componentMockState = vi.hoisted(() => ({
   capturedProps: null as MockCreateServerFormProps | null,
   mockSourceSelection: false,
   capturedSourceSelectionProps: null as MockSourceSelectionProps | null,
+  mockMCPServerForm: false,
 }));
 
 const routerMock = vi.hoisted(() => ({
@@ -122,6 +123,24 @@ vi.mock("@/components/gateways/SourceSelection", async (importOriginal) => {
   };
 });
 
+vi.mock("@/components/mcp-servers/MCPServerForm", async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>;
+  type Props = { onSuccess?: (created?: { id: string; name: string }) => void };
+  return {
+    ...actual,
+    MCPServerForm: (props: Props) => {
+      if (componentMockState.mockMCPServerForm) {
+        return (
+          <button type="button" onClick={() => props.onSuccess?.({ id: "gw-d", name: "delta" })}>
+            Finish connecting
+          </button>
+        );
+      }
+      return createElement(actual.MCPServerForm as ComponentType<Props>, props);
+    },
+  };
+});
+
 vi.mock("@/router", () => ({
   useRouter: () => ({
     navigate: routerMock.navigate,
@@ -145,6 +164,7 @@ describe("CreateServer", () => {
     componentMockState.capturedProps = null;
     componentMockState.mockSourceSelection = false;
     componentMockState.capturedSourceSelectionProps = null;
+    componentMockState.mockMCPServerForm = false;
     routerMock.path = "/app/gateways/create-server";
     authState.hasPermission.mockReturnValue(true);
     authState.permissionsLoading = false;
@@ -681,6 +701,17 @@ describe("CreateServer", () => {
     }
   });
   describe("Edit Mode", () => {
+    beforeEach(() => {
+      server.use(
+        http.get("*/v1/virtual-servers/:id/tools", () => HttpResponse.json([])),
+        http.get("*/v1/virtual-servers/:id/resources", () => HttpResponse.json([])),
+        http.get("*/v1/virtual-servers/:id/prompts", () => HttpResponse.json([])),
+        http.get("*/v1/mcp-servers", () => HttpResponse.json({ gateways: [] })),
+        http.get("*/v1/a2a", () => HttpResponse.json([])),
+        http.get("*/tools", () => HttpResponse.json([])),
+      );
+    });
+
     it("renders loading state initially in edit mode", () => {
       routerMock.path = "/app/gateways/create-server?editServerId=gateway-1";
 
@@ -934,17 +965,45 @@ describe("CreateServer", () => {
         expect(mockNavigate).toHaveBeenCalledWith("/app/gateways");
       });
 
-      it("saves details alone from the details step, and continues to sources", async () => {
-        const user = userEvent.setup();
+      it("shows the selected count while the components section is collapsed", async () => {
         routerMock.path = "/app/gateways/create-server?editServerId=vs-1";
         renderForm(<CreateServer />);
 
         await screen.findByRole("heading", { name: "Edit server" });
-        await user.click(screen.getByRole("button", { name: "Continue" }));
-        expect(await screen.findByRole("checkbox", { name: "Select alpha" })).toBeChecked();
+        expect(await screen.findByText("6 of 10 selected")).toBeInTheDocument();
+        expect(screen.queryByRole("checkbox", { name: "Select alpha" })).not.toBeInTheDocument();
+      });
 
-        await user.click(screen.getByRole("button", { name: "Back" }));
-        await user.click(await screen.findByRole("button", { name: "Save" }));
+      it("saves details and changed lists from one screen", async () => {
+        const user = userEvent.setup();
+        routerMock.path = "/app/gateways/create-server?editServerId=vs-1";
+        renderForm(<CreateServer />);
+
+        await user.click(
+          await screen.findByRole("button", { name: "Tools, resources, prompts, and agents" }),
+        );
+        await user.click(await screen.findByRole("checkbox", { name: "Select alpha" }));
+        const name = screen.getByRole("textbox", { name: /Name/ });
+        await user.clear(name);
+        await user.type(name, "Renamed");
+        await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+        await waitFor(() => expect(mockUpdateVirtualServer).toHaveBeenCalledOnce());
+        const details = mockUpdateVirtualServer.mock.lastCall![1];
+        expect(details.name).toBe("Renamed");
+        expect(details.associatedTools).toEqual(["b-t1", "rest-1", "a2a-tool"]);
+        expect(details.associatedResources).toEqual([]);
+        expect(details.associatedPrompts).toBeUndefined();
+        expect(details.associatedA2aAgents).toBeUndefined();
+      });
+
+      it("saves details alone when no source changed", async () => {
+        const user = userEvent.setup();
+        routerMock.path = "/app/gateways/create-server?editServerId=vs-1";
+        renderForm(<CreateServer />);
+
+        await screen.findByText("6 of 10 selected");
+        await user.click(screen.getByRole("button", { name: "Save changes" }));
 
         await waitFor(() => expect(mockUpdateVirtualServer).toHaveBeenCalledOnce());
         const details = mockUpdateVirtualServer.mock.lastCall![1];
@@ -954,17 +1013,64 @@ describe("CreateServer", () => {
         expect(details.associatedPrompts).toBeUndefined();
       });
 
-      it("keeps the user on the details step when saving fails", async () => {
+      it("stays on the page when saving fails", async () => {
         const user = userEvent.setup();
         mockUpdateVirtualServer.mockRejectedValueOnce(new Error("Update failed"));
         routerMock.path = "/app/gateways/create-server?editServerId=vs-1";
         renderForm(<CreateServer />);
 
-        await screen.findByRole("heading", { name: "Edit server" });
-        await user.click(screen.getByRole("button", { name: "Save" }));
+        await screen.findByText("6 of 10 selected");
+        await user.click(screen.getByRole("button", { name: "Save changes" }));
 
         expect(await screen.findByText("Update failed")).toBeInTheDocument();
         expect(mockNavigate).not.toHaveBeenCalledWith("/app/gateways");
+      });
+
+      it("checks a newly connected MCP server and keeps unsaved details", async () => {
+        const user = userEvent.setup();
+        componentMockState.mockMCPServerForm = true;
+        routerMock.path = "/app/gateways/create-server?editServerId=vs-1";
+        renderForm(<CreateServer />);
+
+        await screen.findByText("6 of 10 selected");
+        const name = screen.getByRole("textbox", { name: /Name/ });
+        await user.clear(name);
+        await user.type(name, "Renamed");
+
+        server.use(
+          http.get("*/v1/mcp-servers", () =>
+            HttpResponse.json({
+              gateways: [
+                {
+                  id: "gw-d",
+                  name: "delta",
+                  enabled: true,
+                  reachable: true,
+                  toolCount: 2,
+                  resourceCount: 0,
+                  promptCount: 0,
+                },
+              ],
+            }),
+          ),
+          http.get("*/tools", ({ request }) => {
+            const gatewayId = new URL(request.url).searchParams.get("gateway_id");
+            return HttpResponse.json(gatewayId === "gw-d" ? [{ id: "d-t1" }, { id: "d-t2" }] : []);
+          }),
+        );
+        await user.click(screen.getByRole("button", { name: "Connect new source" }));
+        await user.click(screen.getByRole("button", { name: /MCP server/ }));
+        await user.click(await screen.findByRole("button", { name: "Finish connecting" }));
+
+        expect(await screen.findByText("MCP server: delta")).toBeInTheDocument();
+        expect(await screen.findByText("3 of 3 selected")).toBeInTheDocument();
+        expect(screen.getByRole("textbox", { name: /Name/ })).toHaveValue("Renamed");
+
+        await user.click(screen.getByRole("button", { name: "Save changes" }));
+        await waitFor(() => expect(mockUpdateVirtualServer).toHaveBeenCalledOnce());
+        const details = mockUpdateVirtualServer.mock.lastCall![1];
+        expect(details.name).toBe("Renamed");
+        expect(details.associatedTools).toEqual(expect.arrayContaining(["d-t1", "d-t2"]));
       });
     });
   });

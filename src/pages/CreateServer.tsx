@@ -6,6 +6,12 @@ import { useAuth } from "@/auth/useAuth";
 import { MCPIcon } from "@/components/icons/MCPIcon";
 import { CreateServerForm } from "@/components/gateways/CreateServerForm";
 import { SourceSelection } from "@/components/gateways/SourceSelection";
+import { SourceList, type SourceSelectionChange } from "@/components/gateways/SourceList";
+import { SourcePanel } from "@/components/gateways/SourcePanel";
+import { ConnectSourceCards } from "@/components/gateways/ConnectSourceCards";
+import { useSourceOptions } from "@/components/gateways/useSourceOptions";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
 import { ConnectAgentForm } from "@/components/agents/ConnectAgentForm";
 import { MCPServerForm } from "@/components/mcp-servers/MCPServerForm";
 import type { ActionCard, CreateServerDetails } from "@/components/gateways/types";
@@ -27,9 +33,16 @@ import type { VirtualServer, VirtualServerTag } from "@/types/server";
 const EDIT_SERVER_ID_QUERY_PARAM = "editServerId";
 const STEP_QUERY_PARAM = "step";
 const COMPONENT_PAGE_SIZE = 100;
+const EDIT_FORM_ID = "edit-server-form";
 
 type CreateServerStep = "details" | "sources";
 type ConnectingSource = "mcpServer" | "agent";
+
+interface ConnectedSource {
+  type: ConnectingSource;
+  id: string;
+  name: string;
+}
 
 interface ComponentItem {
   id: string;
@@ -212,9 +225,8 @@ function SourcesLoadingStatus({ message }: { message: string }) {
   );
 }
 
-function useAttachedComponents(serverId: string | null, enabledForStep: boolean) {
-  const basePath =
-    serverId && enabledForStep ? `/v1/virtual-servers/${encodeURIComponent(serverId)}` : null;
+function useAttachedComponents(serverId: string | null) {
+  const basePath = serverId ? `/v1/virtual-servers/${encodeURIComponent(serverId)}` : null;
   const enabled = Boolean(basePath);
   const tools = useQuery<ComponentListResponse<AttachedComponent>>(
     basePath && `${basePath}/tools?include_inactive=true`,
@@ -243,8 +255,48 @@ function useAttachedComponents(serverId: string | null, enabledForStep: boolean)
     bySource,
     counts,
     isLoading: tools.isLoading || resources.isLoading || prompts.isLoading,
+    loaded: tools.data !== undefined && resources.data !== undefined && prompts.data !== undefined,
     error: tools.error ?? resources.error ?? prompts.error,
   };
+}
+
+/** Remounted after a connect, so the new source is fetched. */
+function EditSourcesPanel(props: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  attachedMCPServerCounts: Record<string, number>;
+  initialSelectedMCPServerIds: string[];
+  initialDeselectedMCPServerIds: string[];
+  initialSelectedAgentIds: string[];
+  initialSelectedToolIds: string[];
+  initialSelectedNames: Record<string, string>;
+  onSelectSources: (change: SourceSelectionChange) => void;
+}) {
+  const intl = useIntl();
+  const options = useSourceOptions({
+    enabled: true,
+    associatedMCPServerIds: [],
+    associatedA2aAgents: [],
+  });
+
+  return (
+    <>
+      <SourceList
+        {...props}
+        options={options}
+        label={intl.formatMessage({ id: "gateways.editServer.components" })}
+        panelId="edit-server-components"
+        alwaysShowCount
+        elevated
+        agentsReadOnly
+      />
+      {!options.mcpServersLoading && options.mcpServersError && (
+        <p role="alert" className="text-xsm text-destructive">
+          {options.mcpServersError.message}
+        </p>
+      )}
+    </>
+  );
 }
 
 export function CreateServer() {
@@ -281,8 +333,11 @@ export function CreateServer() {
   } = useQuery<VirtualServer>(editServerPath, {
     enabled: Boolean(editServerPath),
   });
-  const [sourcesVisited, setSourcesVisited] = useState(step === "sources");
-  const attached = useAttachedComponents(editServerId, sourcesVisited);
+  const attached = useAttachedComponents(editingServer ? editServerId : null);
+  const [connectedSources, setConnectedSources] = useState<ConnectedSource[]>([]);
+  const [sourceListKey, setSourceListKey] = useState(0);
+  const [connectPanelOpen, setConnectPanelOpen] = useState(false);
+  const [componentsPanelOpen, setComponentsPanelOpen] = useState(false);
   const originalAssociations = useMemo(
     (): ComponentSelection => ({
       tools: uniqueStrings(editingServer?.associatedToolIds ?? []),
@@ -299,10 +354,6 @@ export function CreateServer() {
     () => uniqueStrings(editingServer?.associatedA2aAgents ?? []),
     [editingServer?.associatedA2aAgents],
   );
-
-  useEffect(() => {
-    if (step === "sources") setSourcesVisited(true);
-  }, [step]);
 
   useEffect(() => {
     if (!editingServer?.id) return;
@@ -441,7 +492,11 @@ export function CreateServer() {
     }
   };
 
-  if (isEditMode && editServerLoading) {
+  const editReady =
+    !editingServer ||
+    ((attached.loaded || Boolean(attached.error)) && editSelectionId === editingServer.id);
+
+  if (isEditMode && (editServerLoading || (editingServer && !editReady))) {
     return (
       <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-6 py-10">
         <SourcesLoadingStatus message={intl.formatMessage({ id: "common.loading" })} />
@@ -508,14 +563,6 @@ export function CreateServer() {
         </main>
       );
     }
-    if (!sourcesVisited || attached.isLoading || editSelectionId !== editingServer.id) {
-      return (
-        <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-6 py-10">
-          <SourcesLoadingStatus message={intl.formatMessage({ id: "common.loading" })} />
-        </main>
-      );
-    }
-
     return (
       <main className="px-6 py-10">
         <SourceSelection
@@ -585,33 +632,161 @@ export function CreateServer() {
     );
   }
 
+  if (isEditMode && editingServer) {
+    const handleConnected = (type: ConnectingSource, created?: { id: string; name: string }) => {
+      setConnectingSource(null);
+      if (!created) return;
+      setConnectedSources((current) => [...current, { type, ...created }]);
+      setConnectPanelOpen(false);
+      if (type === "mcpServer") {
+        setSelectedSourceIds((current) => uniqueStrings([...current, created.id]));
+        setDeselectedSourceIds((current) => current.filter((id) => id !== created.id));
+        setSelectedSourceNames((current) => ({ ...current, [created.id]: created.name }));
+      }
+      setSourceListKey((key) => key + 1);
+    };
+    const connectedSummary = connectedSources
+      .map((source) =>
+        intl.formatMessage(
+          { id: "gateways.editServer.connectedSource" },
+          {
+            type: intl.formatMessage({
+              id:
+                source.type === "mcpServer"
+                  ? "gateways.action.mcpServer.title"
+                  : "gateways.action.aiAgent.title",
+            }),
+            name: source.name,
+          },
+        ),
+      )
+      .join(", ");
+
+    return (
+      <>
+        {connectingSource && (
+          <main className="px-6 py-10">
+            {connectingSource === "mcpServer" ? (
+              <MCPServerForm
+                isOpen
+                exposeAfterCreate={false}
+                onToggle={() => setConnectingSource(null)}
+                onSuccess={(created) => handleConnected("mcpServer", created)}
+              />
+            ) : (
+              <ConnectAgentForm
+                onCancel={() => setConnectingSource(null)}
+                onCreated={(agent) =>
+                  handleConnected(
+                    "agent",
+                    agent?.id ? { id: agent.id, name: agent.name ?? agent.id } : undefined,
+                  )
+                }
+              />
+            )}
+          </main>
+        )}
+        <main
+          hidden={Boolean(connectingSource)}
+          className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-6 py-10"
+        >
+          <div className="w-full max-w-[52rem] space-y-6">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate("/app/gateways")}
+              className="h-6 gap-2 px-0 text-xs font-medium text-foreground hover:bg-transparent hover:text-foreground"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              {intl.formatMessage({ id: "common.button.back" })}
+            </Button>
+            <div className="space-y-5">
+              <CreateServerForm
+                key={editingServer.id}
+                formId={EDIT_FORM_ID}
+                hideActions
+                initialValues={serverDetails ?? editInitialValues}
+                title={intl.formatMessage({ id: "gateways.editServer.title" })}
+                description={intl.formatMessage({ id: "gateways.editServer.description" })}
+                isSubmitting={isUpdating}
+                submitError={updateError}
+                onCancel={() => navigate("/app/gateways")}
+                onSuccess={(details) => void handleUpdateServer(details)}
+              />
+              <SourcePanel
+                label={intl.formatMessage({ id: "gateways.editServer.connectNewSource" })}
+                open={connectPanelOpen}
+                onToggle={() => setConnectPanelOpen((open) => !open)}
+                panelId="edit-server-connect"
+                elevated
+                summary={connectedSummary || undefined}
+              >
+                <div className="pt-1 pr-2 pl-1">
+                  <ConnectSourceCards actionCards={actionCards.slice(0, 2)} />
+                </div>
+              </SourcePanel>
+              {attached.error ? (
+                <p role="alert" className="text-xsm text-destructive">
+                  {attached.error.message}
+                </p>
+              ) : (
+                <EditSourcesPanel
+                  key={sourceListKey}
+                  open={componentsPanelOpen}
+                  onOpenChange={setComponentsPanelOpen}
+                  attachedMCPServerCounts={attached.counts}
+                  initialSelectedMCPServerIds={selectedSourceIds}
+                  initialDeselectedMCPServerIds={deselectedSourceIds}
+                  initialSelectedAgentIds={selectedAgentIds}
+                  initialSelectedToolIds={selectedToolIds}
+                  initialSelectedNames={selectedSourceNames}
+                  onSelectSources={(change) => {
+                    setSelectedSourceIds(change.selectedMCPServerIds);
+                    setDeselectedSourceIds(change.deselectedMCPServerIds);
+                    setSelectedSourceNames(change.namesById);
+                    setSelectedToolIds(change.selectedToolIds);
+                  }}
+                />
+              )}
+            </div>
+            <div className="flex items-center justify-end gap-3">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/app/gateways")}
+                className="text-xs"
+              >
+                {intl.formatMessage({ id: "common.button.cancel" })}
+              </Button>
+              <Button
+                type="submit"
+                form={EDIT_FORM_ID}
+                size="sm"
+                disabled={isUpdating}
+                className="text-xs"
+              >
+                {intl.formatMessage({
+                  id: isUpdating ? "common.button.saving" : "gateways.editServer.saveChanges",
+                })}
+              </Button>
+            </div>
+          </div>
+        </main>
+      </>
+    );
+  }
+
   return (
     <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-6 py-10">
       <div className="w-full max-w-[56rem] space-y-5">
         <CreateServerForm
-          key={isEditMode ? editingServer?.id : "create-server"}
-          initialValues={serverDetails ?? editInitialValues ?? undefined}
-          title={isEditMode ? intl.formatMessage({ id: "gateways.editServer.title" }) : undefined}
-          description={
-            isEditMode ? intl.formatMessage({ id: "gateways.editServer.description" }) : undefined
-          }
-          isSubmitting={isEditMode ? isUpdating : false}
-          submitError={isEditMode ? updateError : undefined}
-          secondarySubmit={
-            isEditMode
-              ? {
-                  label: intl.formatMessage({
-                    id: isUpdating ? "common.button.saving" : "common.button.save",
-                  }),
-                  onSubmit: (details) => void handleUpdateServer(details),
-                }
-              : undefined
-          }
+          initialValues={serverDetails ?? undefined}
           onCancel={() => navigate("/app/gateways")}
           onSuccess={(details) => {
             setServerDetails(details);
             setCreateError(null);
-            setUpdateError(null);
             setStep("sources");
           }}
         />

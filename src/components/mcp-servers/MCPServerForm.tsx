@@ -30,7 +30,7 @@ interface MCPServerFormProps {
   isOpen: boolean;
   onToggle: () => void;
   serverId?: string;
-  onSuccess?: () => void;
+  onSuccess?: (created?: { id: string; name: string }) => void;
   /** Offer the expose-components step after a server is created. */
   exposeAfterCreate?: boolean;
 }
@@ -167,7 +167,8 @@ export function MCPServerForm({
       } else {
         // Edit mode, or a create that skips the expose step.
         if (onSuccess) {
-          onSuccess();
+          const createdId = serverId ? undefined : (response as { id?: string } | undefined)?.id;
+          onSuccess(createdId ? { id: createdId, name } : undefined);
         } else {
           onToggle();
         }

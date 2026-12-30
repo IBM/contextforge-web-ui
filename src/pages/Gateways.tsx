@@ -279,8 +279,9 @@ export function Gateways() {
     setIsDetailsPanelOpen(true);
   };
 
-  const openEditPanel = (server: VirtualServer) => {
+  const openEditPanel = (server: VirtualServer, step?: "sources") => {
     const params = new URLSearchParams({ [EDIT_SERVER_ID_QUERY_PARAM]: server.id });
+    if (step) params.set("step", step);
     navigate(`${CREATE_SERVER_PATH}?${params.toString()}`);
   };
 
@@ -386,7 +387,7 @@ export function Gateways() {
                 0,
               )}
               onViewDetails={openDetailsPanel}
-              onAddComponents={openEditPanel}
+              onAddComponents={(server) => openEditPanel(server, "sources")}
               onEdit={openEditPanel}
               onToggleStatus={handleToggleStatus}
               onDelete={handleDelete}
@@ -437,7 +438,7 @@ export function Gateways() {
           server={detailsServer}
           open={isDetailsPanelOpen}
           onClose={() => setIsDetailsPanelOpen(false)}
-          onAddSources={(server) => openEditPanel(server)}
+          onAddSources={(server) => openEditPanel(server, "sources")}
           onServerUpdated={handleServerUpdated}
         />
       )}

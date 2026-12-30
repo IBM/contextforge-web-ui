@@ -61,6 +61,7 @@ function getVisibilityConfig(visibility: SourceVisibility) {
 interface SourceRowProps {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
   selectLabel: string;
   name: string;
   icon: ReactNode;
@@ -72,6 +73,7 @@ interface SourceRowProps {
 export function SourceRow({
   checked,
   onCheckedChange,
+  disabled,
   selectLabel,
   name,
   icon,
@@ -90,6 +92,7 @@ export function SourceRow({
         id={checkboxId}
         checked={checked}
         onCheckedChange={(value) => onCheckedChange(value === true)}
+        disabled={disabled}
         aria-label={selectLabel}
         className={ROW_CHECKBOX_CLASS}
       />
@@ -173,10 +176,12 @@ export function AgentSourceRow({
   agent,
   checked,
   onCheckedChange,
+  disabled,
 }: {
   agent: ListedAgent;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
 }) {
   const intl = useIntl();
   const skillCount = agent.skills?.length ?? 0;
@@ -186,6 +191,7 @@ export function AgentSourceRow({
     <SourceRow
       checked={checked}
       onCheckedChange={onCheckedChange}
+      disabled={disabled}
       selectLabel={intl.formatMessage({ id: "gateways.source.selectSource" }, { name: agent.name })}
       name={agent.name}
       icon={<Bot className="size-3.5" aria-hidden="true" />}

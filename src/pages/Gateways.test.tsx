@@ -672,7 +672,7 @@ describe("Gateways", () => {
     await user.click(screen.getByRole("button", { name: "Add sources and components" }));
 
     expect(mockNavigate).toHaveBeenCalledWith(
-      "/app/gateways/create-server?editServerId=gateway-empty",
+      "/app/gateways/create-server?editServerId=gateway-empty&step=sources",
     );
   });
 
@@ -832,7 +832,7 @@ describe("Gateways", () => {
     expect(drawerAddSourcesButton).toBeInTheDocument();
     await user.click(drawerAddSourcesButton);
     expect(mockNavigate).toHaveBeenCalledWith(
-      "/app/gateways/create-server?editServerId=gateway%2F1%3Fmode%3Ddetail",
+      "/app/gateways/create-server?editServerId=gateway%2F1%3Fmode%3Ddetail&step=sources",
     );
     expect(screen.queryByRole("button", { name: "Add components" })).not.toBeInTheDocument();
 

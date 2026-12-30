@@ -8,6 +8,22 @@ import type { ActionCard } from "@/components/gateways/types";
 import { server } from "@/test/mocks/server";
 import { renderWithProviders } from "@/test/test-utils";
 
+function change(
+  selectedMCPServerIds: string[],
+  namesById: Record<string, string>,
+  selectedAgentIds: string[],
+  selectedToolIds: string[],
+  deselectedMCPServerIds: string[] = [],
+) {
+  return {
+    selectedMCPServerIds,
+    deselectedMCPServerIds,
+    namesById,
+    selectedAgentIds,
+    selectedToolIds,
+  };
+}
+
 const authState = vi.hoisted(() => ({
   hasPermission: vi.fn<(permission: string) => boolean>(() => true),
   permissionsLoading: false,
@@ -121,9 +137,9 @@ describe("SourceSelection", () => {
       <SourceSelection
         actionCards={actionCards}
         associatedMCPServerIds={["already-attached"]}
-        createServerActions={{
+        actions={{
           onBack: vi.fn(),
-          onSkip: vi.fn(),
+          onSubmit: vi.fn(),
         }}
       />,
     );
@@ -165,9 +181,9 @@ describe("SourceSelection", () => {
     renderWithProviders(
       <SourceSelection
         actionCards={actionCards}
-        createServerActions={{
+        actions={{
           onBack: vi.fn(),
-          onSkip: vi.fn(),
+          onSubmit: vi.fn(),
         }}
       />,
     );
@@ -191,9 +207,9 @@ describe("SourceSelection", () => {
     renderWithProviders(
       <SourceSelection
         actionCards={actionCards}
-        createServerActions={{
+        actions={{
           onBack: vi.fn(),
-          onSkip: vi.fn(),
+          onSubmit: vi.fn(),
         }}
       />,
     );
@@ -219,7 +235,7 @@ describe("SourceSelection", () => {
     renderWithProviders(
       <SourceSelection
         actionCards={actionCards}
-        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+        actions={{ onBack: vi.fn(), onSubmit: vi.fn() }}
       />,
     );
 
@@ -271,7 +287,7 @@ describe("SourceSelection", () => {
     renderWithProviders(
       <SourceSelection
         actionCards={actionCards}
-        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+        actions={{ onBack: vi.fn(), onSubmit: vi.fn() }}
       />,
     );
     await user.click(
@@ -420,7 +436,7 @@ describe("SourceSelection", () => {
     renderWithProviders(
       <SourceSelection
         actionCards={actionCards}
-        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+        actions={{ onBack: vi.fn(), onSubmit: vi.fn() }}
       />,
     );
 
@@ -473,7 +489,7 @@ describe("SourceSelection", () => {
     renderWithProviders(
       <SourceSelection
         actionCards={actionCards}
-        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+        actions={{ onBack: vi.fn(), onSubmit: vi.fn() }}
       />,
     );
 
@@ -516,7 +532,7 @@ describe("SourceSelection", () => {
       <SourceSelection
         actionCards={actionCards}
         onSelectSources={onSelectSources}
-        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+        actions={{ onBack: vi.fn(), onSubmit: vi.fn() }}
       />,
     );
 
@@ -528,11 +544,11 @@ describe("SourceSelection", () => {
     await screen.findByText("alpha");
     await user.click(screen.getByRole("checkbox", { name: "Select alpha" }));
 
-    expect(onSelectSources).toHaveBeenCalledWith(["s-1"], { "s-1": "alpha" }, [], []);
+    expect(onSelectSources).toHaveBeenCalledWith(change(["s-1"], { "s-1": "alpha" }, [], []));
 
     await user.click(screen.getByText("alpha"));
     expect(screen.getByRole("checkbox", { name: "Select alpha" })).not.toBeChecked();
-    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, [], []);
+    expect(onSelectSources).toHaveBeenLastCalledWith(change([], {}, [], []));
   });
 
   it("keeps the name of a selected source that has dropped out of the list", async () => {
@@ -554,7 +570,7 @@ describe("SourceSelection", () => {
       <SourceSelection
         actionCards={actionCards}
         onSelectSources={onSelectSources}
-        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+        actions={{ onBack: vi.fn(), onSubmit: vi.fn() }}
       />,
     );
 
@@ -572,7 +588,7 @@ describe("SourceSelection", () => {
         actionCards={actionCards}
         associatedMCPServerIds={["s-2"]}
         onSelectSources={onSelectSources}
-        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+        actions={{ onBack: vi.fn(), onSubmit: vi.fn() }}
       />,
     );
     expect(screen.queryByText("beta")).not.toBeInTheDocument();
@@ -580,10 +596,7 @@ describe("SourceSelection", () => {
     await user.click(screen.getByRole("checkbox", { name: "Select alpha" }));
 
     expect(onSelectSources).toHaveBeenLastCalledWith(
-      ["s-2", "s-1"],
-      { "s-1": "alpha", "s-2": "beta" },
-      [],
-      [],
+      change(["s-2", "s-1"], { "s-1": "alpha", "s-2": "beta" }, [], []),
     );
   });
 
@@ -618,7 +631,7 @@ describe("SourceSelection", () => {
         initialSelectedAgentIds={["a-1"]}
         initialSelectedNames={{ "s-1": "alpha" }}
         onSelectSources={onSelectSources}
-        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+        actions={{ onBack: vi.fn(), onSubmit: vi.fn() }}
       />,
     );
     await user.click(
@@ -631,7 +644,7 @@ describe("SourceSelection", () => {
     expect(screen.getByRole("checkbox", { name: "Select router agent" })).toBeChecked();
 
     await user.click(screen.getByRole("checkbox", { name: "Select router agent" }));
-    expect(onSelectSources).toHaveBeenLastCalledWith(["s-1"], { "s-1": "alpha" }, [], []);
+    expect(onSelectSources).toHaveBeenLastCalledWith(change(["s-1"], { "s-1": "alpha" }, [], []));
   });
 
   it("lists unassociated agents beside MCP servers and reports the selected agent ids", async () => {
@@ -668,7 +681,7 @@ describe("SourceSelection", () => {
         actionCards={actionCards}
         associatedA2aAgents={["a-2"]}
         onSelectSources={onSelectSources}
-        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+        actions={{ onBack: vi.fn(), onSubmit: vi.fn() }}
       />,
     );
 
@@ -687,7 +700,7 @@ describe("SourceSelection", () => {
 
     await user.click(screen.getByRole("checkbox", { name: "Select router agent" }));
 
-    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, ["a-1"], []);
+    expect(onSelectSources).toHaveBeenLastCalledWith(change([], {}, ["a-1"], []));
     expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
   });
 
@@ -738,7 +751,7 @@ describe("SourceSelection", () => {
     renderWithProviders(
       <SourceSelection
         actionCards={actionCards}
-        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+        actions={{ onBack: vi.fn(), onSubmit: vi.fn() }}
       />,
     );
 
@@ -774,7 +787,7 @@ describe("SourceSelection", () => {
     renderWithProviders(
       <SourceSelection
         actionCards={actionCards}
-        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+        actions={{ onBack: vi.fn(), onSubmit: vi.fn() }}
       />,
     );
 
@@ -830,7 +843,7 @@ describe("SourceSelection", () => {
       <SourceSelection
         actionCards={actionCards}
         onSelectSources={onSelectSources}
-        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+        actions={{ onBack: vi.fn(), onSubmit: vi.fn() }}
       />,
     );
 
@@ -858,19 +871,19 @@ describe("SourceSelection", () => {
 
     await user.click(within(tools).getByRole("checkbox", { name: "Select list_issues" }));
     expect(githubGroup).toHaveAttribute("data-state", "indeterminate");
-    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, [], ["t-1"]);
+    expect(onSelectSources).toHaveBeenLastCalledWith(change([], {}, [], ["t-1"]));
     expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
 
     await user.click(githubGroup);
     expect(githubGroup).toBeChecked();
-    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, [], ["t-1", "t-2"]);
+    expect(onSelectSources).toHaveBeenLastCalledWith(change([], {}, [], ["t-1", "t-2"]));
 
     await user.click(githubGroup);
     expect(githubGroup).not.toBeChecked();
-    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, [], []);
+    expect(onSelectSources).toHaveBeenLastCalledWith(change([], {}, [], []));
 
     await user.click(within(tools).getByText("create_issue"));
-    expect(onSelectSources).toHaveBeenLastCalledWith([], {}, [], ["t-2"]);
+    expect(onSelectSources).toHaveBeenLastCalledWith(change([], {}, [], ["t-2"]));
 
     await user.click(screen.getByText("api.github.com", { selector: "label *" }));
     expect(githubGroup).toBeChecked();
@@ -942,7 +955,7 @@ describe("SourceSelection", () => {
       renderWithProviders(
         <SourceSelection
           actionCards={actionCards}
-          createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+          actions={{ onBack: vi.fn(), onSubmit: vi.fn() }}
         />,
       );
 
@@ -990,7 +1003,7 @@ describe("SourceSelection", () => {
           actionCards={actionCards}
           initialSelectedMCPServerIds={["s-1"]}
           initialSelectedNames={{ "s-1": "alpha" }}
-          createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+          actions={{ onBack: vi.fn(), onSubmit: vi.fn() }}
         />,
       );
 
@@ -1007,7 +1020,7 @@ describe("SourceSelection", () => {
           actionCards={actionCards}
           initialSelectedMCPServerIds={["gone"]}
           initialSelectedNames={{ gone: "removed server" }}
-          createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+          actions={{ onBack: vi.fn(), onSubmit: vi.fn() }}
         />,
       );
 
@@ -1037,7 +1050,7 @@ describe("SourceSelection", () => {
     renderWithProviders(
       <SourceSelection
         actionCards={actionCards}
-        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
+        actions={{ onBack: vi.fn(), onSubmit: vi.fn() }}
       />,
     );
 
@@ -1064,10 +1077,7 @@ describe("SourceSelection", () => {
     const { cards } = buildFourActionCards();
 
     renderWithProviders(
-      <SourceSelection
-        actionCards={cards}
-        createServerActions={{ onBack: vi.fn(), onSkip: vi.fn() }}
-      />,
+      <SourceSelection actionCards={cards} actions={{ onBack: vi.fn(), onSubmit: vi.fn() }} />,
     );
 
     const mcpCard = screen.getByTestId("action-card-MCP server");

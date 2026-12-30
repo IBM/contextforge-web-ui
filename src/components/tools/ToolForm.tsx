@@ -190,7 +190,7 @@ export function ToolForm({ isOpen, onToggle, onSuccess, tool }: ToolFormProps) {
     <div className="mx-auto w-full max-w-3xl">
       <BackButton onClick={onToggle} />
 
-      <div className="rounded-xl border border-neutral-200 bg-inherit p-0 shadow-sm dark:border-floating-border dark:inset-shadow-highlight">
+      <div className="rounded-xl border border-neutral-200 bg-inherit p-0 shadow-xs dark:border-floating-border dark:inset-shadow-highlight">
         <div className="flex flex-col gap-8 p-6 sm:p-8">
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-2">

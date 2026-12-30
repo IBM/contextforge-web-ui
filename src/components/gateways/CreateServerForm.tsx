@@ -100,7 +100,7 @@ export function CreateServerForm({
 
   return (
     <form
-      className="rounded-xl border border-border bg-card p-6 shadow-sm dark:border-floating-border dark:inset-shadow-highlight"
+      className="rounded-xl border border-border bg-card p-6 shadow-xs dark:border-floating-border dark:inset-shadow-highlight"
       onSubmit={onSubmit}
       noValidate
     >

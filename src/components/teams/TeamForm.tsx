@@ -76,7 +76,7 @@ export function TeamForm({ isOpen, onToggle, onSuccess, team }: TeamFormProps) {
         {intl.formatMessage({ id: "common.button.back" })}
       </Button>
 
-      <div className="rounded-xl border border-neutral-200 bg-inherit shadow-sm dark:border-floating-border dark:inset-shadow-highlight">
+      <div className="rounded-xl border border-neutral-200 bg-inherit shadow-xs dark:border-floating-border dark:inset-shadow-highlight">
         <div className="flex flex-col gap-8 p-6 sm:p-8">
           {/* Header */}
           <div className="flex flex-col gap-3">

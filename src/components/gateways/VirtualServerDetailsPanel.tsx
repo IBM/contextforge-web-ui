@@ -21,7 +21,7 @@ import {
   getVisibilityIcon,
 } from "@/components/common/VisibilityInfoPopover";
 import { MCPIcon } from "@/components/icons/MCPIcon";
-import { Badge } from "@/components/ui/badge";
+import { CardTag } from "@/components/ui/card-tag";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { InlineTagAdd } from "@/components/ui/inline-tag-add";
@@ -826,14 +826,14 @@ export function VirtualServerDetailsPanel({
                               const sourceButton = (
                                 <Button
                                   type="button"
-                                  variant={isSelected ? "secondary" : "outline"}
+                                  variant={isSelected ? "outline" : "secondary"}
                                   size="sm"
                                   aria-pressed={isSelected}
                                   className={cn(
                                     "rounded-full font-mono text-[12px] shadow-none",
                                     isSelected
-                                      ? "border-transparent bg-muted text-foreground"
-                                      : "text-muted-foreground",
+                                      ? "bg-background text-foreground shadow-xs hover:bg-background"
+                                      : "border-transparent bg-muted text-muted-foreground hover:bg-muted hover:text-foreground dark:bg-muted/50 dark:hover:bg-muted/50",
                                   )}
                                   onClick={() => setSourceFilter(source.id)}
                                 >
@@ -975,15 +975,12 @@ export function VirtualServerDetailsPanel({
                                 key={`${component.type}-${component.id}`}
                                 className="grid min-h-10 grid-cols-[128px_minmax(0,1fr)_minmax(180px,0.9fr)_24px] items-center gap-4 py-1 text-sm"
                               >
-                                <Badge
-                                  variant="draft"
-                                  className="w-fit rounded-md px-2 py-0.5 text-[12px] font-medium text-muted-foreground"
-                                >
-                                  <span className="mr-1.5 inline-flex">
+                                <CardTag className="w-fit gap-1.5 py-0.5 text-xs">
+                                  <span className="inline-flex">
                                     {getComponentIcon(component.type)}
                                   </span>
                                   {getComponentLabel(component.type)}
-                                </Badge>
+                                </CardTag>
                                 {title ? (
                                   <>
                                     <TruncatedText className="min-w-0 text-muted-foreground">
@@ -1194,13 +1191,7 @@ export function VirtualServerDetailsPanel({
                         }
                       >
                         {tags.map((tag) => (
-                          <Badge
-                            key={tag.key}
-                            variant="outline"
-                            className="rounded-full px-2 py-0 text-[11px] font-medium text-muted-foreground"
-                          >
-                            {tag.label}
-                          </Badge>
+                          <CardTag key={tag.key}>{tag.label}</CardTag>
                         ))}
                       </InlineTagAdd>
                     );
@@ -1319,15 +1310,12 @@ function VirtualServerResourceTestView({
               {intl.formatMessage({ id: "resources.details.read.clear" })}
             </Button>
           </div>
-          <Badge
-            variant="secondary"
-            className="inline-flex max-w-full items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs text-muted-foreground"
-          >
-            <Box className="size-3 shrink-0" aria-hidden="true" />
+          <CardTag className="max-w-full gap-1.5 py-0.5 text-xs">
+            <Box className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 truncate" title={resourceLabel}>
               {resourceLabel}
             </span>
-          </Badge>
+          </CardTag>
         </div>
         {isSourceBacked && (
           <p className="mt-4 text-[13px] leading-4 text-muted-foreground">

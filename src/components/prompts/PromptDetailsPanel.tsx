@@ -7,7 +7,7 @@ import {
   getVisibilityIcon,
 } from "@/components/common/VisibilityInfoPopover";
 import type { PromptRead } from "@/generated/types";
-import { Badge } from "@/components/ui/badge";
+import { CardTag } from "@/components/ui/card-tag";
 import { Button } from "@/components/ui/button";
 import { InlineTagAdd } from "@/components/ui/inline-tag-add";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -227,15 +227,15 @@ export function PromptDetailsPanel({
                         <Button
                           key={p.id}
                           type="button"
-                          variant={isSelected ? "secondary" : "outline"}
+                          variant={isSelected ? "outline" : "secondary"}
                           size="sm"
                           aria-pressed={isSelected}
                           onClick={() => setSelectedId(p.id)}
                           className={cn(
                             "rounded-full font-mono text-[12px]",
                             isSelected
-                              ? "border-transparent bg-muted text-foreground"
-                              : "text-muted-foreground",
+                              ? "bg-background text-foreground shadow-xs hover:bg-background"
+                              : "border-transparent bg-muted text-muted-foreground hover:bg-muted hover:text-foreground dark:bg-muted/50 dark:hover:bg-muted/50",
                           )}
                         >
                           {p.name}
@@ -358,15 +358,7 @@ export function PromptDetailsPanel({
                         >
                           {(selected.tags || []).map((tag, index) => {
                             const { key, label } = getTagDisplay(tag, index);
-                            return (
-                              <Badge
-                                key={key}
-                                variant="outline"
-                                className="rounded-full px-2 py-0 text-[11px] font-medium text-muted-foreground"
-                              >
-                                {label}
-                              </Badge>
-                            );
+                            return <CardTag key={key}>{label}</CardTag>;
                           })}
                         </InlineTagAdd>
                       );

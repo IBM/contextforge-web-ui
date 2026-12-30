@@ -104,7 +104,7 @@ function PluginFiltersPopover({
           <Filter className="size-3.5" aria-hidden="true" />
           {intl.formatMessage({ id: "plugins.catalog.filters" })}
           {activeFilterCount > 0 && (
-            <CardTag variant="neutral" className="rounded-full" aria-hidden="true">
+            <CardTag className="rounded-full" aria-hidden="true">
               {activeFilterCount}
             </CardTag>
           )}

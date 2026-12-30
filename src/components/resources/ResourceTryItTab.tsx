@@ -92,7 +92,7 @@ export function ResourceTryItTab({
               <Button
                 key={resource.id}
                 type="button"
-                variant={isSelected ? "secondary" : "outline"}
+                variant={isSelected ? "outline" : "secondary"}
                 size="sm"
                 aria-pressed={isSelected}
                 title={resource.uriTemplate || resource.uri}
@@ -100,8 +100,8 @@ export function ResourceTryItTab({
                 className={cn(
                   "rounded-full font-mono text-[12px]",
                   isSelected
-                    ? "border-transparent bg-muted text-foreground"
-                    : "text-muted-foreground",
+                    ? "bg-background text-foreground shadow-xs hover:bg-background"
+                    : "border-transparent bg-muted text-muted-foreground hover:bg-muted hover:text-foreground dark:bg-muted/50 dark:hover:bg-muted/50",
                 )}
               >
                 {resource.title || resource.name}
@@ -118,7 +118,7 @@ export function ResourceTryItTab({
                     { id: "resources.details.selectResource.moreCount" },
                     { count: hiddenCount },
                   )}
-                  className="inline-flex cursor-default items-center rounded-full border border-transparent bg-muted px-3 py-1.5 font-mono text-[12px] text-chip-foreground"
+                  className="inline-flex cursor-default items-center rounded-full border border-transparent bg-chip px-3 py-1.5 font-mono text-[12px] text-chip-foreground"
                 >
                   +{hiddenCount}
                 </span>

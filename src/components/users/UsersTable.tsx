@@ -97,7 +97,7 @@ export function UsersTable({ users, onDeleteClick, onEditClick }: UsersTableProp
             return (
               <TableRow
                 key={user.email}
-                className="overflow-hidden border-0 bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700/60 data-[state=selected]:bg-neutral-100 dark:data-[state=selected]:bg-neutral-700/60"
+                className="overflow-hidden border-0 bg-row hover:bg-row-hover data-[state=selected]:bg-row-hover"
               >
                 <TableCell className="rounded-l-lg px-3 py-2.5">
                   <div className="flex items-center gap-2">

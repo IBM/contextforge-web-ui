@@ -620,7 +620,7 @@ export function AgentDetailsPanel({
                   </div>
                 )}
                 {showTabs && (
-                  <TabsList className="mb-8 inline-flex h-auto min-h-10 w-fit max-w-full flex-wrap items-center gap-0 rounded-md bg-muted p-1">
+                  <TabsList className="mb-8 inline-flex h-auto min-h-10 w-fit max-w-full flex-wrap items-center gap-0 rounded-md bg-muted p-1 shadow-2xs">
                     {showTryIt && (
                       <TabsTrigger value="tryIt" className={SEGMENTED_TRIGGER_CLASS}>
                         {intl.formatMessage({ id: "agents.details.tab.tryIt" })}

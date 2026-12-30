@@ -756,7 +756,7 @@ export function VirtualServerDetailsPanel({
                 }}
                 aria-label="Virtual server details view"
               >
-                <TabsList className="inline-flex h-10 w-[280px] items-center gap-0 rounded-md bg-muted p-1">
+                <TabsList className="inline-flex h-10 w-[280px] items-center gap-0 rounded-md bg-muted p-1 shadow-2xs">
                   <TabsTrigger value="test" className={SEGMENTED_TRIGGER_CLASS}>
                     {intl.formatMessage({ id: "gateways.details.tryIt" })}
                   </TabsTrigger>

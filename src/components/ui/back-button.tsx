@@ -22,7 +22,7 @@ export function BackButton({ onClick, className }: BackButtonProps) {
       variant="ghost"
       size="sm"
       className={cn(
-        "mb-4 gap-1.5 px-2 text-sm text-neutral-400 hover:text-neutral-700 dark:text-neutral-300 dark:hover:text-white",
+        "mb-4 gap-1.5 px-2 text-sm text-muted-foreground hover:text-foreground",
         className,
       )}
       onClick={onClick}

@@ -35,6 +35,24 @@
   /* Main content area token */
   --color-main: var(--main);
 
+  /* App frame behind the sidebar and header. */
+  --color-shell: var(--shell);
+  --color-shell-muted-foreground: var(--shell-muted-foreground);
+  --color-shell-hover: var(--shell-hover);
+
+  --color-placeholder-foreground: var(--placeholder-foreground);
+  /* Text on muted chips, a step above muted-foreground. */
+  --color-chip-foreground: var(--chip-foreground);
+  --color-tooltip: var(--tooltip);
+  --color-tooltip-foreground: var(--tooltip-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary-hover: var(--secondary-hover);
+
+  /* Popovers, menus and selects */
+  --color-floating: var(--floating);
+  --color-floating-border: var(--floating-border);
+  --inset-shadow-highlight: inset 0 1px 0 rgb(255 255 255 / 0.05);
+
   /* Sidebar-specific tokens */
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -70,6 +88,12 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  /* Table rows on the page and in drawers */
+  --color-segmented: var(--segmented);
+  --color-segmented-foreground: var(--segmented-foreground);
+  --color-row: var(--row);
+  --color-row-hover: var(--row-hover);
+  --color-row-drawer: var(--row-drawer);
   /* Tool-specific semantic tokens */
   --color-tool-icon-bg: var(--tool-icon-bg);
   --color-prompt-icon-bg: var(--prompt-icon-bg);
@@ -110,20 +134,24 @@
      but leaves that chrome light. */
   color-scheme: light;
 
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: var(--color-white);
+  --foreground: var(--color-black);
 
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
+  --primary: var(--color-black);
+  --primary-foreground: var(--color-white);
+  --primary-hover: var(--color-neutral-800);
 
   --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
+  --secondary-foreground: var(--color-neutral-800);
+  --secondary-hover: var(--color-neutral-300);
 
-  --muted: oklch(0.97 0 0);
+  --muted: oklch(0.983 0 0);
+  --segmented: oklch(0.97 0 0);
+  --segmented-foreground: var(--color-neutral-600);
   --muted-foreground: oklch(0.556 0 0);
 
   --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --accent-foreground: var(--color-black);
 
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
@@ -131,22 +159,35 @@
 
   --radius: 0.625rem;
 
+  --shell: var(--color-neutral-100);
+  --shell-muted-foreground: var(--color-neutral-600);
+  --shell-hover: var(--color-neutral-200);
+  --placeholder-foreground: var(--color-neutral-400);
+  --chip-foreground: var(--color-neutral-600);
+  --tooltip: var(--color-black);
+  --tooltip-foreground: var(--color-white);
+  --floating: var(--color-white);
+  --floating-border: var(--color-neutral-200);
+  --floating-muted: var(--color-neutral-100);
+
   /* Main content area — slightly off-white to distinguish from sidebar */
   --main: oklch(0.985 0 0);
 
-  /* Sidebar — white */
-  --sidebar: oklch(0.985 0 0);
+  --sidebar: var(--shell);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent: var(--color-neutral-200);
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
   --card: oklch(0.985 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
+  --row: color-mix(in oklab, var(--color-white) 80%, transparent);
+  --row-hover: var(--row);
+  --row-drawer: color-mix(in oklab, var(--color-neutral-50) 60%, transparent);
+  --card-foreground: var(--color-black);
+  --popover: var(--color-white);
+  --popover-foreground: var(--color-black);
   --destructive: oklch(0.577 0.245 27.325);
   /* Semantic status colors — success/warning icons and badges read these
      instead of a raw Tailwind shade, so every call site stays in sync. */
@@ -200,20 +241,37 @@
 .dark {
   color-scheme: dark;
 
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
+  --background: var(--color-neutral-900);
+  --foreground: var(--color-white);
+  --card: var(--color-neutral-900);
+  --row: color-mix(in oklab, var(--color-neutral-800) 50%, transparent);
+  --row-hover: color-mix(in oklab, var(--color-neutral-800) 75%, transparent);
+  --row-drawer: color-mix(in oklab, var(--color-neutral-800) 50%, transparent);
+  --card-foreground: var(--color-white);
+  --popover: var(--color-neutral-900);
+  --popover-foreground: var(--color-white);
+  --primary: var(--color-white);
+  --primary-foreground: var(--color-black);
+  --primary-hover: var(--color-neutral-200);
   --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
+  --secondary-foreground: var(--color-neutral-200);
+  --secondary-hover: var(--color-neutral-700);
   --muted: oklch(0.269 0 0);
+  --segmented: oklch(0.269 0 0);
+  --segmented-foreground: var(--color-neutral-400);
   --muted-foreground: oklch(0.708 0 0);
   --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --accent-foreground: var(--color-white);
+  --shell: var(--color-neutral-950);
+  --shell-muted-foreground: var(--color-neutral-400);
+  --shell-hover: var(--color-neutral-800);
+  --placeholder-foreground: var(--color-neutral-500);
+  --chip-foreground: var(--color-neutral-300);
+  --tooltip: var(--color-neutral-700);
+  --tooltip-foreground: var(--color-white);
+  --floating: var(--color-neutral-800);
+  --floating-border: oklch(1 0 0 / 10%);
+  --floating-muted: color-mix(in oklab, var(--color-neutral-700) 50%, var(--color-neutral-800));
   --destructive: oklch(0.704 0.191 22.216);
   --success: var(--color-green-400);
   --warning: var(--color-amber-400);
@@ -228,7 +286,7 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --main: oklch(0.205 0 0);
-  --sidebar: oklch(0.205 0 0);
+  --sidebar: var(--shell);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);
   --sidebar-primary-foreground: oklch(0.985 0 0);

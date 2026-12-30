@@ -927,9 +927,7 @@ describe("CreateServer", () => {
         );
         expect(screen.getByRole("button", { name: /MCP server/ })).toBeInTheDocument();
 
-        await user.click(
-          await screen.findByRole("button", { name: "Tools, resources, prompts, and agents" }),
-        );
+        await user.click(await screen.findByRole("button", { name: "Add components" }));
         const alpha = await screen.findByRole("checkbox", { name: "Select alpha" });
         expect(alpha).toBeChecked();
         expect(screen.getByRole("checkbox", { name: "Select beta" })).toBeChecked();
@@ -958,9 +956,7 @@ describe("CreateServer", () => {
         routerMock.path = "/app/gateways/create-server?editServerId=vs-1&step=sources";
         renderForm(<CreateServer />);
 
-        await user.click(
-          await screen.findByRole("button", { name: "Tools, resources, prompts, and agents" }),
-        );
+        await user.click(await screen.findByRole("button", { name: "Add components" }));
         await user.click(await screen.findByRole("checkbox", { name: "Select alpha" }));
         const beta = screen.getByRole("checkbox", { name: "Select beta" });
         await user.click(beta);
@@ -992,9 +988,7 @@ describe("CreateServer", () => {
         routerMock.path = "/app/gateways/create-server?editServerId=vs-1";
         renderForm(<CreateServer />);
 
-        await user.click(
-          await screen.findByRole("button", { name: "Tools, resources, prompts, and agents" }),
-        );
+        await user.click(await screen.findByRole("button", { name: "Add or remove components" }));
         await user.click(await screen.findByRole("checkbox", { name: "Select alpha" }));
         const name = screen.getByRole("textbox", { name: /Name/ });
         await user.clear(name);

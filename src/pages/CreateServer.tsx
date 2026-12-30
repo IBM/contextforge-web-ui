@@ -261,7 +261,11 @@ function useAttachedComponents(serverId: string | null) {
 }
 
 /** Remounted after a connect, so the new source is fetched. */
-function EditSourcesPanel(props: {
+function EditSourcesPanel({
+  label,
+  ...props
+}: {
+  label: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   attachedMCPServerCounts: Record<string, number>;
@@ -272,7 +276,6 @@ function EditSourcesPanel(props: {
   initialSelectedNames: Record<string, string>;
   onSelectSources: (change: SourceSelectionChange) => void;
 }) {
-  const intl = useIntl();
   const options = useSourceOptions({
     enabled: true,
     associatedMCPServerIds: [],
@@ -284,7 +287,7 @@ function EditSourcesPanel(props: {
       <SourceList
         {...props}
         options={options}
-        label={intl.formatMessage({ id: "gateways.editServer.components" })}
+        label={label}
         panelId="edit-server-components"
         alwaysShowCount
         elevated
@@ -705,6 +708,11 @@ export function CreateServer() {
                 </p>
               ) : (
                 <EditSourcesPanel
+                  label={intl.formatMessage({
+                    id: isAddSource
+                      ? "gateways.addSource.components"
+                      : "gateways.editServer.components",
+                  })}
                   key={sourceListKey}
                   open={componentsPanelOpen}
                   onOpenChange={setComponentsPanelOpen}

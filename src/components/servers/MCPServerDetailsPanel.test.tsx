@@ -2,6 +2,7 @@ import { useState } from "react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { renderWithProviders } from "@/test/test-utils";
@@ -10,6 +11,15 @@ import { copyToClipboard } from "@/lib/clipboard";
 import type { MCPServer } from "@/types/server";
 
 vi.mock("@/lib/clipboard", () => ({ copyToClipboard: vi.fn() }));
+
+const authMock = vi.hoisted(() => ({ permissions: [] as string[] }));
+vi.mock("@/auth/useAuth", () => ({
+  useAuth: () => ({
+    hasPermission: (permission: string) => authMock.permissions.includes(permission),
+  }),
+}));
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const mockServer: MCPServer = {
   id: "test-server-123",
@@ -70,6 +80,9 @@ const mockPrompts = [
 
 describe("MCPServerDetailsPanel", () => {
   beforeEach(() => {
+    authMock.permissions = [];
+    vi.mocked(toast.success).mockClear();
+    vi.mocked(toast.error).mockClear();
     server.use(
       http.get("*/tools", ({ request }) => {
         const url = new URL(request.url);
@@ -992,6 +1005,146 @@ describe("MCPServerDetailsPanel", () => {
       await user.tab();
 
       expect(searchBox).toHaveValue("");
+    });
+  });
+
+  describe("enabling and disabling components", () => {
+    const APPLIES_TO_ALL = /applies to every virtual server that uses it/i;
+
+    function renderComponents() {
+      renderWithProviders(
+        <MCPServerDetailsPanel
+          server={mockServer}
+          error={null}
+          open
+          onClose={() => {}}
+          initialTab="components"
+        />,
+      );
+      return screen.findByText("Tool One");
+    }
+
+    function captureStateRequests(status = 200, body: Record<string, unknown> = {}) {
+      const requests: string[] = [];
+      server.use(
+        http.post("*/:kind/:id/state", ({ request, params }) => {
+          const activate = new URL(request.url).searchParams.get("activate");
+          requests.push(`${params.kind}/${params.id}?activate=${activate}`);
+          return HttpResponse.json(body, { status });
+        }),
+      );
+      return requests;
+    }
+
+    beforeEach(() => {
+      server.use(
+        http.get("*/tools", () =>
+          HttpResponse.json({
+            tools: [
+              { ...mockTools[0], enabled: true },
+              { ...mockTools[1], enabled: false },
+            ],
+          }),
+        ),
+        http.get("*/resources", () =>
+          HttpResponse.json({ resources: [{ ...mockResources[0], enabled: true }] }),
+        ),
+        http.get("*/prompts", () =>
+          HttpResponse.json({ prompts: [{ ...mockPrompts[0], enabled: true }] }),
+        ),
+      );
+    });
+
+    it("marks disabled components", async () => {
+      await renderComponents();
+
+      expect(screen.getAllByText("Disabled")).toHaveLength(1);
+    });
+
+    it("offers no action without an update permission", async () => {
+      await renderComponents();
+
+      expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+      expect(screen.queryByText(APPLIES_TO_ALL)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["tools.update", ["Tool One", "original_tool_2"]],
+      ["resources.update", ["Resource One"]],
+      ["prompts.update", ["Prompt One"]],
+    ])("offers the action for %s only on matching rows", async (permission, names) => {
+      authMock.permissions = [permission];
+      await renderComponents();
+
+      expect(screen.getAllByRole("switch").map((s) => s.getAttribute("aria-label"))).toEqual(
+        names.map((name) => `Enable ${name}`),
+      );
+      expect(screen.getByText(APPLIES_TO_ALL)).toBeInTheDocument();
+    });
+
+    it.each([
+      ["Tool One", "tools/tool-1?activate=false", false],
+      ["original_tool_2", "tools/tool-2?activate=true", true],
+      ["Resource One", "resources/resource-1?activate=false", false],
+      ["Prompt One", "prompts/prompt-1?activate=false", false],
+    ])("changes the state of %s", async (name, expectedRequest, enabled) => {
+      authMock.permissions = ["tools.update", "resources.update", "prompts.update"];
+      const requests = captureStateRequests();
+      const user = userEvent.setup();
+      await renderComponents();
+
+      await user.click(screen.getByRole("switch", { name: `Enable ${name}` }));
+
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith(`${enabled ? "Enabled" : "Disabled"} ${name}`),
+      );
+      expect(requests).toEqual([expectedRequest]);
+      expect(screen.getByRole("switch", { name: `Enable ${name}` })).toHaveAttribute(
+        "aria-checked",
+        String(enabled),
+      );
+    });
+
+    it("restores the previous state when the request fails", async () => {
+      authMock.permissions = ["tools.update"];
+      captureStateRequests(403, { detail: "Only the owner can change this tool" });
+      const user = userEvent.setup();
+      await renderComponents();
+
+      await user.click(screen.getByRole("switch", { name: "Enable Tool One" }));
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith("Only the owner can change this tool"),
+      );
+      expect(screen.getByRole("switch", { name: "Enable Tool One" })).toBeChecked();
+      expect(screen.getAllByText("Disabled")).toHaveLength(1);
+    });
+
+    it("ignores a second click while the first request is pending", async () => {
+      authMock.permissions = ["tools.update"];
+      let requestCount = 0;
+      let release: () => void = () => {};
+      const pending = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      server.use(
+        http.post("*/tools/:id/state", async () => {
+          requestCount += 1;
+          await pending;
+          return HttpResponse.json({});
+        }),
+      );
+      const user = userEvent.setup();
+      await renderComponents();
+
+      const control = screen.getByRole("switch", { name: "Enable Tool One" });
+      await user.click(control);
+      await user.click(control);
+      release();
+
+      await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+      expect(requestCount).toBe(1);
+      expect(control).not.toBeChecked();
     });
   });
 });

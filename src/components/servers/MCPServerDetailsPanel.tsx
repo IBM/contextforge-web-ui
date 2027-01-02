@@ -12,6 +12,12 @@ import {
   Server,
   Wrench,
 } from "lucide-react";
+import { toast } from "sonner";
+import { ApiError } from "@/api/client";
+import { promptsApi } from "@/api/prompts";
+import { resourcesApi } from "@/api/resources";
+import { toolsApi } from "@/api/tools";
+import { useAuth } from "@/auth/useAuth";
 import { MCPIcon } from "@/components/icons/MCPIcon";
 import {
   VisibilityInfoPopover,
@@ -23,10 +29,12 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { InlineTagAdd } from "@/components/ui/inline-tag-add";
 import { CopyValue } from "@/components/ui/copy-value";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { TruncatedMiddleText } from "@/components/ui/truncated-middle-text";
 import { cn } from "@/lib/utils";
 import { DRAWER_MOTION } from "@/lib/motion";
+import { extractApiErrorDetail } from "@/utils/errors";
 import type { MCPServer as BaseMCPServer, VirtualServerTag } from "@/types/server";
 import { useQuery } from "@/hooks/useQuery";
 import type { OAuthAttempt, OAuthStatusEntry } from "@/api/oauth";
@@ -59,6 +67,7 @@ interface Tool {
   title?: string;
   originalName: string;
   description?: string;
+  enabled?: boolean;
 }
 
 interface Resource {
@@ -66,6 +75,7 @@ interface Resource {
   name: string;
   title?: string;
   uri: string;
+  enabled?: boolean;
 }
 
 interface Prompt {
@@ -74,10 +84,19 @@ interface Prompt {
   title?: string;
   originalName: string;
   description?: string;
+  enabled?: boolean;
 }
 
 type ComponentWithType =
   (Tool & { type: "tools" }) | (Resource & { type: "resources" }) | (Prompt & { type: "prompts" });
+
+function withEnabled<T extends { id: string; enabled?: boolean }>(
+  items: T[],
+  id: string,
+  enabled: boolean,
+): T[] {
+  return items.map((item) => (item.id === id ? { ...item, enabled } : item));
+}
 
 function DetailRow({
   label,
@@ -251,7 +270,8 @@ export function MCPServerDetailsPanel({
     isLoading: toolsLoading,
     error: toolsError,
     refetch: refetchTools,
-  } = useQuery<{ tools: Tool[] }>(toolsPath, {
+    setData: setToolsData,
+  } = useQuery<Tool[] | { tools: Tool[] }>(toolsPath, {
     enabled: fetchEnabled,
   });
 
@@ -260,7 +280,8 @@ export function MCPServerDetailsPanel({
     isLoading: resourcesLoading,
     error: resourcesError,
     refetch: refetchResources,
-  } = useQuery<{ resources: Resource[] }>(resourcesPath, {
+    setData: setResourcesData,
+  } = useQuery<Resource[] | { resources: Resource[] }>(resourcesPath, {
     enabled: fetchEnabled,
   });
 
@@ -269,7 +290,8 @@ export function MCPServerDetailsPanel({
     isLoading: promptsLoading,
     error: promptsError,
     refetch: refetchPrompts,
-  } = useQuery<{ prompts: Prompt[] }>(promptsPath, {
+    setData: setPromptsData,
+  } = useQuery<Prompt[] | { prompts: Prompt[] }>(promptsPath, {
     enabled: fetchEnabled,
   });
 
@@ -282,6 +304,46 @@ export function MCPServerDetailsPanel({
     previousRevision.current = componentRefreshRevision;
     if (fetchEnabled) retryComponentReads();
   }, [componentRefreshRevision, fetchEnabled, retryComponentReads]);
+
+  const { hasPermission } = useAuth();
+  const canUpdate = {
+    tools: hasPermission("tools.update"),
+    resources: hasPermission("resources.update"),
+    prompts: hasPermission("prompts.update"),
+  };
+  const canUpdateAny = canUpdate.tools || canUpdate.resources || canUpdate.prompts;
+
+  const setComponentEnabled = useCallback(
+    (type: Exclude<ComponentTab, "all">, id: string, enabled: boolean) => {
+      if (type === "tools") {
+        setToolsData((prev) => {
+          if (!prev) return prev;
+          return Array.isArray(prev)
+            ? withEnabled(prev, id, enabled)
+            : { ...prev, tools: withEnabled(prev.tools, id, enabled) };
+        });
+      } else if (type === "resources") {
+        setResourcesData((prev) => {
+          if (!prev) return prev;
+          return Array.isArray(prev)
+            ? withEnabled(prev, id, enabled)
+            : { ...prev, resources: withEnabled(prev.resources, id, enabled) };
+        });
+      } else {
+        setPromptsData((prev) => {
+          if (!prev) return prev;
+          return Array.isArray(prev)
+            ? withEnabled(prev, id, enabled)
+            : { ...prev, prompts: withEnabled(prev.prompts, id, enabled) };
+        });
+      }
+    },
+    [setToolsData, setResourcesData, setPromptsData],
+  );
+
+  // Components with a state change in flight. Further clicks are ignored until it
+  // settles, so a late failure can't revert a newer choice.
+  const pendingToggles = useRef(new Set<string>());
 
   const componentsLoading = toolsLoading || resourcesLoading || promptsLoading;
   const componentReadError = toolsError || resourcesError || promptsError;
@@ -318,6 +380,52 @@ export function MCPServerDetailsPanel({
   }, [toolsData, resourcesData, promptsData, activeTab, searchQuery]);
 
   const intl = useIntl();
+
+  const handleToggleComponent = useCallback(
+    async (type: Exclude<ComponentTab, "all">, id: string, name: string, enabled: boolean) => {
+      const key = `${type}-${id}`;
+      if (pendingToggles.current.has(key)) return;
+      pendingToggles.current.add(key);
+      setComponentEnabled(type, id, enabled);
+
+      try {
+        if (type === "tools") {
+          await (enabled ? toolsApi.activate(id) : toolsApi.deactivate(id));
+        } else if (type === "resources") {
+          await resourcesApi.setState(id, enabled);
+        } else {
+          await promptsApi.setState(id, enabled);
+        }
+        toast.success(
+          intl.formatMessage(
+            {
+              id: enabled
+                ? "mcpServer.details.component.enableSuccess"
+                : "mcpServer.details.component.disableSuccess",
+            },
+            { name },
+          ),
+        );
+      } catch (err) {
+        setComponentEnabled(type, id, !enabled);
+        const detail = err instanceof ApiError ? extractApiErrorDetail(err.body) : null;
+        toast.error(
+          detail ||
+            intl.formatMessage(
+              {
+                id: enabled
+                  ? "mcpServer.details.component.enableError"
+                  : "mcpServer.details.component.disableError",
+              },
+              { name },
+            ),
+        );
+      } finally {
+        pendingToggles.current.delete(key);
+      }
+    },
+    [setComponentEnabled, intl],
+  );
 
   const getComponentLabel = useCallback(
     (type: Exclude<ComponentTab, "all">) =>
@@ -549,6 +657,12 @@ export function MCPServerDetailsPanel({
                     </div>
                   </div>
 
+                  {canUpdateAny && (
+                    <p className="mt-4 text-sm text-muted-foreground">
+                      {intl.formatMessage({ id: "mcpServer.details.component.toggleScope" })}
+                    </p>
+                  )}
+
                   {error && (
                     <div
                       role="alert"
@@ -591,10 +705,13 @@ export function MCPServerDetailsPanel({
                           <TruncatedText>{identifier}</TruncatedText>
                         );
 
+                        const name = title || identifier;
+                        const isEnabled = component.enabled !== false;
+
                         return (
                           <div
                             key={`${component.type}-${component.id}`}
-                            className="grid min-h-10 grid-cols-[128px_minmax(0,1fr)_minmax(180px,0.9fr)] items-center gap-4 py-1 text-sm"
+                            className="grid min-h-10 grid-cols-[128px_minmax(0,1fr)_minmax(180px,0.9fr)_144px] items-center gap-4 py-1 text-sm"
                           >
                             <Badge
                               variant="draft"
@@ -640,6 +757,35 @@ export function MCPServerDetailsPanel({
                                 <span aria-hidden="true" />
                               </>
                             )}
+                            <div className="flex items-center justify-end gap-2">
+                              {!isEnabled && (
+                                <Badge
+                                  variant="warning"
+                                  className="rounded-md px-2 py-0.5 text-[12px] font-medium"
+                                >
+                                  {intl.formatMessage({
+                                    id: "mcpServer.details.component.disabled",
+                                  })}
+                                </Badge>
+                              )}
+                              {canUpdate[component.type] && (
+                                <Switch
+                                  checked={isEnabled}
+                                  onCheckedChange={(checked) =>
+                                    void handleToggleComponent(
+                                      component.type,
+                                      component.id,
+                                      name,
+                                      checked,
+                                    )
+                                  }
+                                  aria-label={intl.formatMessage(
+                                    { id: "mcpServer.details.component.toggleLabel" },
+                                    { name },
+                                  )}
+                                />
+                              )}
+                            </div>
                           </div>
                         );
                       })}
